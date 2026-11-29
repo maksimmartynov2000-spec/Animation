@@ -55,7 +55,7 @@
   // путь к картинке: в отдельной сборке картинки встроены в файл, ASSET_URL отдаёт их адрес
   const IMG = (p) => (typeof ASSET_URL === 'function' ? ASSET_URL(p) : p);
   const VERSION = '10.27'; // баланс Домов по выбору владельца: Совы А, Волки Б, Змеи А, Медведи А, Олени А, Роза А, Львы В, Солнце А
-  const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Сборщик податей; первый бросок 4
+  const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
   const barEl = document.getElementById('bar');
@@ -290,6 +290,8 @@
           if (parts.length && parts.every(Boolean) && parts.reduce((a, x) => a + x.amt, 0) === d.gain) for (const x of parts) it.push({ to: d.p, from: null, amt: x.amt, src: x.src.charAt(0).toUpperCase() + x.src.slice(1), id: null, kind: 'dawn', ico: 'dawn' });
           else it.push({ to: d.p, from: null, amt: d.gain, src: 'доход хода', id: null, kind: 'dawn', ico: 'dawn' });
         }
+        // v10.27: в первых двух ходах обучения доход начала хода не ждёт «Забрать» — шаги обучения идут по порядку (у Оленей теперь доход за владения)
+        if (tutOn() && d.p === ME && S.tut.turns < 2) break;
         addCoins(it); // монеты ложатся на плитки и планки — соперник забирает свои сам, на виду
         break;
       }
