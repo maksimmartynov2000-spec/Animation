@@ -132,7 +132,7 @@
         case 'goldPerPlay': return { v: `+${a}`, i: 'gold', x: 'card', c: 'за каждую сыгранную вами в этот ход карту (и эту тоже)' };
         case 'swapHand': return { v: '⇄', i: 'card', c: 'ваша карта из руки — на случайную из руки соперника' };
         case 'drawPerStage': return { v: `+${a}`, i: 'card', c: 'и ещё по карте за каждую ступень каждой вашей веры' };
-        case 'truce': return { i: 'wall', c: 'до вашего хода — ни нападений, ни шпионов против вас' };
+        case 'truce': return { v: `+${a || 10}`, i: 'wall', c: 'до вашего следующего хода' }; // v10.26: было — неприкосновенность
         default: return { c: k };
       }
     });
@@ -242,6 +242,7 @@
     holdBonus: (n) => ({ pre: 'hold', v: `+${n}`, i: 'gold', c: 'каждая ваша Твердыня забирает больше' }),
     landBuyGold: (n) => ({ pre: 'land', v: `+${n}`, i: 'gold', c: 'вернуть, когда покупаете Землю (но Земля — не дешевле 1🪙)' }),
     lordIncome: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждого вашего лорда и великого лорда' }),
+    lordUpkeep1: () => ({ v: '1', i: 'gold', c: 'содержание ваших лордов и великих' }), // v10.27: Аделард
     raidDraw: (n) => ({ pre: 'raid', v: `+${n}`, i: 'card', c: `${n === 1 ? 'карта' : 'карты'}, когда срабатывает ваш Набег` }),
     redOwn: () => ({ i: 'raid', c: 'ваши Набеги срабатывают и в ваш ход — тогда золото из банка' }),
     spy: (n) => ({ pre: 'spy', v: `+${n}`, i: 'int', c: 'к каждому вашему шпионажу' }),
@@ -281,7 +282,8 @@
     peek: () => ({ i: 'dice', c: 'добросок: бросьте один кубик и, увидев его, решите, бросать ли второй' }),
     rerollOne: () => ({ i: 'reroll', c: 'раз в ход перебросьте один из кубиков' }),
     doubleDraw: (n) => ({ v: `+${n}`, i: 'card', c: 'выпал дубль на двух кубиках' }),
-    raidSym: (n) => ({ pre: 'raid', v: `+${n}`, i: 'war', c: 'за каждый ваш Набег' }),
+    raidSym: (n, m) => ({ pre: 'raid', v: `+${n}`, i: 'war', c: m && m.raidPer > 1 ? `за каждые ${m.raidPer} ваших Набега` : 'за каждый ваш Набег' }),
+    raidPer: null, // часть raidSym (Бьорн Секира, v10.26)
     riteTwice: () => ({ i: 'faith', c: 'обряд вашей веры — дважды за ход' }),
     candleGold: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', x: 'faith', c: 'в начале хода — за каждую вашу свечу' }),
     estateGold: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждые 2 ваших владения' }),
@@ -320,7 +322,7 @@
   const ORDER = ['provBonus_N', 'provBonus_S', 'provBonus_E', 'provBonus_W', 'dice2', 'buys', 'advantage', 'peek', 'rerollOne', 'doubleDraw', 'extraTurn', 'raidSym', 'riteTwice', 'candleGold', 'estateGold', 'dreamPeek', 'freeCourtBuy', 'freeEstateBuy', 'freeLandBuy', 'freeRaidBuy', 'craftAny', 'banIncome', 'allyAll', 'doubleGold', 'stageUp', 'oathFree', 'lootPlus', 'fetch', 'hand', 'reroll', 'predict', 'shift', 'vasCheap', 'lordCheap', 'savings', 'retireDraw', 'retireGold', 'faithGold', 'faithEase', 'faithAdoptGold', 'freeRenounce', 'twoFaiths', 'infidelTithe', 'faithTithe', 'shield', 'spyWinGold', 'freeSpy', 'plotThird', 'symIncome_trade', 'symIncome_faith', 'symFee_trade', 'symFee_faith', 'regCheap', 'symBuy', 'tradeCheap', 'blueBonus', 'greenBonus', 'winter', 'redBonus', 'raidShield', 'redOwn', 'siege', 'defense', 'walls', 'spy', 'guard', 'stealBonus',
     'warCry', 'startGold', 'tithe', 'buyToll', 'interest', 'symIncome_sci', 'symIncome_war', 'symIncome_int', 'landIncome', 'craftIncome', 'plotIncome', 'redIncome', 'unionGold', 'tribute', 'symFee_sci', 'symFee_int', 'symFee_war', 'siegeWinGold',
     'fairPlus', 'freeBasic', 'allyScholar', 'lowRollGold', 'regGold', 'oppRegGold', 'seatSlots', 'seatIncome', 'seatGold', 'seatFromDiscard', 'seatGuard', 'provIncome', 'warmGold', 'holdBonus', 'raidDraw', 'lordIncome', 'landBuyGold',
-    'plotSlots', 'plotSpread', 'plotGold', 'timedPlotBonus', 'plotProtect', 'harbor', 'extraTurn', 'captureImmune', 'envyImmune', 'marketDiscount', 'landOthers', 'landOwn', 'courtCheap', 'ownCheap', 'greatCheap', 'courtToHand', 'unionSize', 'unionFast', 'unionNoSym', 'unionBounty', 'seasonDouble', 'seasonBonus', 'freeCheap', 'seatGuard', 'riteExtra', 'riteGold', 'peekTop', 'darkSpy', 'darkWinGold', 'darkGuard', 'curseSure', 'curseIncome', 'loan', 'defendGold', 'sinFee', 'markGold', 'schemeKeep', 'cycle', 'freePurge', 'siegeLossFee', 'sinGold', 'twoRituals', 'cleanCapture', 'freeSin', 'marketSwap', 'freeSiege', 'sinTax', 'sinSafe', 'deposit', 'delist'];
+    'plotSlots', 'plotSpread', 'plotGold', 'timedPlotBonus', 'plotProtect', 'harbor', 'extraTurn', 'captureImmune', 'envyImmune', 'lordUpkeep1', 'marketDiscount', 'landOthers', 'landOwn', 'courtCheap', 'ownCheap', 'greatCheap', 'courtToHand', 'unionSize', 'unionFast', 'unionNoSym', 'unionBounty', 'seasonDouble', 'seasonBonus', 'freeCheap', 'seatGuard', 'riteExtra', 'riteGold', 'peekTop', 'darkSpy', 'darkWinGold', 'darkGuard', 'curseSure', 'curseIncome', 'loan', 'defendGold', 'sinFee', 'markGold', 'schemeKeep', 'cycle', 'freePurge', 'siegeLossFee', 'sinGold', 'twoRituals', 'cleanCapture', 'freeSin', 'marketSwap', 'freeSiege', 'sinTax', 'sinSafe', 'deposit', 'delist'];
   // какой модуль нужен способности, чтобы она работала (остальные работают всегда)
   const MOD_NEEDS = { faithDraw: 'faith', stageDawn: 'faith', spyGrow: 'spy', lootPlus: 'sieges', oathFree: 'faith', stageUp: 'faith', riteTwice: 'faith', dreamPeek: 'seats', siege: 'sieges', defense: 'sieges', walls: 'sieges|spy|bad', siegeWinGold: 'sieges', captureImmune: 'sieges|spy', spyWinGold: 'spy', freeSpy: 'spy',
     faithGold: 'faith', faithEase: 'faith', faithAdoptGold: 'faith', freeRenounce: 'faith', infidelTithe: 'faith', faithTithe: 'faith', twoFaiths: 'faith', plotThird: 'plots', lordCheap: 'lords',

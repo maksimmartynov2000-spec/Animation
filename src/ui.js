@@ -54,8 +54,8 @@
   const LINKS = (typeof window !== 'undefined' && window.PRETENDENTY_LINKS) || { tutorial: 'https://claude.ai/artifact/WNWYKTBRrNXw52Xu4i5yim', catalog: 'https://claude.ai/artifact/CHiCATm6NWdmUw7e3e1rku' };
   // путь к картинке: в отдельной сборке картинки встроены в файл, ASSET_URL отдаёт их адрес
   const IMG = (p) => (typeof ASSET_URL === 'function' ? ASSET_URL(p) : p);
-  const VERSION = '10.25'; // «Вражда» разделена на четыре модуля: Осады, Шпионаж, Беды, Твердыни (решение владельца); Каменная стена — при Осадах, Шпионаже или Бедах
-  const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Сборщик податей; первый бросок 4
+  const VERSION = '10.27'; // баланс Домов по выбору владельца: Совы А, Волки Б, Змеи А, Медведи А, Олени А, Роза А, Львы В, Солнце А
+  const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
   const barEl = document.getElementById('bar');
@@ -290,6 +290,8 @@
           if (parts.length && parts.every(Boolean) && parts.reduce((a, x) => a + x.amt, 0) === d.gain) for (const x of parts) it.push({ to: d.p, from: null, amt: x.amt, src: x.src.charAt(0).toUpperCase() + x.src.slice(1), id: null, kind: 'dawn', ico: 'dawn' });
           else it.push({ to: d.p, from: null, amt: d.gain, src: 'доход хода', id: null, kind: 'dawn', ico: 'dawn' });
         }
+        // v10.27: в первых двух ходах обучения доход начала хода не ждёт «Забрать» — шаги обучения идут по порядку (у Оленей теперь доход за владения)
+        if (tutOn() && d.p === ME && S.tut.turns < 2) break;
         addCoins(it); // монеты ложатся на плитки и планки — соперник забирает свои сам, на виду
         break;
       }
@@ -347,7 +349,7 @@
         else if (d.t === ME) toast(`🌹 ${esc(H(S.players[d.a]).short)}: Подмена — забрали у вас ${cn(d.take)}, дали ${cn(d.give)}`, 4800);
         break;
       }
-      case 'sanctum': if (d.p !== ME) toast(`🕊 ${esc(H(S.players[d.p]).short)}: Святое перемирие — до их хода на них не нападают и не шпионят`, 4200); break;
+      case 'sanctum': if (d.p !== ME) toast(`🕊 ${esc(H(S.players[d.p]).short)}: Святое перемирие — до их хода 🧱 Стены +${d.walls || 10}`, 4200); break;
       case 'sleep': if (d.p !== ME) toast(`🌙 ${esc(H(S.players[d.p]).short)}: Спячка — без броска, +${d.gold}🪙`, 3600); break;
       case 'landUp': if (d.p !== ME) { const e = S.players[d.p].estates.find(x => x.uid === d.uid); if (e) toast(`🍯 ${esc(H(S.players[d.p]).short)}: «${esc(D.ESTATES[e.id].name)}» теперь приносит на ${d.up}🪙 больше`, 3600); } break;
       case 'swapEstate': if (d.p !== ME) toast(`⇄ ${esc(H(S.players[d.p]).short)}: Меняла — «${esc(D.ESTATES[d.give].name)}» на рынок, себе «${esc(D.ESTATES[d.take].name)}»`, 4200); break;
@@ -1770,7 +1772,7 @@
       const pc = banPriceHtml(p, id), c = pc.c;
       const block = E.hireBlock(S, p, id);
       const why = block ? (/больше не нужно/.test(block) ? 'уже хватает' : /вера/i.test(block) ? 'запрет веры' : block) : !p.turn.rolled ? 'после броска' : E.buysLeft(S, p) <= 0 && !(p.turn.catchupHire > 0 && (!R.catchupTier || b.tier === R.catchupTier)) ? 'действий нет' : p.gold < c.total ? `нужно ${c.total}🪙` : '';
-      below = `<div class="pmeta"><span>${pc.txt}</span>${b.upkeep ? `<span class="muted">содержание ${b.upkeep}🪙 в ход</span>` : ''}</div>${my ? `<button class="btn small ${why ? '' : 'primary'}" data-act="hire" data-id="${id}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : `Нанять${E.buysLeft(S, p) <= 0 && p.turn.catchupHire > 0 && (!R.catchupTier || b.tier === R.catchupTier) ? ' 🫱' : ''} · ${c.total}🪙`}</button>` : ''}`;
+      below = `<div class="pmeta"><span>${pc.txt}</span>${b.upkeep ? `<span class="muted">содержание ${E.upkeepCost(p, id)}🪙 в ход</span>` : ''}</div>${my ? `<button class="btn small ${why ? '' : 'primary'}" data-act="hire" data-id="${id}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : `Нанять${E.buysLeft(S, p) <= 0 && p.turn.catchupHire > 0 && (!R.catchupTier || b.tier === R.catchupTier) ? ' 🫱' : ''} · ${c.total}🪙`}</button>` : ''}`;
     }
     const o = owner != null ? owner : p ? p.i : null;
     const dist = built && p && p.distracted && p.distracted.id === id;
@@ -3140,7 +3142,7 @@
       const cards = ids.map((id, k) => { const m = rfMark(t, k) || {}; const fd = dealOf(fg[k]); if (fd != null) dealing = true; return `<div class="mslot">${mcard('ban', id, { o: p.i, cls: [m.cls || '', done ? 'dim' : '', fd != null ? 'deal' : ''].join(' ').trim(), badge: m.badge ? `<span class="tag rf">${m.act ? '↻ в колоду' : '↻ уйдёт'}</span>` : '', act: m.act, fd })}${done ? '' : hire(id)}</div>`; }).join('')
         + (t === 'l' && p.heir && !done ? `<div class="mslot">${mcard('ban', p.heir, { o: p.i, cls: 'mine' })}${hire(p.heir)}</div>` : '')
         + (!WATCH && !done && E.mods(S, p).deckTop && E.deckTopOf(deck) ? `<div class="mslot">${mcard('ban', E.deckTopOf(deck), { o: p.i, cls: 'seer', badge: '<span class="tag eye">👁 верх колоды</span>' })}${hire(E.deckTopOf(deck))}</div>` : ''); // чудо «Ясновидение»
-      const ups = [...new Set(ids.concat(t === 'l' && p.heir ? [p.heir] : []).map(id => D.BAN[id].upkeep || 0))].filter(Boolean);
+      const ups = [...new Set(ids.concat(t === 'l' && p.heir ? [p.heir] : []).map(id => E.upkeepCost(p, id)))].filter(Boolean); // v10.27: своё содержание (Аделард — лорды и великие по 1🪙)
       const sub = done ? `у вас уже ${have} из ${need}` : `у вас ${have} из ${need}${ups.length ? ` · содержание ${ups.join('–')}${gico('gold')} в ход` : ''}${rfNow(t) ? ' · ↻ обновляется' : rfSoon(t) ? ' · ↻ крайняя уйдёт' : ''}`;
       return `<div class="drow"><div class="dlab"><b>${title}</b><span>${sub}</span><span class="dk">в колоде ${(deck || []).length}</span></div><div class="dcards">${cards || '<span class="mmeta">ряд пуст</span>'}</div></div>`;
     };
@@ -3220,7 +3222,8 @@
     h += `<div class="sec-h"><h3>Значки</h3><span>правила, которые работают сами</span></div><div class="rtiles">${ruleTiles(p)}</div>`;
     if (modOn('balance')) h += `<div class="sec-h"><h3>Общий стол</h3><span>Зависть и поддержка</span></div><div class="pgrid mini">${balanceCards().join('')}</div>`;
     const m = E.mods(S, p), sg = modOn('sieges'), sp = spyModOn();
-    if (sg || sp) h += `<div class="sec-h"><h3>Оборона</h3><span>${sg && sp ? 'против нападений и шпионов' : sg ? 'против нападений' : 'против шпионов'}</span></div><dl class="kv">${sg ? `<dt>Против захвата и разрушения</dt><dd>⚔️ ${pr.war} + 🧱 ${E.walls(S, p)}${(m.defense || 0) + (m.shield || 0) ? ` + ${(m.defense || 0) + (m.shield || 0)} (свойства)` : ''} + кубик${m.captureImmune ? '. Ваши владения нельзя захватить и разрушить' : ''}</dd>` : ''}${sp ? `<dt>Против шпиона</dt><dd>🔗 ${pr.int} + 🧱 ${E.spyWalls(S, p)}${E.spyWalls(S, p) < E.walls(S, p) ? ' (замок — вполовину)' : ''}${(m.guard || 0) + (m.shield || 0) ? ` + ${(m.guard || 0) + (m.shield || 0)} (свойства)` : ''} + кубик</dd>` : ''}</dl>`;
+    const truceTxt = p.sanctum ? ` (Святое перемирие +${p.sanctum === true ? 10 : p.sanctum} до хода)` : ''; // v10.26
+    if (sg || sp) h += `<div class="sec-h"><h3>Оборона</h3><span>${sg && sp ? 'против нападений и шпионов' : sg ? 'против нападений' : 'против шпионов'}</span></div><dl class="kv">${sg ? `<dt>Против захвата и разрушения</dt><dd>⚔️ ${pr.war} + 🧱 ${E.walls(S, p)}${truceTxt}${(m.defense || 0) + (m.shield || 0) ? ` + ${(m.defense || 0) + (m.shield || 0)} (свойства)` : ''} + кубик${m.captureImmune ? '. Ваши владения нельзя захватить и разрушить' : ''}</dd>` : ''}${sp ? `<dt>Против шпиона</dt><dd>🔗 ${pr.int} + 🧱 ${E.spyWalls(S, p)}${E.spyWalls(S, p) < E.walls(S, p) ? ' (замок — вполовину)' : ''}${truceTxt}${(m.guard || 0) + (m.shield || 0) ? ` + ${(m.guard || 0) + (m.shield || 0)} (свойства)` : ''} + кубик</dd>` : ''}</dl>`;
     openSheet({ title: `${H(p).sigil} ${esc(H(p).name)}`, body: `<div class="oppbody">${h}</div>` });
   }
   // итог броска подробно: кто что получил и почему
@@ -3752,7 +3755,8 @@
       rows.push([`Родовой замок`, R.baseWalls || 0]);
       const g = new Map(); for (const e of q.estates) { if (e.ruined) continue; const w = D.ESTATES[e.id].walls || 0; if (w) { const k = D.ESTATES[e.id].name; const x = g.get(k) || { n: 0, v: 0 }; x.n++; x.v += w; g.set(k, x); } }
       for (const [k, x] of g) rows.push([x.n > 1 ? `${k} ×${x.n}` : k, x.v]);
-      const mw = E.mods(S, q).walls || 0; if (mw) rows.push(['свойства знамён и придворных', mw]);
+      const mw = E.mods(S, q).walls || 0; if (mw) { const ms = E.modSources(S, q, 'walls'); rows.push([ms.length ? ms.join(', ') : 'свойства знамён и придворных', mw]); }
+      if (q.sanctum) rows.push(['Святое перемирие — до своего хода', q.sanctum === true ? 10 : q.sanctum]); // v10.26
     } else if (s === 'gold') {
       const m = E.mods(S, q), dg = E.dawnGold(S, q, m), up = E.upkeepOf(q);
       for (const x of dg.src) { const mm = /^(.*) \+(\d+)$/.exec(x); rows.push(mm ? [`в начале хода: ${mm[1]}`, +mm[2]] : [x, 0]); }

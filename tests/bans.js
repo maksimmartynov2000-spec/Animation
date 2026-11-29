@@ -127,7 +127,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   const e2 = await me(() => { const V = window.__VD, a = V.S.players[V.ME]; return { gold: a.gold, dep: a.deposit }; });
   ok('Эльвира: 1🪙 во вклад — во вкладе 3🪙', e2.gold === 8 && e2.dep === 3, JSON.stringify(e2));
   await p.click('.myb'); await p.waitForTimeout(700);
-  const e3 = await me(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const t = s ? s.innerText.replace(/\s+/g, ' ') : ''; const b = s && s.querySelector('[data-act="deposit"]'); return { note: /Вклад у Банкирши Эльвиры: 3 — в начале каждого хода \+3/.test(t) && /уйдёт Эльвира — вклад пропадёт/.test(t), dawn: /В начале вашего хода: \+3.*вклад \+3/.test(t), btn: b ? `${b.innerText.replace(/\s+/g, ' ')}:${b.disabled}` : null }; });
+  const e3 = await me(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const t = s ? s.innerText.replace(/\s+/g, ' ') : ''; const b = s && s.querySelector('[data-act="deposit"]'); return { note: /Вклад у Банкирши Эльвиры: 3 — в начале каждого хода \+3/.test(t) && /уйдёт Эльвира — вклад пропадёт/.test(t), dawn: /В начале вашего хода: \+\d+.*вклад \+3/.test(t) /* v10.27: у Оленей в итоге ещё и «казначейство» */, btn: b ? `${b.innerText.replace(/\s+/g, ' ')}:${b.disabled}` : null }; });
   ok('«Двор»: видно вклад и +3🪙 в начале хода; второй раз нельзя', e3.note && e3.dawn && /уже пополнен.*:true$/.test(e3.btn || ''), JSON.stringify(e3));
   await closeAll();
   // 9. окно вопроса можно свернуть: виден стол, «▴ Вернуться» — снова окно; действие из «Двора» его не закрывает

@@ -1,6 +1,7 @@
 // Сверка «написано на карте = делает движок»: по тесту на каждый эффект, свойство и правило
 const G = require('path').join(__dirname, '..', 'src') + '/';
 const E = require(G + 'engine.js'), D = E.D, T = E._t;
+const CardFX = require(G + 'cardfx.js'); // значки на картах (v10.26: Бьорн)
 let ans = null;
 E.setHooks({ ask: async (S, p, q) => (ans ? ans(q, p, S) : E.Bot.decide(S, p, q)) });
 const FULL = D.MODULE_KEYS.slice();
@@ -368,7 +369,9 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { const S = mk(), [a] = S.players; a.vassals = ['cornelia']; eq(await startGain(S, a), 2 - D.RULES.vassalUpkeep, 'Корнелия: +2 в начале хода (и −1🪙 её содержание)'); }
   /* убрано: Знаменосец удалён */
   { const S = mk(), [a] = S.players; a.vassals = ['ilanna']; eq(E.handSize(S, a), 4, 'Иланна: рука 4'); }
-  { const S = mk(), [a, b] = S.players; a.house = 'bear'; est(S, a, 'field'); const g0 = a.gold; await T.resolveRoll(S, b, 1); eq(a.gold - g0, 2, 'Медведи: Земля приносит +1 (и в чужой ход)'); }
+  { // Медведи (v10.27): Земли приносят +1🪙 только на своём броске
+    const S = mk(), [a, b] = S.players; a.house = 'bear'; est(S, a, 'field'); let g0 = a.gold; await T.resolveRoll(S, b, 1); eq(a.gold - g0, 1, 'Медведи: на чужом броске Земля — без прибавки');
+    g0 = a.gold; await T.resolveRoll(S, a, 1); eq(a.gold - g0, 2, 'Медведи: на своём броске Земля +1🪙'); }
   /* убрано: карта или правило изменены */
   /* убрано: карта удалена */
   /* убрано: карта удалена */
@@ -419,8 +422,15 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     S.estateRow = ['field', 'shop', 'pasture', 'mine']; const n0 = a.estates.length;
     ok((await E.buy(S, a, 'estate', 0)).ok, 'Ярмарка Земли (Колос III)'); ok((await E.buy(S, a, 'estate', 0)).ok, 'Ярмарка владения (Элинор)'); eq(a.turn.buysUsed, 0, 'обе — без действия');
     ok((await E.buy(S, a, 'estate', 0)).ok && a.turn.buysUsed === 1, 'третья покупка — уже действием'); }
-  { // Бьорн Секира: каждый ваш Набег даёт +1⚔️
-    const S = mk(), [a] = S.players; const w0 = E.prod(S, a).war; a.vassals = ['halvdan']; const w1 = E.prod(S, a).war; est(S, a, 'barracks', 'outpost'); eq(E.prod(S, a).war, w1 + 2 + 2, 'Бьорн: 2 Набега — +2⚔️ (и ещё по ⚔️ с самих Набегов)'); eq(w1 - w0, 1, 'Бьорн сам — 1⚔️ как знамя Войны'); }
+  { // Бьорн Секира (v10.26): +1⚔️ за каждые 2 ваших Набега (было — за каждый)
+    const S = mk(), [a] = S.players; const w0 = E.prod(S, a).war; a.vassals = ['halvdan']; const w1 = E.prod(S, a).war; eq(w1 - w0, 1, 'Бьорн сам — 1⚔️ как знамя Войны');
+    const bj = () => E.prodSources(S, a).filter(x => x.k === 'raidSym').reduce((t, x) => t + x.n, 0);
+    est(S, a, 'barracks'); eq(bj(), 0, 'Бьорн: 1 Набег — 0⚔️');
+    est(S, a, 'barracks', 'outpost'); eq(bj(), 1, 'Бьорн: 2 Набега — +1⚔️'); eq(E.prod(S, a).war, w1 + 2 + 1, 'Бьорн: 2 Набега — +1⚔️ (и ещё по ⚔️ с самих Набегов)');
+    est(S, a, 'barracks', 'outpost', 'barracks'); eq(bj(), 1, 'Бьорн: 3 Набега — всё ещё +1⚔️');
+    est(S, a, 'barracks', 'outpost', 'barracks', 'outpost'); eq(bj(), 2, 'Бьорн: 4 Набега — +2⚔️');
+    a.estates[0].ruined = true; eq(bj(), 1, 'Бьорн: Набег в руинах не в счёт');
+    ok(/каждые 2 ваших/.test(CardFX.mods(D.BAN.halvdan.mods).map(x => x.c || '').join(' ')), 'Бьорн: значок на карте — «за каждые 2 ваших Набега»'); }
   { // Толкователь снов при дворе: вещий сон — 2 верхние карты: сверху или под низ
     const S = mk(), [a] = S.players; a.seats = ['dreamer']; a.deck = ['herald', 'tax', 'collector', 'scribe']; let seen = null; ans = (q) => (q.type === 'dream' ? (seen = q, [0]) : null);
     await startGain(S, a); ok(seen && seen.cards[0] === 'scribe' && seen.cards[1] === 'collector', 'Вещий сон: видны 2 верхние карты');
@@ -435,10 +445,18 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { const S = mk(), [a] = S.players; a.hand = ['goldhorn']; await E.play(S, a, 0); eq(E.buysLeft(S, a), 2, 'Золотой рог: +1 действие'); }
   /* убрано: карта удалена */
   /* убрано: карта или правило изменены */
-  { const S = mk(), [a] = S.players; a.house = 'serpent'; est(S, a, 'barracks'); const g0 = a.gold; await T.resolveRoll(S, a, 4); eq(a.gold - g0, 3, 'Змеи: свой Набег на своём броске, из банка, +1'); }
+  { // Змеи (v10.27): Набеги в свой ход больше не срабатывают, на чужом броске забирают +1🪙
+    const S = mk(), [a, b] = S.players; a.house = 'serpent'; est(S, a, 'barracks'); let g0 = a.gold; await T.resolveRoll(S, a, 4); eq(a.gold - g0, 0, 'Змеи: свой Набег на своём броске не срабатывает');
+    b.gold = 10; g0 = a.gold; await T.resolveRoll(S, b, 4); eq(a.gold - g0, 3, 'Змеи: Набег на чужом броске забирает +1🪙'); }
   /* убрано: карта или правило изменены */
   /* убрано: карта удалена */
-  { const S = mk(), [a, b] = S.players; b.greats = ['edward']; est(S, b, 'shop'); eq(E.capturable(S, b, a).length + E.destroyable(S, b).length, 0, 'Эдуард: нельзя захватить и разрушить'); }
+  { // Лорд-протектор Эдуард (v10.26): 🧱 Стены +10 вместо неприкосновенности; Набеги и Твердыни — на 2🪙 меньше, как было
+    const S = mk(), [a, b] = S.players; est(S, b, 'shop'); const w0 = E.walls(S, b), g0 = E.guardOf(S, b), d0 = E.siegeOdds(S, a, b, 3).D, v0 = E.prod(S, b).war; b.greats = ['edward'];
+    eq(E.walls(S, b) - w0, 10, 'Эдуард: 🧱 Стены +10'); eq(E.guardOf(S, b) - g0, 10, 'Эдуард: и против шпионов +10 — целиком, не вполовину, как замок');
+    eq(E.siegeOdds(S, a, b, 3).D - d0 - (E.prod(S, b).war - v0), 10, 'Эдуард: оборона от нападения +10 (и ещё ⚔️ самого знамени Войны)'); eq(E.mods(S, b).raidShield, 2, 'Эдуард: Набеги и Твердыни забирают на 2🪙 меньше');
+    ok(E.capturable(S, b, a).length > 0, 'Эдуард: владения больше не неприкосновенны — захват возможен, но против 🧱+10');
+    ok(E.siegeOdds(S, a, b, 3).p === 0, 'Эдуард: обычное нападение (+3⚔️) против 🧱+10 не проходит');
+    big(a); ok(E.siegeOdds(S, a, b, 0).p > 0.9, 'Эдуард: очень сильное нападение всё же проходит — это Стены, а не неуязвимость'); }
   { const S = mk(), [a] = S.players; a.vassals = ['baltazar']; eq(E.marketPrice(S, a, 1), 1, 'Бальтазар: рынок −1, но не дешевле 1'); eq(E.marketPrice(S, a, 3), 2, 'Бальтазар: 3 → 2'); }
   /* убрано: карта или правило изменены */
   { const S = mk(), [a] = S.players; a.house = 'lion'; a.turn.rolled = true; S.courtRow = ['scribe']; await E.buy(S, a, 'court', 0); ok(a.hand.includes('scribe'), 'Львы: купленная карта двора — сразу в руку'); }
@@ -652,7 +670,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   // v9.1: правки баланса по «Совету»
   { const R = D.RULES; eq(R.baseWalls, 8, 'стены замка 🧱8'); eq(D.COURT.guildmaster.cost, 7, 'Старшина гильдии — 7🪙'); eq(D.BAN.heir_deer.cost, 31, 'Элинор — 31🪙'); eq(D.BAN.oberon.mods.blueBonus, 1, 'Оберон: Земли +1');
     eq(R.startGold + D.HOUSES.lion.gold, 8, 'Львы: 8🪙 на старте'); eq(R.startGold + D.HOUSES.bear.gold, 5, 'Медведи: 5🪙'); eq(R.startGold + D.HOUSES.owl.gold, 4, 'Совы: 4🪙'); eq(R.startGold + D.HOUSES.serpent.gold, 10, 'Змеи: 10🪙');
-    eq(D.COURT.bookman.seat.mods.startGold, 6, 'Книжник +6'); eq(D.COURT.steward.seat.mods.startGold, 6, 'Гофмейстер +6'); ok(!D.COURT.seneschal.seat.mods.courtCheap && D.COURT.seneschal.seat.mods.startGold === 1, 'Сенешаль: +1🪙 вместо скидки'); }
+    eq(D.COURT.bookman.seat.mods.lordIncome, 3, 'Книжник (v10.27): +3🪙 за каждого лорда и великого'); eq(D.COURT.steward.seat.mods.startGold, 4, 'Гофмейстер (v10.27): +4🪙'); ok(!D.COURT.seneschal.seat.mods.courtCheap && D.COURT.seneschal.seat.mods.startGold === 1, 'Сенешаль: +1🪙 вместо скидки'); }
   { const S = mk(), [a] = S.players; eq(E.walls(S, a), 8, 'у каждого от замка 🧱8'); }
   { // v9.2: от шпиона замок защищает вполовину
     const S = mk(), [a, b] = S.players; eq(E.walls(S, b), 8, 'от нападений — 🧱8'); const info = E.spyInfo(S, a, b, 2); eq(info.G, 4, 'против шпиона стража 🧱4 (половина замка)');
@@ -925,11 +943,12 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
 
   // ================= v10.22: Дома — стартовые владения, фамильные карты, способности Розы и Солнца, наследники =================
   const RR = (S, who, r, ro) => T.resolveRoll(S, who, r, ro || {});
-  { // два числа: Пасека на 1 и 4 — срабатывает на 4 у соперника; Набег Волчьего логова на 4 и 7
+  { // Пасека (v10.27) — только на 1; Набег Волчьего логова на 4 и 7
     const S = mk(), [a, b] = S.players; est(S, a, 'apiary', 'wolfden'); a.gold = 0; b.gold = 10;
-    await RR(S, b, 4); eq(a.gold, 4, 'Пасека (1 и 4): +1🪙 на 4 у соперника; Волчье логово (4 и 7): забрали 3🪙');
+    await RR(S, b, 4); eq(a.gold, 3, 'Пасека на 4 молчит (v10.27: только на 1); Волчье логово (4 и 7): забрали 3🪙');
     eq(b.gold, 7, 'Волчье логово: у того, чей ход, −3🪙');
-    await RR(S, b, 7); eq(a.gold, 7, 'Волчье логово: и на 7');
+    await RR(S, b, 7); eq(a.gold, 6, 'Волчье логово: и на 7');
+    await RR(S, b, 1); eq(a.gold, 7, 'Пасека: на 1 у соперника +1🪙');
     eq(D.numText([1, 4]), '1 и 4', 'числа через «и»'); eq(D.numText([9, 10, 11]), '9–11', 'подряд — через тире'); }
   { // Сад ядов: на любом дубле у кого угодно +5🪙; без дубля — ничего
     const S = mk(), [a, b] = S.players; est(S, a, 'poisongarden'); a.gold = 0;
@@ -943,10 +962,14 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const NOU = FULL.filter(k => k !== 'unions'); // без «Союзов»: три владения одной провинции дали бы ещё значки
     const S = mk(['tA', 'tB'], NOU), [a] = S.players; est(S, a, 'scriptorium', 'observatory', 'observatory'); a.gold = 0;
     await RR(S, a, 2); ok(a.gold === 2 && a.hand.length === 1, 'Скрипторий: 📜2 — +2🪙 и карта');
-    await RR(S, a, 4); ok(a.hand.length === 5 && a.gold === 2 + 4, 'Звездочётная башня ×2 на 4: по +2🪙 и 2 карты с каждой'); }
+    await RR(S, a, 4); ok(a.hand.length === 3 && a.gold === 2 + 4, 'Звездочётная башня ×2 на 4 (v10.27): по +2🪙 и 1 карте с каждой');
+    const b = S.players[1]; await RR(S, b, 5); ok(a.hand.length === 5 && a.gold === 2 + 4 + 4, 'Звездочётная башня (v10.27) — Земля: срабатывает и на броске соперника');
+    await RR(S, b, 3); ok(a.gold === 2 + 4 + 4 + 2 && a.hand.length === 6, 'Скрипторий (v10.27) — Земля: на броске соперника +2🪙 за 📜 и карта'); }
   { // Оружейная: +1🪙 за ⚔️ и +1⚔️ до конца хода; Верфь: +1🪙 за каждый Набег (ответ 4.1 «б»); Голубятня: +2🪙 и +2🔗 до конца хода
-    const S = mk(['tA', 'tB'], FULL.filter(k => k !== 'unions')), [a] = S.players; est(S, a, 'armory', 'wolfden', 'privateer', 'dovecote'); a.gold = 0;
-    await RR(S, a, 9); ok(a.gold === 1 + 1 + 2 && a.temp.war === 1 && a.temp.int === 2, 'на 9: Оружейная +1🪙 и +1⚔️, Верфь +1🪙, Голубятня +2🪙 и +2🔗'); }
+    const S = mk(['tA', 'tB'], FULL.filter(k => k !== 'unions')), [a, b] = S.players; est(S, a, 'armory', 'wolfden', 'privateer', 'dovecote'); a.vassals = ['olaf']; a.gold = 0; // ⚔️ — от вассала Войны: у Волчьего логова с v10.27 значка нет
+    await RR(S, a, 9); ok(a.gold === 1 + 1 + 2 && a.temp.war === 1 && a.temp.int === 2, 'на 9: Оружейная +1🪙 и +1⚔️, Верфь +1🪙, Голубятня +2🪙 и +2🔗');
+    eq(E.prod(S, a).war, 1, 'Волчье логово (v10.27) — без ⚔️: значок только от вассала');
+    a.temp = { trade: 0, sci: 0, war: 0, int: 0, faith: 0 }; await RR(S, b, 8); ok(a.gold === 4 + 2 && a.temp.int === 2, 'Голубятня (v10.27) — Земля: на броске соперника +2🪙 и +2🔗'); }
   { // значки «до конца хода» гаснут у всех — Священная роща дала +2🕯 в чужой ход
     const S = mk(), [a, b] = S.players; est(S, a, 'sacredgrove'); a.gold = 0;
     await RR(S, b, 3); ok(a.temp.faith === 2 && a.gold === 0, 'Священная роща: +2🕯 до конца хода, золота нет');
@@ -993,7 +1016,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // Астролябия целиком: бросок, доход только себе
     const S = mk(), [a, b] = S.players; est(S, a, 'vineyard'); b.gold = 5; est(S, b, 'wolfden', 'piratecove', 'fishvillage'); a.gold = 10; ans = (q) => (q.type === 'ownRoll' ? 1 : null);
     await fx(S, a, D.COURT.owl_astro.fx); ans = null; ok(S.log.some(x => /Астролябия/.test(x.t)) && b.gold === 5, 'Астролябия: ещё бросок — соперник ничего не получил и не забрал'); }
-  { const S = mk(), [a, b] = S.players; big(a); est(S, b, 'field', 'mine'); await fx(S, a, D.COURT.wolf_hunt.fx); eq(a.stats.sieges, 2, 'Волчья охота: два нападения подряд'); }
+  { const S = mk(), [a, b] = S.players; big(a); est(S, b, 'field', 'mine'); await fx(S, a, D.COURT.wolf_hunt.fx); eq(a.stats.sieges, 1, 'Волчья охота (v10.27): одно нападение'); eq(JSON.stringify(D.COURT.wolf_hunt.fx), '[["siege",2]]', 'Волчья охота: нападение +2⚔️'); }
   { const S = mk(), [a] = S.players; a.gold = 0; await fx(S, a, D.COURT.wolf_trophy.fx); eq(a.gold, 1, 'Трофеи: захватов нет — +1🪙'); a.stats.captured = 3; await fx(S, a, D.COURT.wolf_trophy.fx); eq(a.gold, 7, 'Трофеи: 3 захвата — +6🪙'); }
   { const S = mk(), [a, b] = S.players; est(S, a, 'wolfden', 'piratecove'); a.gold = 0; b.gold = 10; await fx(S, a, D.COURT.serpent_board.fx); ok(a.gold === 3 && b.gold === 10, 'Абордаж: +1🪙 за каждый Набег (2) и +1🪙 — из банка, соперник ничего не теряет'); }
   { // Пиратский рейд: Набеги сейчас у каждого соперника; Щит ордена защищает
@@ -1004,7 +1027,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // Медовые соты: метка «+1» на Земле до конца партии
     const S = mk(), [a, b] = S.players; est(S, a, 'apiary'); const uid = a.estates[0].uid; a.gold = 0; ans = (q) => (q.type === 'landUp' ? uid : null);
     await fx(S, a, D.COURT.bear_honey.fx); await fx(S, a, D.COURT.bear_honey.fx); ans = null;
-    eq(a.estates[0].up, 2, 'Медовые соты: две метки на Пасеке'); await RR(S, b, 4); eq(a.gold, 3, 'Пасека с двумя метками: +3🪙'); }
+    eq(a.estates[0].up, 2, 'Медовые соты: две метки на Пасеке'); await RR(S, b, 1); eq(a.gold, 3, 'Пасека с двумя метками: +3🪙'); }
   { // Спячка: до броска — без броска, +2🪙 за Землю; после броска — не играется
     const S = mk(), [a] = S.players; est(S, a, 'field', 'pasture', 'mine'); a.gold = 0;
     const lands = a.estates.filter(e => D.ESTATES[e.id].t === 'land').length;
@@ -1022,10 +1045,45 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // Восход: 1 карта; есть вера — ещё по карте за каждую ступень
     const S = mk(), [a] = S.players; await fx(S, a, D.COURT.sun_dawn.fx); eq(a.hand.length, 1, 'Восход без веры: 1 карта');
     a.faiths = ['seer']; const st = E.faithStage(S, a); await fx(S, a, D.COURT.sun_dawn.fx); eq(a.hand.length, 1 + 1 + st, `Восход с верой на ${st} ступени: ещё ${1 + st}`); }
-  { // Святое перемирие: до своего хода — ни нападений, ни шпионов
-    const S = mk(), [a, b] = S.players; await fx(S, a, D.COURT.sun_truce.fx); ok(a.sanctum && !E.targetsOf(S, b).includes(a), 'Святое перемирие: соперник не может выбрать вас целью');
-    big(b); const s0 = b.stats.sieges; await T.applyFx(S, b, [['siege', 2]]); eq(b.stats.sieges, s0, 'Святое перемирие: нападения нет');
-    await T.startOfTurn(S, a); ok(!a.sanctum, 'Святое перемирие кончилось в начале своего хода'); }
+  { // Святое перемирие (v10.26): до своего следующего хода 🧱 Стены +10 (было — неприкосновенность: ни нападений, ни шпионов)
+    const S = mk(), [a, b] = S.players; const w0 = E.walls(S, a), g0 = E.guardOf(S, a); await fx(S, a, D.COURT.sun_truce.fx);
+    eq(E.walls(S, a) - w0, 10, 'Святое перемирие: 🧱 Стены +10'); eq(E.guardOf(S, a) - g0, 10, 'Святое перемирие: и против шпионов, проклятий и козней +10');
+    ok(E.targetsOf(S, b).includes(a), 'Святое перемирие: целью выбрать можно — защищают Стены');
+    eq(E.spyInfo(S, b, a, 3).p, 0, 'Святое перемирие: обычный шпионаж (+3🔗) не проходит');
+    ans = null; const s1 = b.stats.sieges; await T.applyFx(S, b, [['siege', 2]]); eq(b.stats.sieges, s1, 'бот не нападает при шансе 0%');
+    eq(await E.Bot.decide(S, b, { type: 'target', kind: 'spy', effect: 'steal', param: 3, options: [{ i: a.i, p: 0, A: 3, G: 20 }] }), null, 'бот не шпионит при шансе 0%');
+    big(b); const s0 = b.stats.sieges; await T.applyFx(S, b, [['siege', 2]]); eq(b.stats.sieges, s0 + 1, 'Святое перемирие: очень сильное нападение всё же случается');
+    await T.startOfTurn(S, a); eq(E.walls(S, a), w0, 'Святое перемирие кончилось в начале своего хода — Стены как были');
+    a.sanctum = true; eq(E.walls(S, a) - w0, 10, 'сохранение до 10.26 (перемирие = true) — тоже 🧱 +10'); }
+  // ---- v10.27: баланс Домов (выбор владельца) ----
+  { // Аделард (наследник Сов): содержание лордов и великих лордов — 1🪙, вассалов не трогает; «отвлечён» шпионом — не действует
+    const S = mk(), [a] = S.players; a.vassals = ['ida']; a.lords = ['anselm']; a.greats = ['jacob'];
+    const up0 = E.upkeepOf(a); a.lords.push('heir_owl'); const up1 = E.upkeepOf(a);
+    eq(up0, 1 + 2 + 4, 'без Аделарда: вассал 1, лорд 2, великий 4'); eq(up1, 1 + 1 + 1 + 1, 'с Аделардом: вассал 1, лорды (и он сам) и великий — по 1🪙');
+    eq(E.upkeepCost(a, 'ida'), 1, 'Аделард: вассал по-прежнему 1🪙');
+    a.distracted = { id: 'heir_owl' }; eq(E.upkeepOf(a), 1 + 2 + 2 + 4, 'Аделард «отвлечён» шпионом — содержание обычное');
+    a.distracted = null; a.gold = 3; await T.startOfTurn(S, a); ok(a.lords.length === 2 && a.greats.length === 1 && a.gold === 0, 'Аделард: 3🪙 хватило на всех четверых — никого не отпустили'); }
+  { // придворные: Книжник +3🪙 за каждого лорда и великого; Наперсница +3🪙; Оружничий 🧱+2 и +2🪙; Гофмейстер +4🪙
+    const S = mk(), [a] = S.players; const dg = () => E.dawnGold(S, a, E.mods(S, a)).g;
+    a.gold = 0; /* у Якоба доход от сбережений */ a.seats = ['bookman']; eq(dg(), 0, 'Книжник: без лордов — ничего'); a.lords = ['anselm']; a.greats = ['jacob']; eq(dg(), 6, 'Книжник: лорд и великий — +6🪙');
+    a.lords = []; a.greats = []; a.seats = ['confidante']; eq(dg(), 3, 'Наперсница: +3🪙');
+    a.seats = ['armsmaster']; eq(dg(), 2, 'Оружничий: +2🪙'); eq(E.walls(S, a), 8 + 2, 'Оружничий: 🧱+2');
+    a.seats = ['steward']; eq(dg(), 4, 'Гофмейстер: +4🪙'); }
+  { // Олени: в начале хода +1🪙 за каждые 2 владения (проклятия не в счёт)
+    const S = mk(), [a] = S.players; a.house = 'deer'; const dg = () => E.dawnGold(S, a, E.mods(S, a)).g;
+    est(S, a, 'field', 'pasture', 'mine'); eq(dg(), 1, 'Олени: 3 владения — +1🪙'); est(S, a, 'field', 'pasture', 'mine', 'vineyard'); eq(dg(), 2, 'Олени: 4 владения — +2🪙'); }
+  { // Солнце: Храм зари и Колокольня — Земли; Львы: Тронный зал — Земля: срабатывают и на броске соперника
+    const S = mk(['tA', 'tB'], FULL.filter(k => k !== 'unions')), [a, b] = S.players; est(S, a, 'belltower', 'dawntemple', 'throneroom'); a.gold = 0; b.gold = 10;
+    for (const id of ['belltower', 'dawntemple', 'throneroom', 'scriptorium', 'observatory', 'dovecote']) eq(D.ESTATES[id].t, 'land', `${D.ESTATES[id].name} — Земля`);
+    await RR(S, b, 6); ok(a.gold === 2 + 2, 'Колокольня и Тронный зал на 6 у соперника: по +2🪙'); }
+  { // Пиратская бухта и Волчье логово — без ⚔️; Змеи и Медведи: способности
+    eq(D.ESTATES.piratecove.sym, undefined, 'Пиратская бухта — без ⚔️'); eq(D.ESTATES.wolfden.sym, undefined, 'Волчье логово — без ⚔️');
+    eq(JSON.stringify(D.HOUSES.serpent.mods), '{"redBonus":1}', 'Змеи: только +1🪙 к Набегам'); eq(JSON.stringify(D.HOUSES.bear.mods), '{"landOwn":1}', 'Медведи: +1🪙 с Земли на своём броске');
+    eq(D.ESTATES.apiary.n.join(), '1', 'Пасека — на 1'); eq(D.ESTATES.meadery.n.join(), '2', 'Ягодная поляна — на 2'); }
+  { // бот в окне содержания считает цены из окна (с Аделардом лорд — 1🪙)
+    const S = mk(), [a] = S.players; a.lords = ['anselm', 'heir_owl']; a.greats = ['jacob'];
+    const keep = await E.Bot.decide(S, a, { type: 'upkeep', options: ['anselm', 'heir_owl', 'jacob'], gold: 3, extra: 0, costs: { anselm: 1, heir_owl: 1, jacob: 1 } });
+    eq(keep.length, 3, 'бот: с Аделардом на 3🪙 держит всех троих'); }
   // ---- способности Домов и наследники ----
   { // Озарение (Солнце): с верой в начале хода карта
     const S = mk(['sun', 'tB']), [a] = S.players; a.hand = []; await T.startOfTurn(S, a); eq(a.hand.length, 0, 'Озарение: без веры карты нет');

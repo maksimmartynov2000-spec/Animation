@@ -216,8 +216,8 @@ const Engine = (() => {
     for (const e of p.estates) { if (e.ruined) continue; const d = ES(e); if (d.sym) add(d.sym, 1, { k: 'estate', id: e.id }); }
     for (const id of allBans(p)) { const b = D.BAN[id]; add(b.dir, 1, { k: 'ban', id }); for (const k in b.prod) add(k, b.prod[k], { k: 'ban', id }); }
     if (on(S, 'seats')) for (const id of p.seats || []) { const pr = (D.COURT[id].seat || {}).prod; for (const k in pr || {}) add(k, pr[k], { k: 'seat', id }); }
-    // Бьорн Секира: каждый ваш Набег даёт ⚔️ (свойства знамён читаем прямо — mods() сам зависит от prod через ступень веры)
-    for (const id of allBans(p)) { const rs = (D.BAN[id].mods || {}).raidSym || 0; if (rs) add('war', rs * p.estates.filter(e => !e.ruined && ES(e).t === 'raid').length, { k: 'raidSym', id }); }
+    // Бьорн Секира: ⚔️ за ваши Набеги — v10.26: +1 за каждые 2 (raidPer) (свойства знамён читаем прямо — mods() сам зависит от prod через ступень веры)
+    for (const id of allBans(p)) { const bm = D.BAN[id].mods || {}, rs = bm.raidSym || 0; if (rs) add('war', rs * Math.floor(p.estates.filter(e => !e.ruined && ES(e).t === 'raid').length / (bm.raidPer || 1)), { k: 'raidSym', id }); }
     // союз даёт 2 значка своей провинции: Север ⚔️, Юг ⚖️, Восток 📜, Запад 🔗
     if (on(S, 'unions')) { const u = unionsOf(p); for (const q of ['N', 'S', 'E', 'W']) add(D.PROV[q].sym, u[q] * (R.unionSyms || 1), { k: 'union', id: q }); }
     // чудо «Святая земля» (ритуал «Великая жатва»): каждая ваша Земля — ещё и 🕯
@@ -238,6 +238,7 @@ const Engine = (() => {
     let w = R.baseWalls || 0;
     for (const e of p.estates) if (!e.ruined) w += ES(e).walls || 0;
     w += mods(S, p).walls || 0;
+    if (p.sanctum) w += p.sanctum === true ? 10 : p.sanctum; // v10.26: Святое перемирие — 🧱 Стены +10 до своего следующего хода (true — из сохранения до 10.26)
     return w;
   }
   const handSize = (S, p) => R.hand + (mods(S, p).hand || 0) + (R.sciStep ? Math.floor(prod(S, p).sci / R.sciStep) : 0) - (sinned(p, 'gluttony') ? 1 : 0); // 📜 Знания; грех Чревоугодие — на 1 меньше
@@ -362,7 +363,9 @@ const Engine = (() => {
   // не хватает золота — игрок выбирает, кого оставить; остальные уходят и замешиваются в свою колоду
   const upkeepList = (p) => [...p.vassals, ...p.lords, ...p.greats].filter(id => (D.BAN[id].upkeep || 0) > 0);
   // чудо «Верность до гроба» (ритуал «Посвящение»): содержание каждого лорда и великого лорда — 1🪙 (вассал и так 1🪙)
-  const upkeepCost = (p, id) => ((D.BAN[id].upkeep || 0) > 0 && miracleOn(p, 'upkeepOne') ? 1 : (D.BAN[id].upkeep || 0));
+  // v10.27: Аделард (наследник Сов) — содержание лордов и великих лордов 1🪙; не действует, пока его «отвлёк» шпион (как и прочие свойства знамён)
+  const lordRelief = (p) => { const off = p.distracted && p.distracted.id; return [...p.vassals, ...p.lords, ...p.greats].some(b => b !== off && (D.BAN[b].mods || {}).lordUpkeep1); };
+  const upkeepCost = (p, id) => { const u = D.BAN[id].upkeep || 0; if (u > 0 && miracleOn(p, 'upkeepOne')) return 1; if (u > 1 && D.BAN[id].tier !== 'v' && lordRelief(p)) return 1; return u; };
   const upkeepOf = (p) => upkeepList(p).reduce((s, id) => s + upkeepCost(p, id), 0);
   async function payUpkeep(S, p) {
     const extra = p.upkeepExtra || 0; p.upkeepExtra = 0;
@@ -687,7 +690,7 @@ const Engine = (() => {
         case 'goldPerPlay': p.gold += a * playedOf(p).length; break; // Прайд: за каждую сыгранную в этот ход карту, и эту тоже
         case 'swapHand': await swapHandCard(S, p); break; // Подмена
         case 'drawPerStage': { const st = stageOf(S, p); drawCards(S, p, a + st * (st ? faithsOf(S, p).length : 0)); break; } // Восход
-        case 'truce': p.sanctum = true; log(S, `   Святое перемирие: до своего следующего хода ${nm(p)} неприкосновенны — ни нападений, ни шпионов`, p.i, 'info'); emit(S, 'sanctum', { p: p.i }); break;
+        case 'truce': p.sanctum = a || 10; log(S, `   Святое перемирие: до своего следующего хода у ${nmG(p)} 🧱 Стены +${p.sanctum}`, p.i, 'info'); emit(S, 'sanctum', { p: p.i, walls: p.sanctum }); break;
         case 'ambush': {
           const act = ctx.active;
           if (act && act !== p) {
@@ -712,9 +715,9 @@ const Engine = (() => {
   const sameFaith = (S, a, t) => faithsOf(S, a).some(f => faithsOf(S, t).includes(f));
   // перемирие: общая вера, которая запрещает единоверцам нападать (у Пламени, Клинка, Тени и Круга перемирия нет)
   const truce = (S, a, t) => faithsOf(S, a).some(f => D.FAITHS[f].truce !== false && faithsOf(S, t).includes(f));
-  // v10.22: Святое перемирие — до своего следующего хода на игрока не нападают и не шпионят
-  const targetsOf = (S, a) => opps(S, a).filter(o => !truce(S, a, o) && !o.sanctum);
-  const noTargetWhy = (S, a) => (opps(S, a).some(o => o.sanctum) ? 'у соперников Святое перемирие или общая вера' : 'соперники — единоверцы');
+  // v10.26: Святое перемирие больше не запрещает выбирать игрока целью — оно даёт 🧱 Стены +10 (см. walls)
+  const targetsOf = (S, a) => opps(S, a).filter(o => !truce(S, a, o));
+  const noTargetWhy = () => 'соперники — единоверцы';
   function siegeOdds(S, a, t, bonus) {
     const A = sym(S, a, 'war') + bonus + (mods(S, a).siege || 0);
     const Dv = sym(S, t, 'war') + walls(S, t) + (mods(S, t).defense || 0) + (mods(S, t).shield || 0);
@@ -883,6 +886,7 @@ const Engine = (() => {
   const buyoffCost = (info) => (R.spyBuyoff || 0) * Math.max(1, info.A - info.G);
   async function buyoff(S, a, t, info, extra) {
     if (!R.spyBuyoff) return false;
+    if (!(info.p > 0)) return false; // v10.26: шпиону не пробить защиту (например, 🧱+10 у Эдуарда или в Святое перемирие) — откуп не предлагаем
     const cost = buyoffCost(info);
     if (t.gold < cost) return false;
     const yes = await ask(S, t, Object.assign({ type: 'buyoff', cost, from: a.i, A: info.A, G: info.G, odds: info.p }, extra || {}));
@@ -2982,7 +2986,7 @@ const Engine = (() => {
       const pr = Object.assign({}, b.prod); pr[b.dir] = (pr[b.dir] || 0) + 1;
       let v = this.modValue(S, p, b.mods || {}, pr);
       if (b.take) for (const [k, a] of b.take) v += k === 'gold' ? a : k === 'draw' ? a * 1.2 : k === 'unseat' ? 2.5 : 1;
-      if (b.upkeep) v -= b.upkeep * T * 0.95;
+      { const up = upkeepCost(p, id); if (up) v -= up * T * 0.95; } // своё содержание: с чудом или Аделардом лорд стоит 1🪙
       if (b.tax) for (const t of TIERS) if (b.tax[t]) { const left = needOf(S, t) - tierList(p, t).length - (t === b.tier ? 1 : 0); if (left > 0) v -= b.tax[t] * left; }
       if (b.tier === 'l' && on(S, 'seats')) v += T * 0.35; // лорд — ещё одно место при дворе
       return v;
@@ -3352,6 +3356,7 @@ const Engine = (() => {
           case 'reroll': v += n * T * 0.45; break;
           case 'raidDraw': v += n * T * (est('raid').reduce((t, e) => t + 0.85 * pPrev(ES(e).n) + (pm.redOwn ? pOwn(ES(e).n) : 0), 0) + 0.08) * 1.2; break;
           case 'landOwn': v += n * T * (est('land').reduce((t, e) => t + pOwn(ES(e).n), 0) + 0.1); break;
+          case 'lordUpkeep1': v += on(S, 'lords') ? T * ((p.lords.length + leftOf('l') * 0.5) * 1 + (on(S, 'great') ? (p.greats.length + leftOf('g') * 0.5) * 3 : 0)) * 0.6 : 0; break; // v10.27: Аделард
           case 'plotSlots': v += on(S, 'plots') ? n * T * 0.35 : 0; break;
           case 'freeBasic': v += n * T * 0.35; break;
           case 'seatSlots': v += on(S, 'seats') ? n * T * 0.5 : 0; break;
@@ -3416,7 +3421,8 @@ const Engine = (() => {
           case 'rerollOne': v += n * T * 0.35; break;
           case 'doubleDraw': v += n * T * (this.mode(S, p) === 2 ? 1 / 6 : 0.03) * 1.2; break;
           case 'peek': v += T * 0.5; break;
-          case 'raidSym': v += n * (est('raid').length + 0.5) * (1.2 + this.symNeed(S, p, 'war') * 0.9 * symWorth(S, p)); break;
+          case 'raidSym': v += n * (est('raid').length + 0.5) / (m.raidPer || 1) * (1.2 + this.symNeed(S, p, 'war') * 0.9 * symWorth(S, p)); break; // v10.26: Бьорн — за каждые 2 Набега
+          case 'raidPer': break;
           case 'riteTwice': v += on(S, 'faith') ? (faithsOf(S, p).length ? T * 0.8 : 0.6) : 0; break;
           case 'candleGold': v += n * T * (prod(S, p).faith + 0.3); break;
           case 'estateGold': v += n * T * (Math.floor(p.estates.filter(e => !e.ruined && !ES(e).bad).length / 2) + 0.3); break;
@@ -4071,6 +4077,8 @@ const Engine = (() => {
           return best;
         }
         case 'target': {
+          // v10.26: шанс 0% у всех целей (например, 🧱+10 у Эдуарда или в Святое перемирие) — бот не нападает и не шпионит, как человек кнопкой «Не осаждать» / «Отказаться»
+          if ((q.kind === 'siege' || q.kind === 'raze' || q.kind === 'spy') && q.options.length && q.options.every(o => o.p === 0)) return null;
           let best = null, bv = -Infinity;
           for (const o of q.options) {
             const t = S.players[o.i];
@@ -4189,7 +4197,7 @@ const Engine = (() => {
           // оставить самых ценных, на кого хватает золота
           const ord = q.options.slice().sort((x, y) => this.banWorth(S, p, y) - this.banWorth(S, p, x));
           const keep = []; let left = q.gold - (q.extra || 0);
-          for (const id of ord) { const u = D.BAN[id].upkeep || 0; if (u <= left) { keep.push(id); left -= u; } }
+          for (const id of ord) { const u = q.costs && q.costs[id] != null ? q.costs[id] : (D.BAN[id].upkeep || 0); if (u <= left) { keep.push(id); left -= u; } }
           return keep;
         }
         case 'plotNums': return this.plotNums(S, p, q.count || 1, q.exclude);
@@ -4237,7 +4245,7 @@ const Engine = (() => {
   const build = (S, p, kind, id) => hire(S, p, id == null ? kind : id); // старое имя
   return {
     D, R, on, needOf, goal, goalText, meetsGoal, cardOn, houseOn, setHooks, newGame, runTurn, startOfTurn, play, roll, buy, hire, build, retire, fetchCard, endTurn, adoptFaith, renounceFaith, canAdopt, faithReq, faithMax,
-    SKILL, SKILL_NAMES, SCORE_W, mods, prod, sym, walls, unionsOf, unionNeed, unionCount, regCount, banCost, hireBlock, faithBan, faithsOf, tierList, rowOf, allBans, upkeepOf, marketPrice, buysLeft, basicLeft,
+    SKILL, SKILL_NAMES, SCORE_W, mods, prod, sym, walls, upkeepCost, unionsOf, unionNeed, unionCount, regCount, banCost, hireBlock, faithBan, faithsOf, tierList, rowOf, allBans, upkeepOf, marketPrice, buysLeft, basicLeft,
     _t: { applyFx: (...a) => applyFx(...a), resolveRoll: (...a) => resolveRoll(...a), payUpkeep: (...a) => payUpkeep(...a), doSpy: (...a) => doSpy(...a), refreshRows, startOfTurn: (...a) => startOfTurn(...a), ritualEndTurn: (...a) => ritualEndTurn(...a), ritualTick: (...a) => ritualTick(...a), returnBorrowed: (...a) => returnBorrowed(...a), borrowCard: (...a) => borrowCard(...a), lustLoss: (...a) => lustLoss(...a) }, // для тестов
     cuFrom, modParts, incomeParts, dawnParts, guardOf, spyWalls, oathFree, discardOf, playedOf, takeFromDiscard, backToDeck, purgeBad, purgeBlock, prodSources, dawnGold, modSources, fetchLeft,
     nmG, shortG, canOwnEstate, plotSlots, seatMax, fairLimit, fairOf, isCursed, cursed, sinned, sinCount, takeSin, startPenance, penanceBlock,
