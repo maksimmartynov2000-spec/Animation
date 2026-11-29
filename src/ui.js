@@ -54,7 +54,7 @@
   const LINKS = (typeof window !== 'undefined' && window.PRETENDENTY_LINKS) || { tutorial: 'https://claude.ai/artifact/WNWYKTBRrNXw52Xu4i5yim', catalog: 'https://claude.ai/artifact/CHiCATm6NWdmUw7e3e1rku' };
   // путь к картинке: в отдельной сборке картинки встроены в файл, ASSET_URL отдаёт их адрес
   const IMG = (p) => (typeof ASSET_URL === 'function' ? ASSET_URL(p) : p);
-  const VERSION = '10.27'; // баланс Домов по выбору владельца: Совы А, Волки Б, Змеи А, Медведи А, Олени А, Роза А, Львы В, Солнце А
+  const VERSION = '10.28'; // карты помещаются со шрифтами игры (Колокольня и ещё 18 карт); тест cardfit — в странице игры, ширины 150–320 px, с запасом
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');

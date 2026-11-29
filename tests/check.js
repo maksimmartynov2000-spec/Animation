@@ -13,7 +13,7 @@ const MAX_HTML = 2 * 1024 * 1024; // index.html должен оставатьс�
 
 // [имя в итоге, файл, аргументы, таймаут в секундах]
 const FULL = [
-  ['info', 'info.js', []], ['cards', 'cards.js', []], ['kb', 'kb.js', []],
+  ['info', 'info.js', []], ['cards', 'cards.js', []], ['cardfit', 'cardfit.js', []], ['kb', 'kb.js', []],
   ['buy:i15', 'buy.js', ['i15']], ['buy:mini', 'buy.js', ['mini']], ['buy:mac', 'buy.js', ['mac']], ['buy2', 'buy2.js', []],
   ['handplay', 'handplay.js', []],
   ['faith:i15', 'faith.js', ['i15']], ['faith:mini', 'faith.js', ['mini']], ['faith:mac', 'faith.js', ['mac']],
@@ -23,7 +23,7 @@ const FULL = [
   ['standalone', 'standalone.js', []],
   ['monkey', 'monkey.js', ['games=1', 'turns=100'], 500],
 ];
-const QUICK = ['info', 'cards', 'buy:i15', 'handplay', 'prefs', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
+const QUICK = ['info', 'cards', 'cardfit', 'buy:i15', 'handplay', 'prefs', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
 
 // разбор вывода теста: у тестов разные привычки, поэтому смотрим на все известные признаки провала
 function verdict(name, out, code, timedOut) {
