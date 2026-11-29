@@ -54,7 +54,7 @@
   const LINKS = (typeof window !== 'undefined' && window.PRETENDENTY_LINKS) || { tutorial: 'https://claude.ai/artifact/WNWYKTBRrNXw52Xu4i5yim', catalog: 'https://claude.ai/artifact/CHiCATm6NWdmUw7e3e1rku' };
   // путь к картинке: в отдельной сборке картинки встроены в файл, ASSET_URL отдаёт их адрес
   const IMG = (p) => (typeof ASSET_URL === 'function' ? ASSET_URL(p) : p);
-  const VERSION = '10.26'; // Бьорн Секира — +1⚔️ за каждые 2 Набега; Лорд-протектор Эдуард и Святое перемирие — 🧱 Стены +10 вместо неприкосновенности (решение владельца)
+  const VERSION = '10.27'; // баланс Домов по выбору владельца: Совы А, Волки Б, Змеи А, Медведи А, Олени А, Роза А, Львы В, Солнце А
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Сборщик податей; первый бросок 4
 
   const app = document.getElementById('app');
@@ -1770,7 +1770,7 @@
       const pc = banPriceHtml(p, id), c = pc.c;
       const block = E.hireBlock(S, p, id);
       const why = block ? (/больше не нужно/.test(block) ? 'уже хватает' : /вера/i.test(block) ? 'запрет веры' : block) : !p.turn.rolled ? 'после броска' : E.buysLeft(S, p) <= 0 && !(p.turn.catchupHire > 0 && (!R.catchupTier || b.tier === R.catchupTier)) ? 'действий нет' : p.gold < c.total ? `нужно ${c.total}🪙` : '';
-      below = `<div class="pmeta"><span>${pc.txt}</span>${b.upkeep ? `<span class="muted">содержание ${b.upkeep}🪙 в ход</span>` : ''}</div>${my ? `<button class="btn small ${why ? '' : 'primary'}" data-act="hire" data-id="${id}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : `Нанять${E.buysLeft(S, p) <= 0 && p.turn.catchupHire > 0 && (!R.catchupTier || b.tier === R.catchupTier) ? ' 🫱' : ''} · ${c.total}🪙`}</button>` : ''}`;
+      below = `<div class="pmeta"><span>${pc.txt}</span>${b.upkeep ? `<span class="muted">содержание ${E.upkeepCost(p, id)}🪙 в ход</span>` : ''}</div>${my ? `<button class="btn small ${why ? '' : 'primary'}" data-act="hire" data-id="${id}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : `Нанять${E.buysLeft(S, p) <= 0 && p.turn.catchupHire > 0 && (!R.catchupTier || b.tier === R.catchupTier) ? ' 🫱' : ''} · ${c.total}🪙`}</button>` : ''}`;
     }
     const o = owner != null ? owner : p ? p.i : null;
     const dist = built && p && p.distracted && p.distracted.id === id;
@@ -3140,7 +3140,7 @@
       const cards = ids.map((id, k) => { const m = rfMark(t, k) || {}; const fd = dealOf(fg[k]); if (fd != null) dealing = true; return `<div class="mslot">${mcard('ban', id, { o: p.i, cls: [m.cls || '', done ? 'dim' : '', fd != null ? 'deal' : ''].join(' ').trim(), badge: m.badge ? `<span class="tag rf">${m.act ? '↻ в колоду' : '↻ уйдёт'}</span>` : '', act: m.act, fd })}${done ? '' : hire(id)}</div>`; }).join('')
         + (t === 'l' && p.heir && !done ? `<div class="mslot">${mcard('ban', p.heir, { o: p.i, cls: 'mine' })}${hire(p.heir)}</div>` : '')
         + (!WATCH && !done && E.mods(S, p).deckTop && E.deckTopOf(deck) ? `<div class="mslot">${mcard('ban', E.deckTopOf(deck), { o: p.i, cls: 'seer', badge: '<span class="tag eye">👁 верх колоды</span>' })}${hire(E.deckTopOf(deck))}</div>` : ''); // чудо «Ясновидение»
-      const ups = [...new Set(ids.concat(t === 'l' && p.heir ? [p.heir] : []).map(id => D.BAN[id].upkeep || 0))].filter(Boolean);
+      const ups = [...new Set(ids.concat(t === 'l' && p.heir ? [p.heir] : []).map(id => E.upkeepCost(p, id)))].filter(Boolean); // v10.27: своё содержание (Аделард — лорды и великие по 1🪙)
       const sub = done ? `у вас уже ${have} из ${need}` : `у вас ${have} из ${need}${ups.length ? ` · содержание ${ups.join('–')}${gico('gold')} в ход` : ''}${rfNow(t) ? ' · ↻ обновляется' : rfSoon(t) ? ' · ↻ крайняя уйдёт' : ''}`;
       return `<div class="drow"><div class="dlab"><b>${title}</b><span>${sub}</span><span class="dk">в колоде ${(deck || []).length}</span></div><div class="dcards">${cards || '<span class="mmeta">ряд пуст</span>'}</div></div>`;
     };
