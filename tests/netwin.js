@@ -163,6 +163,9 @@ function broker() {
   ok('у гостя на экране тот же грех', gs);
   await gCloseAll();
   await hostSet((S, g, h) => { h.sins = []; g.sins = []; }); // дальше — покаяние: грехи раздаём заново
+  // обряд был до броска — бросаем, чтобы ход можно было завершить
+  for (let k = 0; k < 60 && !(await hostQ((S, g) => g.turn.rolled)); k++) { await gCloseAll(); await gClick('.abar [data-act="roll"][data-n="1"]'); await guest.waitForTimeout(250); await gClick('[data-act="adj-ok"]'); }
+  ok('гость бросил кубики после обряда', await until((S, g) => g.turn.rolled));
   // 5. покаяние: гость с верой и грехом начинает с «Двора»; шаг 1 — 5🪙 сопернику
   ok('гость завершил ход', await gEnd());
   ok('ход гостя для покаяния', await guestTurn());

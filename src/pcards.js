@@ -133,7 +133,7 @@
       <div class="pc-art"><img src="${CFG.art(c.sig ? 'f' : 'c', id)}" alt=""><div class="pc-shield"><span>${icon}</span></div>${tag}</div>
       <div class="pc-name">${c.name}</div>
       <div class="pc-type">${type}</div>
-      <div class="pc-eff"${fit('c:' + id)}>${chips(play) + (c.scheme ? '<div class="pc-stn">сыграли — карта уходит в колоду двора</div>' : '') + (spyRole ? `<div class="pc-stn">откуп: ${D.RULES.spyBuyoff}🪙 × разница 🔗</div>` : '') + blocks.join('') + (c.sin ? '<div class="pc-stn">снять — только покаянием (нужна вера)</div>' : c.steps ? '<div class="pc-stn">шаг не выполнить — покаяние сорвано, всё заново</div>' : '')}</div>
+      <div class="pc-eff"${fit('c:' + id)}>${chips(play) + (c.scheme ? '<div class="pc-stn">сыграли — карта уходит в колоду двора</div>' : '') + (spyRole ? `<div class="pc-stn">откуп: ${D.RULES.spyBuyoff}🪙 × разница 🔗</div>` : '') + blocks.join('') + (c.sin ? '<div class="pc-stn">снять — покаянием (нужна вера)</div>' : c.steps ? '<div class="pc-stn">шаг не выполнить — покаяние сорвано, всё заново</div>' : '')}</div>
       <div class="pc-foot">${c.rule ? `<span class="pc-fl">${mtagOf('faith')}<span class="pc-basic">у каждой веры</span></span><span></span>` : left + right}</div>`));
   }
 

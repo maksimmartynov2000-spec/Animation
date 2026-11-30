@@ -4487,10 +4487,12 @@ const Engine = (() => {
   // v10.31: веры «Око Провидца» и «Собор Единого» убраны. Партия из сохранения: на их место — вера того же направления
   // (Око → Алая Чаша, Собор → Чёрный Ковен; без «Бед» — другая вера 🔗); у кого была старая вера — та же замена и карты новой веры.
   // Чудеса и ритуалы старых вер и их карты уходят. Повторный вызов ничего не меняет.
+  // Убираем только известные карты этих двух вер: партия с другой неизвестной картой по-прежнему сбрасывается с сообщением (v10.11).
   const GONE_FAITH = { seer: { dir: 'sci', to: ['chalice'] }, cathedral: { dir: 'int', to: ['coven', 'shade'] } };
+  const GONE_CARD = ['fortune', 'dream', 'relics', 'procession'], GONE_RIT = ['seer_a', 'seer_b', 'cathedral_a', 'cathedral_b'];
   function migrate(S) {
     if (!S || !S.players) return S;
-    const okF = (f) => !!D.FAITHS[f], okR = (id) => !!RIT[id], okC = (id) => !!D.COURT[id];
+    const okF = (f) => !GONE_FAITH[f], okR = (id) => !GONE_RIT.includes(id), okC = (id) => !GONE_CARD.includes(id);
     let n = 0; const cut = (arr, ok) => { if (!Array.isArray(arr)) return arr; const r = arr.filter(ok); n += arr.length - r.length; return r; };
     const swap = {}; // старая вера → новая
     const row = Array.isArray(S.faithRow) ? S.faithRow : [];

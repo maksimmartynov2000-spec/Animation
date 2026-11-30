@@ -54,7 +54,7 @@
   const LINKS = (typeof window !== 'undefined' && window.PRETENDENTY_LINKS) || { tutorial: 'https://claude.ai/artifact/WNWYKTBRrNXw52Xu4i5yim', catalog: 'https://claude.ai/artifact/CHiCATm6NWdmUw7e3e1rku' };
   // путь к картинке: в отдельной сборке картинки встроены в файл, ASSET_URL отдаёт их адрес
   const IMG = (p) => (typeof ASSET_URL === 'function' ? ASSET_URL(p) : p);
-  const VERSION = '10.30'; // вера: грехи без действия, у веры один ритуал (оба — с Гертрудой), обряд у каждой веры, карта обряда — в сброс; Морвена — двойная кара
+  const VERSION = '10.31'; // четыре новые веры — Алая Чаша, Белый Орден, Чёрный Ковен, Обережники; Око Провидца и Собор Единого убраны
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -3272,7 +3272,7 @@
       const why = my ? E.penanceBlock(S, p) : null;
       const pen = p.penance ? `<p class="note">🕯 Покаяние идёт: сделан шаг ${p.penance.step} из 4. Следующий — в начале вашего хода, до броска.</p>` : '';
       const btn = my && !p.penance ? `<p class="note"><button class="btn small ${why ? '' : 'primary'}" data-act="penance" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : '🕯 Начать покаяние'}</button></p>` : '';
-      h += `<div class="sec-h"><h3>😈 Грехи</h3><span>снять — только покаянием</span></div>${pen}<div class="pgrid mini">${(p.sins || []).map(id => pcard('court', id, { o: p.i })).join('')}${pcard('court', 'penance')}</div>${btn}`;
+      h += `<div class="sec-h"><h3>😈 Грехи</h3><span>снять — покаянием</span></div>${pen}<div class="pgrid mini">${(p.sins || []).map(id => pcard('court', id, { o: p.i })).join('')}${pcard('court', 'penance')}</div>${btn}`;
     }
     if (modOn('unions')) {
       const u = E.unionsOf(p);
@@ -3847,6 +3847,13 @@
     const dn = q.discard.length + (q.inPlay || []).length, tr = (q.trashed || []).length, dh = q.deck.length + q.hand.length;
     return `<div class="sec-h"><h3>Колода и сброс</h3><span>сброс открыт, рука — нет</span></div><div class="piles"><button class="pile-b" data-act="pile" data-w="discard" data-i="${q.i}">${deckHtml('court', dn, 'Сброс')}<span class="pl"><b>Сброс</b> ${dn}</span></button><button class="pile-b" data-act="pile" data-w="deckhand" data-i="${q.i}">${deckHtml('court', dh, 'Колода и рука')}<span class="pl"><b>Колода и рука</b> ${dh}</span></button>${tr ? `<button class="pile-b" data-act="pile" data-w="trashed" data-i="${q.i}">${deckHtml('court', tr, 'Убраны')}<span class="pl"><b>Убраны</b> ${tr}</span></button>` : ''}</div>`;
   }
+  // v10.31: оберег игрока — Оберег у порога, «Святой порог», Обережники III (отражение)
+  function oathLine(q) {
+    if (!modOn('bad')) return '';
+    const imm = E.darkImmune(S, q), refl = !!E.mods(S, q).curseReflect;
+    if (!imm && !refl) return '';
+    return `<dt>Оберег</dt><dd>${imm ? (q.darkShield ? '🧿 Оберег у порога: до их хода проклятия и козни не проходят' : '🧿 проклятия и козни против них не проходят') : ''}${refl ? `${imm ? '; ' : ''}подброшенное им проклятие вернётся к тому, кто подбросил` : ''}</dd>`;
+  }
   function infoOpp(i) {
     const q = S.players[i];
     const pr = E.prod(S, q);
@@ -3860,7 +3867,7 @@
     if (modOn('seats') && qm.seatGuard) prot.push(`их придворных нельзя прогнать — «${E.modSources(S, q, 'seatGuard').map(esc).join('», «')}»`);
     if (modOn('plots') && qm.plotProtect) prot.push(`их замыслы нельзя сорвать — «${E.modSources(S, q, 'plotProtect').map(esc).join('», «')}»`);
     const body = `${lastRec && lastRec.p === i && i !== ME ? recHtml(true) : ''}<p class="muted" style="margin:0">${H(q).about}</p><p class="note">${H(q).ability}</p>${prot.length && q.i !== ME ? `<p class="note warn">🛡 Защита: ${prot.join('; ')}.</p>` : ''}
-      <dl class="kv"><dt>Золото</dt><dd>${shownGold(q)}🪙${E.upkeepOf(q) ? ` · содержание ${E.upkeepOf(q)}🪙 в ход` : ''}</dd><dt>Значки</dt><dd>${SYMS5.map(s => `<button class="rsb" data-act="res" data-s="${s}" data-i="${q.i}">${D.SYM[s]} ${pr[s]}</button>`).join(' ')}${modOn('sieges') ? ` <button class="rsb" data-act="res" data-s="walls" data-i="${q.i}">🧱 ${E.walls(S, q)}</button>` : ''}</dd>${modOn('faith') ? `<dt>Вера</dt><dd>${(q.faiths || []).map(f => `${D.FAITHS[f].icon} ${esc(D.FAITHS[f].name)}`).join(', ') || 'нет'}</dd>` : ''}<dt>Карты</dt><dd>в руке ${q.hand.length}, всего ${q.deck.length + q.discard.length + q.hand.length + q.inPlay.length}</dd>${modOn('plots') ? `<dt>Замыслы</dt><dd>${q.plots.length ? (q.i === ME && !WATCH ? q.plots.map(pl => pl.kind === 'dice' ? `🎲 на ${pl.nums.join(', ')}` : '⏳').join(', ') : `${q.plots.length} рубашкой вверх — какие, не видно`) : 'нет'}</dd>` : ''}${modOn('unions') ? `<dt>Союзы</dt><dd>${['N', 'S', 'E', 'W'].filter(k => u[k]).map(k => `${D.PROV[k].icon} ${D.PROV[k].name}${u[k] > 1 ? ' ×' + u[k] : ''}`).join(', ') || 'нет'}</dd>` : ''}</dl>
+      <dl class="kv"><dt>Золото</dt><dd>${shownGold(q)}🪙${E.upkeepOf(q) ? ` · содержание ${E.upkeepOf(q)}🪙 в ход` : ''}</dd><dt>Значки</dt><dd>${SYMS5.map(s => `<button class="rsb" data-act="res" data-s="${s}" data-i="${q.i}">${D.SYM[s]} ${pr[s]}</button>`).join(' ')}${modOn('sieges') ? ` <button class="rsb" data-act="res" data-s="walls" data-i="${q.i}">🧱 ${E.walls(S, q)}</button>` : ''}</dd>${modOn('faith') ? `<dt>Вера</dt><dd>${(q.faiths || []).map(f => `${D.FAITHS[f].icon} ${esc(D.FAITHS[f].name)}`).join(', ') || 'нет'}</dd>` : ''}${oathLine(q)}<dt>Карты</dt><dd>в руке ${q.hand.length}, всего ${q.deck.length + q.discard.length + q.hand.length + q.inPlay.length}</dd>${modOn('plots') ? `<dt>Замыслы</dt><dd>${q.plots.length ? (q.i === ME && !WATCH ? q.plots.map(pl => pl.kind === 'dice' ? `🎲 на ${pl.nums.join(', ')}` : '⏳').join(', ') : `${q.plots.length} рубашкой вверх — какие, не видно`) : 'нет'}</dd>` : ''}${modOn('unions') ? `<dt>Союзы</dt><dd>${['N', 'S', 'E', 'W'].filter(k => u[k]).map(k => `${D.PROV[k].icon} ${D.PROV[k].name}${u[k] > 1 ? ' ×' + u[k] : ''}`).join(', ') || 'нет'}</dd>` : ''}</dl>
       <div class="sec-h"><h3>Знамёна ${E.regCount(q)}/${E.goal(S)}</h3><span>вассалов ${q.vassals.length}${needL() ? `, лордов ${q.lords.length}` : ''}${needF() ? `, великих ${q.greats.length}` : ''}</span></div><div class="pgrid mini">${E.allBans(q).map(id => pcard('ban', id, { o: q.i, st: 'built', cls: 'built', badge: q.distracted && q.distracted.id === id ? '<span class="pcb tag">отвлечён</span>' : '<span class="pcb own">🚩</span>' })).join('')}${q.heir ? pcard('ban', q.heir, { o: q.i, cls: 'dim', badge: '<span class="pcb tag">Наследник ждёт</span>' }) : ''}</div>
       <div class="sec-h"><h3>Владения</h3><span>${q.estates.length}</span></div><div class="pgrid mini">${estStacks(q.estates, hit).map(g => stackCard(g, q.i)).join('')}</div>
       ${seatsHtml(q, false)}
