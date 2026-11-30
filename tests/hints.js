@@ -19,9 +19,9 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   const sheet = () => p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return s ? s.innerText.replace(/\s+/g, ' ') : ''; });
   ok('мой ход', await myTurn());
   await p.waitForTimeout(400);
-  // вера Провидца, чудо «Перст судьбы» (первый ритуал пройден), второй ритуал можно начать; у соперника — Земли и Набег
+  // вера Провидца, чудо «Перст судьбы» (первый ритуал пройден), второй ритуал можно начать — с Аббатисой Гертрудой (v10.30: без неё у веры один ритуал); у соперника — Земли и Набег
   await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME], op = V.S.players[1 - V.ME];
-    me.faiths = ['seer']; me.miracles = ['seer_a']; me.sins = []; me.gold = 20; me.forceDice = null;
+    me.faiths = ['seer']; me.miracles = ['seer_a']; me.lords = ['gertrude']; me.sins = []; me.gold = 20; me.forceDice = null;
     me.estates = me.estates.filter(e => !DATA.ESTATES[e.id].bad); // проклятие от соперника в первый ход (Проклятая реликвия глушит веру, Сглаз — второй кубик) сбило бы проверку
     for (const id of ['field', 'pasture', 'meadery', 'runestone', 'shrine', 'mine', 'orchard', 'barracks']) op.estates.push({ uid: V.S.uid++, id });
     V.redraw(); });

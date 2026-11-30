@@ -54,7 +54,7 @@
   const LINKS = (typeof window !== 'undefined' && window.PRETENDENTY_LINKS) || { tutorial: 'https://claude.ai/artifact/WNWYKTBRrNXw52Xu4i5yim', catalog: 'https://claude.ai/artifact/CHiCATm6NWdmUw7e3e1rku' };
   // путь к картинке: в отдельной сборке картинки встроены в файл, ASSET_URL отдаёт их адрес
   const IMG = (p) => (typeof ASSET_URL === 'function' ? ASSET_URL(p) : p);
-  const VERSION = '10.29'; // плавность на iPhone: мерцания и тени — силами видеокарты (вид тот же); тест плавности в «Проверке устройства» и замер кадров в партиях
+  const VERSION = '10.30'; // вера: грехи без действия, у веры один ритуал (оба — с Гертрудой), обряд у каждой веры, карта обряда — в сброс; Морвена — двойная кара
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -1483,9 +1483,10 @@
       const list = () => src.map((id, i) => { const c = D.COURT[id]; return `<button class="opt" data-i="${i}" ${lock.includes(i) ? 'disabled' : ''}><span class="big">${lock.includes(i) ? '🌑' : sel.includes(i) ? '☑️' : '⬜'}</span><span><b>${esc(c.name)}</b>${lock.includes(i) ? ' · чужая, на этот ход' : ''}<br><span class="muted">${D.fxText(c.fx)}</span></span><span class="r">${c.start || c.sig ? '' : c.cost + '🪙'}</span></button>`; }).join('');
       const warn = () => { const xs = sel.filter(i => src[i] !== 'tax').map(i => `«${esc(D.COURT[src[i]].name)}»`); return xs.length ? `Внимание: ${xs.join(' и ')} — не «Подать», ${xs.length > 1 ? 'исчезнут' : 'исчезнет'} навсегда.` : ''; };
       const short = () => Math.max(0, (q.need || 0) - sel.length); // покаяние: обязательно ровно q.need карт
-      const okTxt = () => (short() ? `Выберите ещё ${D.cards(short())}` : sel.length ? `Убрать ${D.cards(sel.length)}` : 'Ничего не убирать');
-      const body = `<p class="note">Убранные карты исчезают из вашей колоды навсегда. Обычно убирают «Подать»: колода становится меньше, и сильные карты приходят чаще.</p><p class="trash-sum">${sum()}</p><p class="trash-warn" hidden></p><div class="optlist">${list()}</div><div class="acts"><button class="btn primary wide" data-ok${short() ? ' disabled' : ''}>${okTxt()}</button></div>`;
-      const sh = openSheet({ title: `${q.label || (q.each ? 'Покаяние' : 'Очищение')}: уберите ${q.need >= q.max ? `${q.max} ${D.plural(q.max, 'карту', 'карты', 'карт')}` : `до ${q.max} ${D.plural(q.max, 'карты', 'карт', 'карт')}`}${q.each ? ` (+${q.each}🪙 за каждую)` : ''}`, body, dismiss: false });
+      const okTxt = () => (short() ? `Выберите ещё ${D.cards(short())}` : sel.length ? `${q.discard ? 'Сбросить' : 'Убрать'} ${D.cards(sel.length)}` : 'Ничего не убирать');
+      // v10.30: обряд — карта уходит в ваш сброс, из колоды не исчезает
+      const body = `<p class="note">${q.discard ? 'Карта уйдёт в ваш сброс: в этот ход её уже не сыграть, но из колоды она не исчезает.' : 'Убранные карты исчезают из вашей колоды навсегда. Обычно убирают «Подать»: колода становится меньше, и сильные карты приходят чаще.'}</p><p class="trash-sum"${q.discard ? ' hidden' : ''}>${sum()}</p><p class="trash-warn" hidden></p><div class="optlist">${list()}</div><div class="acts"><button class="btn primary wide" data-ok${short() ? ' disabled' : ''}>${okTxt()}</button></div>`;
+      const sh = openSheet({ title: q.discard ? `${q.label || 'Обряд'}: сбросьте ${q.max === 1 ? 'карту' : D.cards(q.max)} из руки` : `${q.label || (q.each ? 'Покаяние' : 'Очищение')}: уберите ${q.need >= q.max ? `${q.max} ${D.plural(q.max, 'карту', 'карты', 'карт')}` : `до ${q.max} ${D.plural(q.max, 'карты', 'карт', 'карт')}`}${q.each ? ` (+${q.each}🪙 за каждую)` : ''}`, body, dismiss: false });
       sh.el.addEventListener('click', (e) => {
         const b = e.target.closest('[data-i]');
         if (b) {
@@ -1494,7 +1495,7 @@
           if (sel.includes(i)) sel = sel.filter(x => x !== i); else if (sel.length < q.max) sel.push(i);
           sh.el.querySelector('.optlist').innerHTML = list();
           sh.el.querySelector('.trash-sum').textContent = sum();
-          const wn = sh.el.querySelector('.trash-warn'); wn.textContent = warn(); wn.hidden = !warn();
+          const wn = sh.el.querySelector('.trash-warn'); wn.textContent = q.discard ? '' : warn(); wn.hidden = q.discard || !warn();
           { const ok = sh.el.querySelector('[data-ok]'); ok.textContent = okTxt(); ok.disabled = short() > 0; }
           return;
         }
@@ -2641,7 +2642,7 @@
   }
   function faithTile(q, f, mine) {
     const F = D.FAITHS[f], my = mine && !WATCH && isMyTurn() && S.players[S.cur] === q;
-    const can = my && !E.riteBlock(S, q, f), done = !!(q.turn && q.turn.rites && q.turn.rites[f]) && S.players[S.cur] === q;
+    const can = my && !E.riteBlock(S, q, f), done = !!(q.turn && q.turn.rites && q.turn.rites[f]) && S.players[S.cur] === q && !can; // v10.30: с Титом обряд веры можно ещё раз
     const lab = mine ? (done ? 'обряд ✓' : 'обряд') : 'вера';
     return `<button class="tile t-faith${can ? ' glow' : ''}${done ? ' done' : ''}" data-act="faith-tile" data-id="${f}" data-o="${q.i}" aria-label="Вера «${esc(F.name)}»${can ? ': обряд доступен' : ''}"><span class="artw"><img src="${IMG(`art/r_${f}.svg`)}" alt="" draggable="false"></span><span class="num fi">${F.icon}</span><span class="inc">${lab}</span></button>`;
   }
@@ -3136,7 +3137,8 @@
       if (WATCH) return `<span class="buyb">${pr}</span>`;
       const freeOk = !!E.fairOf(S, p, src === 'est' || src === 'estateTop' ? 'estate' : src === 'courtTop' ? 'court' : src, id);
       let why = '';
-      if (!my) why = ' '; else if (!p.turn.rolled) why = 'после броска'; else if (left <= 0 && !freeOk) why = 'действий нет';
+      const sinFree = !isEstate && !!def.sin; // грех (v10.30) — без действия
+      if (!my) why = ' '; else if (!p.turn.rolled) why = 'после броска'; else if (left <= 0 && !freeOk && !sinFree) why = 'действий нет';
       else if (isEstate && !E.canOwnEstate(p, id)) why = D.ESTATES[id].t === 'hold' ? 'уже есть твердыня' : 'уже есть'; else if (src === 'basic' && E.basicLeft(S, id) <= 0) why = 'кончились'; else if (p.gold < price) why = `не хватает ${price - p.gold}`;
       return `<button class="buyb${why ? '' : ' ok'}" data-act="buy" data-src="${src}" data-key="${key}" ${why || busy || adjustReq ? 'disabled' : ''} aria-label="${why.trim() ? esc(why) : `Купить за ${price}`}"><span>${freeOk && !why ? 'Ярмарка · ' : ''}${pr}</span>${why.trim() ? `<span>${esc(why)}</span>` : ''}</button>`;
     };
@@ -3630,6 +3632,7 @@
   function ritualRows(id) {
     const W = D.RITUALS[id];
     return exHtml([['Начать', `в свой ход, без действия: вы приняли «${esc(D.FAITHS[W.faith].name)}», на вас нет грехов и Проклятой реликвии`],
+      ['Один на веру', 'у каждой веры можно пройти только один из двух её ритуалов; оба — с Аббатисой Гертрудой'],
       ['Условия', 'в любом порядке. Жертва и милостыня — кнопкой на странице «Двор»; сбор — как только это у вас есть (руины не в счёт); подвиг — после начала ритуала; воздержание — ходы подряд'],
       ['Грех', 'сжигает отметки ритуала, а готовое чудо молчит, пока грех лежит. Отреклись от веры — чудеса этой веры уходят', 'hl']]);
   }
