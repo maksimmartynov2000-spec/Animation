@@ -284,14 +284,14 @@
     doubleDraw: (n) => ({ v: `+${n}`, i: 'card', c: 'выпал дубль на двух кубиках' }),
     raidSym: (n, m) => ({ pre: 'raid', v: `+${n}`, i: 'war', c: m && m.raidPer > 1 ? `за каждые ${m.raidPer} ваших Набега` : 'за каждый ваш Набег' }),
     raidPer: null, // часть raidSym (Бьорн Секира, v10.26)
-    riteTwice: () => ({ i: 'faith', c: 'обряд вашей веры — дважды за ход' }),
+    riteTwice: () => ({ i: 'faith', c: 'обряд каждой вашей веры — дважды за ход' }),
     candleGold: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', x: 'faith', c: 'в начале хода — за каждую вашу свечу' }),
     estateGold: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждые 2 ваших владения' }),
     dreamPeek: (n) => ({ dawn: 1, i: 'card', c: `вещий сон: посмотрите ${n} верхние карты колоды — каждую оставьте сверху или под низ` }),
     warmGold: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'весной и летом' }),
     // v10.21 — новые знамёна
     riteGold: (n) => ({ pre: 'faith', v: `+${n}`, i: 'gold', c: 'за каждый обряд вашей веры' }),
-    riteExtra: () => ({ i: 'faith', c: 'обряд вашей веры — ещё раз за ход (с Титом — три раза)' }),
+    riteExtra: () => ({ i: 'faith', c: 'обряд каждой вашей веры — ещё раз за ход (с Титом — трижды)' }),
     peekTop: () => ({ dawn: 1, i: 'card', c: 'посмотрите верхнюю карту своей колоды двора — оставьте её сверху или положите под низ' }),
     darkGuard: (n) => ({ v: `−${n}`, i: 'int', c: 'проклятиям и козням против вас' }),
     darkSpy: (n) => ({ v: `+${n}`, i: 'int', c: 'вашим проклятиям и козням' }),
@@ -305,9 +305,9 @@
     freePurge: () => ({ i: 'action', c: 'раз в ход снимите с себя проклятие — без действия и без золота' }),
     siegeLossFee: (n) => ({ v: `−${n}`, i: 'gold', c: 'проиграли нападение — отдайте тому, на кого нападали' }),
     sinGold: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждый ваш грех' }),
-    twoRituals: () => ({ i: ['faith', 'faith'], c: 'можно вести два ритуала своей веры сразу' }),
+    twoRituals: () => ({ i: ['faith', 'faith'], c: 'можно пройти оба ритуала своей веры и вести два сразу' }),
     cleanCapture: () => ({ i: 'siege', c: 'захваченное вами владение приходит без руин' }),
-    freeSin: () => ({ i: 'action', c: 'грех можно взять, не тратя действие' }),
+    sinDouble: () => ({ v: '×2', i: 'faith', c: 'наказания всех грехов — у соперников и у вас — дважды (кроме Лени)' }),
     curseSure: () => ({ i: 'int', c: 'ваши проклятия ложатся без броска, откупиться нельзя' }),
     curseIncome: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждое ваше проклятие у соперников' }),
     marketSwap: () => ({ i: 'card', c: 'раз в ход: карту двора из руки (не Подать и не фамильную) — в ряд рынка, взамен любую карту этого ряда — в руку' }),
@@ -322,14 +322,14 @@
   const ORDER = ['provBonus_N', 'provBonus_S', 'provBonus_E', 'provBonus_W', 'dice2', 'buys', 'advantage', 'peek', 'rerollOne', 'doubleDraw', 'extraTurn', 'raidSym', 'riteTwice', 'candleGold', 'estateGold', 'dreamPeek', 'freeCourtBuy', 'freeEstateBuy', 'freeLandBuy', 'freeRaidBuy', 'craftAny', 'banIncome', 'allyAll', 'doubleGold', 'stageUp', 'oathFree', 'lootPlus', 'fetch', 'hand', 'reroll', 'predict', 'shift', 'vasCheap', 'lordCheap', 'savings', 'retireDraw', 'retireGold', 'faithGold', 'faithEase', 'faithAdoptGold', 'freeRenounce', 'twoFaiths', 'infidelTithe', 'faithTithe', 'shield', 'spyWinGold', 'freeSpy', 'plotThird', 'symIncome_trade', 'symIncome_faith', 'symFee_trade', 'symFee_faith', 'regCheap', 'symBuy', 'tradeCheap', 'blueBonus', 'greenBonus', 'winter', 'redBonus', 'raidShield', 'redOwn', 'siege', 'defense', 'walls', 'spy', 'guard', 'stealBonus',
     'warCry', 'startGold', 'tithe', 'buyToll', 'interest', 'symIncome_sci', 'symIncome_war', 'symIncome_int', 'landIncome', 'craftIncome', 'plotIncome', 'redIncome', 'unionGold', 'tribute', 'symFee_sci', 'symFee_int', 'symFee_war', 'siegeWinGold',
     'fairPlus', 'freeBasic', 'allyScholar', 'lowRollGold', 'regGold', 'oppRegGold', 'seatSlots', 'seatIncome', 'seatGold', 'seatFromDiscard', 'seatGuard', 'provIncome', 'warmGold', 'holdBonus', 'raidDraw', 'lordIncome', 'landBuyGold',
-    'plotSlots', 'plotSpread', 'plotGold', 'timedPlotBonus', 'plotProtect', 'harbor', 'extraTurn', 'captureImmune', 'envyImmune', 'lordUpkeep1', 'marketDiscount', 'landOthers', 'landOwn', 'courtCheap', 'ownCheap', 'greatCheap', 'courtToHand', 'unionSize', 'unionFast', 'unionNoSym', 'unionBounty', 'seasonDouble', 'seasonBonus', 'freeCheap', 'seatGuard', 'riteExtra', 'riteGold', 'peekTop', 'darkSpy', 'darkWinGold', 'darkGuard', 'curseSure', 'curseIncome', 'loan', 'defendGold', 'sinFee', 'markGold', 'schemeKeep', 'cycle', 'freePurge', 'siegeLossFee', 'sinGold', 'twoRituals', 'cleanCapture', 'freeSin', 'marketSwap', 'freeSiege', 'sinTax', 'sinSafe', 'deposit', 'delist'];
+    'plotSlots', 'plotSpread', 'plotGold', 'timedPlotBonus', 'plotProtect', 'harbor', 'extraTurn', 'captureImmune', 'envyImmune', 'lordUpkeep1', 'marketDiscount', 'landOthers', 'landOwn', 'courtCheap', 'ownCheap', 'greatCheap', 'courtToHand', 'unionSize', 'unionFast', 'unionNoSym', 'unionBounty', 'seasonDouble', 'seasonBonus', 'freeCheap', 'seatGuard', 'riteExtra', 'riteGold', 'peekTop', 'darkSpy', 'darkWinGold', 'darkGuard', 'curseSure', 'curseIncome', 'loan', 'defendGold', 'sinFee', 'markGold', 'schemeKeep', 'cycle', 'freePurge', 'siegeLossFee', 'sinGold', 'twoRituals', 'cleanCapture', 'sinDouble', 'marketSwap', 'freeSiege', 'sinTax', 'sinSafe', 'deposit', 'delist'];
   // какой модуль нужен способности, чтобы она работала (остальные работают всегда)
   const MOD_NEEDS = { faithDraw: 'faith', stageDawn: 'faith', spyGrow: 'spy', lootPlus: 'sieges', oathFree: 'faith', stageUp: 'faith', riteTwice: 'faith', dreamPeek: 'seats', siege: 'sieges', defense: 'sieges', walls: 'sieges|spy|bad', siegeWinGold: 'sieges', captureImmune: 'sieges|spy', spyWinGold: 'spy', freeSpy: 'spy',
     faithGold: 'faith', faithEase: 'faith', faithAdoptGold: 'faith', freeRenounce: 'faith', infidelTithe: 'faith', faithTithe: 'faith', twoFaiths: 'faith', plotThird: 'plots', lordCheap: 'lords',
     spy: 'spy', guard: 'spy|bad', stealBonus: 'spy', plotSlots: 'plots', plotGold: 'plots', plotIncome: 'plots', timedPlotBonus: 'plots', plotProtect: 'plots', plotSpread: 'plots',
     unionGold: 'unions', envyImmune: 'balance', unionSize: 'unions', unionFast: 'unions', greatCheap: 'great', unionNoSym: 'unions', unionBounty: 'unions', seatSlots: 'seats', lordIncome: 'lords', seatGuard: 'seats', seatIncome: 'seats', seatGold: 'seats', seatFromDiscard: 'seats',
     riteGold: 'faith', riteExtra: 'faith', darkGuard: 'bad', darkSpy: 'bad', darkWinGold: 'bad', defendGold: 'sieges|spy|bad', sinFee: 'faith', markGold: 'faith', schemeKeep: 'bad', freePurge: 'bad',
-    siegeLossFee: 'sieges', sinGold: 'faith', twoRituals: 'faith', cleanCapture: 'sieges', freeSin: 'faith', curseSure: 'bad', curseIncome: 'bad', freeSiege: 'sieges', sinTax: 'faith', sinSafe: 'faith' };
+    siegeLossFee: 'sieges', sinGold: 'faith', twoRituals: 'faith', cleanCapture: 'sieges', sinDouble: 'faith', curseSure: 'bad', curseIncome: 'bad', freeSiege: 'sieges', sinTax: 'faith', sinSafe: 'faith' };
   // разделить способности на действующие и выключенные модулями: on(k) — включён ли модуль k
   function splitMods(m, on) {
     const act = {}, off = {}, offK = [];

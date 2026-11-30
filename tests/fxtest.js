@@ -70,11 +70,14 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(); ok(![...S.courtDeck, ...S.courtRow].includes('penance'), 'покаяния на рынке нет');
     eq([...S.courtDeck, ...S.courtRow].filter(id => D.COURT[id].sin).length, 7, 'в колоде и ряду двора 7 грехов');
     const S2 = mk(['tA', 'tB'], FULL.filter(k => k !== 'faith')); eq([...S2.courtDeck, ...S2.courtRow].filter(id => D.COURT[id].sin).length, 0, 'без «Веры» грехов нет'); }
-  { // покупка — только действием; грех ложится перед игроком, не в колоду
-    const S = mk(), [a] = S.players; a.turn.rolled = true; a.gold = 10; S.courtRow = ['sin_greed', 'sin_gluttony'];
+  { // v10.30: грех — без действия и сколько угодно за ход; ложится перед игроком, не в колоду
+    const S = mk(), [a] = S.players; a.turn.rolled = true; a.gold = 10; S.courtRow = ['sin_greed', 'sin_gluttony']; const b0 = E.buysLeft(S, a);
     const r = await E.buy(S, a, 'court', 0);
-    ok(r.ok && a.sins.includes('sin_greed') && !a.discard.includes('sin_greed') && a.gold === 20 && E.buysLeft(S, a) === 0, 'Алчность: грех перед игроком, золото удвоено, действие потрачено');
-    ok(!(await E.buy(S, a, 'court', 0)).ok, 'второй грех без действия не купить'); }
+    ok(r.ok && a.sins.includes('sin_greed') && !a.discard.includes('sin_greed') && a.gold === 20 && E.buysLeft(S, a) === b0, 'Алчность: грех перед игроком, золото удвоено, действие не потрачено');
+    ok((await E.buy(S, a, 'court', 0)).ok && a.sins.includes('sin_gluttony') && E.buysLeft(S, a) === b0, 'второй грех в тот же ход — тоже без действия');
+    const S2 = mk(), [c] = S2.players; c.turn.rolled = true; c.turn.buysUsed = 9; S2.courtRow = ['sin_envy'];
+    ok((await E.buy(S2, c, 'court', 0)).ok && c.sins.includes('sin_envy'), 'грех можно взять, когда действий уже нет');
+    ok(!E.fairOf(S2, c, 'court', 'sin_envy'), 'грех — не «Ярмарка»'); }
   { // штрафы в начале хода: Алчность — 1🪙 за каждые 5🪙; Гордыня — 1🪙 за знамя, не хватает — сколько есть
     const S = mk(), [a] = S.players; a.sins = ['sin_greed']; a.gold = 23; S.cur = 0; await E.startOfTurn(S, a);
     ok(S.log.some(x => /Алчность — −4🪙/.test(x.t || x.text || '')), 'Алчность: при 23🪙 — 4🪙 в банк');
@@ -718,8 +721,10 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const f0 = E.prod(S, a).faith; a.turn = fresh(); T.ritualEndTurn(S, a); ans = null;
     ok(!a.ritual && a.miracles.includes('grain_a'), 'все 5 отметок — чудо');
     eq(E.prod(S, a).faith, f0 + 3, 'Святая земля: каждая Земля — ещё 🕯');
-    // второй ритуал своей веры — можно; первый — нет
-    a.turn = fresh(); a.turn.rolled = true; ok(/пройден/.test(E.ritualBlock(S, a, 'grain_a') || ''), 'пройденный ритуал заново не начать'); eq(E.ritualBlock(S, a, 'grain_b'), null, 'второй ритуал своей веры — можно');
+    // v10.30: у веры — один ритуал за партию; второй — только с Аббатисой Гертрудой
+    a.turn = fresh(); a.turn.rolled = true; ok(/пройден/.test(E.ritualBlock(S, a, 'grain_a') || ''), 'пройденный ритуал заново не начать');
+    ok(/пройден/.test(E.ritualBlock(S, a, 'grain_b') || ''), 'второй ритуал той же веры — нельзя');
+    a.lords = ['gertrude']; eq(E.ritualBlock(S, a, 'grain_b'), null, 'с Аббатисой Гертрудой второй ритуал своей веры — можно'); a.lords = [];
     // грех: чудо молчит; покаяние снимет — снова действует
     a.sins = ['sin_greed']; eq(E.prod(S, a).faith, f0, 'грех: чудо молчит'); a.sins = []; eq(E.prod(S, a).faith, f0 + 3, 'без греха чудо снова действует');
     // отречение: чудеса веры уходят
@@ -868,9 +873,32 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     await E.takeSin(S, a, 'sin_sloth'); ok(!a.ritual && !a.ritual2, 'грех сжигает оба ритуала');
     const S2 = mk(), [b] = S2.players; b.faiths = ['grain']; await E.startRitual(S2, b, 'grain_a'); await E.startRitual(S2, b, 'grain_b');
     ok(b.ritual && b.ritual.id === 'grain_b' && !b.ritual2, 'без Гертруды ритуал один: новый вместо старого'); }
-  { // Владычица Морвена: грех без действия
-    const S = mk(), [a] = S.players; a.lords = ['morvena']; a.turn.rolled = true; S.courtRow = ['sin_gluttony'];
-    const r = await E.buy(S, a, 'court', 0); ok(r.ok && E.buysLeft(S, a) === 1 && a.sins.length === 1, 'Морвена: грех взят, действие не потрачено'); }
+  { // Владычица Морвена (v10.30): наказания всех грехов — у всех, и у неё самой — дважды; Лень — как была
+    const S = mk(), [a, b] = S.players; b.lords = ['morvena']; a.sins = ['sin_greed']; a.gold = 23; S.cur = 0; await E.startOfTurn(S, a);
+    ok(S.log.some(x => /Алчность — −8🪙/.test(x.t || x.text || '')), 'Морвена у соперника: Алчность при 23🪙 — 8🪙 в банк');
+    const S2 = mk(), [c] = S2.players; c.lords = ['morvena']; c.vassals = ['fuller']; c.sins = ['sin_pride']; c.gold = 20; S2.cur = 0; await E.startOfTurn(S2, c);
+    ok(S2.log.some(x => /Гордыня — −4🪙/.test(x.t || x.text || '')), 'Морвена у самого грешника: Гордыня — 2🪙 за каждое из 2 знамён');
+    const S3 = mk(), [d, e] = S3.players; d.lords = ['morvena']; e.sins = ['sin_gluttony']; eq(E.handSize(S3, e), D.RULES.hand - 2, 'Чревоугодие с Морвеной: на 2 карты меньше');
+    e.sins = ['sin_sloth']; eq(E.handSize(S3, e), D.RULES.hand, 'Лень руку не трогает');
+    const S4 = mk(), [f, g] = S4.players; g.lords = ['morvena']; f.sins = ['sin_envy']; f.gold = 5; T.envyHire(S4, g); eq(f.gold, 3, 'Зависть с Морвеной: −2🪙');
+    const S5 = mk(), [h] = S5.players; h.lords = ['morvena']; h.distracted = { id: 'morvena' }; h.sins = ['sin_gluttony']; eq(E.handSize(S5, h), D.RULES.hand - 1, 'отвлечённая Морвена не действует');
+    const S6 = mk(), [k] = S6.players; k.sins = ['sin_gluttony']; eq(E.handSize(S6, k), D.RULES.hand - 1, 'без Морвены Чревоугодие — на 1 карту'); }
+  { // Гертруда ушла посреди второго ритуала той же веры — он сгорает, второго чуда у веры нет (v10.30)
+    const S = mk(), [a] = S.players; a.faiths = ['grain']; a.lords = ['gertrude']; a.miracles = ['grain_a']; a.turn.rolled = true;
+    ok((await E.startRitual(S, a, 'grain_b')).ok, 'с Гертрудой начат второй ритуал веры');
+    a.lords = []; a.ritual.marks = [true, true, true, true, false]; T.markStep(S, a, 4);
+    ok(!a.ritual && !a.miracles.includes('grain_b'), 'без Гертруды ритуал сгорел на последней отметке'); }
+  { // обряд (v10.30): у каждой веры свой; Тит — по два у каждой; карта обряда — в сброс, а не из игры
+    const S = mk(), [a] = S.players; a.lords = ['gregory']; a.faiths = ['cathedral', 'blade']; a.turn = fresh(); S.cur = 0;
+    ok((await E.rite(S, a, 'cathedral')).ok && (await E.rite(S, a, 'blade')).ok, 'две веры — по обряду каждой за ход');
+    ok(/этой веры/.test(E.riteBlock(S, a, 'cathedral') || '') && !!E.riteBlock(S, a, 'blade'), 'третьего обряда без Тита нет');
+    a.vassals = ['tit']; ok((await E.rite(S, a, 'cathedral')).ok && (await E.rite(S, a, 'blade')).ok && !!E.riteBlock(S, a, 'cathedral'), 'Тит: по два обряда каждой вере');
+    const S2 = mk(), [b] = S2.players; b.faiths = ['grain']; b.turn = fresh(); S2.cur = 0; b.hand = ['tax', 'bearhoard']; est(S2, b, 'field', 'pasture'); const g0 = b.gold, t0 = (b.trashed || []).length;
+    ans = (q) => (q.type === 'trash' ? (q.discard ? [1] : null) : null);
+    ok((await E.rite(S2, b, 'grain')).ok, 'Первый сноп проведён');
+    ok(b.discard.includes('bearhoard') && !b.hand.includes('bearhoard') && (b.trashed || []).length === t0, 'карта обряда — в сброс, из игры не убрана');
+    eq(b.gold - g0, 2, 'Первый сноп: +1🪙 за каждую из 2 Земель'); ans = null;
+    eq(D.riteCostText({ trash: 1 }), 'Сбросьте карту из руки', 'текст цены обряда'); }
   { // Ортензия: карта из руки — в ряд рынка, карта ряда — в руку; Подать не меняется
     const S = mk(), [a] = S.players; a.greats = ['ortensia']; a.hand = ['tax', 'scribe']; S.courtRow = ['collector', 'sin_lust'];
     ok(!(await E.swapMarket(S, a, 0, 0)).ok, 'Ортензия: Подать не меняется'); ok(!(await E.swapMarket(S, a, 1, 1)).ok, 'Ортензия: грех из ряда не взять');
