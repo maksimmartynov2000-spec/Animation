@@ -2214,7 +2214,7 @@ const Engine = (() => {
     for (const o of opps(S, p)) { const t = mods(S, o).buyToll; if (t) { o.gold += t; log(S, `${modSources(S, o, 'buyToll').join(', ') || 'Пошлина'}: ${nm(o)} получили ${t}🪙 из банка за покупку ${nmG(p)}`, o.i, 'gold'); } }
     S.lastBought = id;
     refill(S);
-    log(S, `${nm(p)} купили ${isEstate ? (def.bad ? 'проклятие' : 'владение') : def.sin ? 'грех' : 'карту двора'} «${def.name}» за ${price}🪙${top ? ' — верхнюю карту колоды, Ясновидение' : ''}${p.turn.lastFair ? ' — Ярмарка, действие не тратится' : freeS ? ` — ${modSources(S, p, 'freeSin').join(', ') || 'Морвена'}: действие не тратится` : ''}`, p.i, 'buy');
+    log(S, `${nm(p)} купили ${isEstate ? (def.bad ? 'проклятие' : 'владение') : def.sin ? 'грех' : 'карту двора'} «${def.name}» за ${price}🪙${top ? ' — верхнюю карту колоды, Ясновидение' : ''}${p.turn.lastFair ? ' — Ярмарка, действие не тратится' : freeS ? ' — без действия' : ''}`, p.i, 'buy');
     { const did = p.turn.did = p.turn.did || {}; did.market = true; if (isEstate) did.buyEstate = true; }
     ritualEvent(S, p, 'buy'); if (isEstate && def.t === 'land') ritualEvent(S, p, 'buyLand'); if (!isEstate) ritualEvent(S, p, 'buyCourt');
     emit(S, 'buy', { p: p.i, id, estate: isEstate, price, top });
@@ -3445,6 +3445,7 @@ const Engine = (() => {
     courtValue(S, p, id) {
       const avg = this.avgPower(S, p);
       const c = D.COURT[id], P = this.P(p);
+      if (!c.sin && oathPlay(S, p, id)) return -4; // v10.31: обет не даёт сыграть (козни у Обережников, Шпионы у «без Шпионов») — такая карта в руке мертва
       const pw = this.power(S, p, id, avg) * ((P.role && c.role && P.role[c.role]) || 1);
       const n = this.allCards(p).length;
       const T = this.horizon(S);

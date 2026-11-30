@@ -84,6 +84,8 @@ function broker() {
   const hostSet = async (fn, arg) => { await host.evaluate(([f, gi, a]) => { const V = window.__VD; (0, eval)('(' + f + ')')(V.S, V.S.players[gi], V.S.players[V.ME], a); V.netSync(); V.redraw(); }, [fn.toString(), GI, arg]); await guest.waitForTimeout(700); };
   const hostQ = (fn, arg) => host.evaluate(([f, gi, a]) => { const V = window.__VD; return (0, eval)('(' + f + ')')(V.S, V.S.players[gi], V.S.players[V.ME], a); }, [fn.toString(), GI, arg]);
   const gSheet = async (re, ms = 6000) => { for (let t = 0; t < ms; t += 150) { const x = await guest.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return s ? s.innerText.replace(/\s+/g, ' ') : ''; }); if (re.test(x)) return x; await guest.waitForTimeout(150); } return ''; };
+  // дождаться, пока правка хозяина дошла до гостя (под нагрузкой синхронизация бывает дольше 0,7 с)
+  const gSync = async (fn, ms = 6000) => { for (let t = 0; t < ms; t += 150) { if (await guest.evaluate(([f]) => { const V = window.__VD; return !!(V && V.S && (0, eval)('(' + f + ')')(V.S, V.S.players[V.ME])); }, [fn.toString()])) return true; await guest.waitForTimeout(150); } return false; };
   const gClick = (sel) => guest.evaluate((sel) => { const el = [...document.querySelectorAll(sel)].pop(); if (el) { el.click(); return true; } return false; }, sel);
   const gCloseAll = async () => { await guest.evaluate(() => { for (const s of document.querySelectorAll('.page, .scrim')) if (s.close) s.close(); }); await guest.waitForTimeout(400); };
   const until = async (fn, arg, ms = 6000) => { for (let t = 0; t < ms; t += 150) { if (await hostQ(fn, arg)) return true; await host.waitForTimeout(150); } return false; };
@@ -112,6 +114,7 @@ function broker() {
 
   // 2. Гордыня: окно «кого нанять» у гостя; Похоть: «какие карты забрать»
   await hostSet((S, g) => { g.turn.rolled = true; g.turn.buysUsed = 0; g.gold = 30; S.courtRow[0] = 'sin_pride'; });
+  await gSync((S, me) => me.turn.rolled && S.courtRow[0] === 'sin_pride');
   const v0 = await hostQ((S, g) => g.vassals.length);
   await gClick('.abar [data-act="drawer"][data-d="market"]'); await guest.waitForTimeout(500);
   await guest.evaluate(() => { const c = document.querySelector('.drawer .mcard[data-id="sin_pride"]'); if (c) c.click(); }); await guest.waitForTimeout(500);
@@ -122,6 +125,7 @@ function broker() {
   ok('Гордыня по сети: вассал нанят у хозяина', await until((S, g, h, v0) => g.vassals.length === v0 + 1, v0), `было ${v0}`);
   await gCloseAll();
   await hostSet((S, g, h) => { g.turn.buysUsed = 0; S.courtRow[0] = 'sin_lust'; h.discard = ['spicer', 'collector', 'tax', 'arson']; });
+  await gSync((S, me) => S.courtRow[0] === 'sin_lust');
   const h0 = await hostQ((S, g) => g.hand.length);
   await gClick('.abar [data-act="drawer"][data-d="market"]'); await guest.waitForTimeout(500);
   await guest.evaluate(() => { const c = document.querySelector('.drawer .mcard[data-id="sin_lust"]'); if (c) c.click(); }); await guest.waitForTimeout(500);
