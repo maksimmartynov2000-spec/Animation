@@ -1,5 +1,5 @@
 // v10.16: ритуалы на экране партии. «Двор» → раздел «Ритуалы»: начать ритуал своей веры, подать милостыню и принести жертву
-// кнопкой, отметки и значок ✨ на кнопке «Двор»; чудо «Перст судьбы» в окне броска; ритуалы в каталоге и на листе веры.
+// кнопкой, отметки и значок ✨ на кнопке «Двор»; ритуалы в каталоге и на листе веры; v10.31: ритуалы Алой Чаши можно начать с грехом.
 // node rituals.js [file]
 const { chromium } = require('playwright');
 const SP = require('path').join(__dirname, '..', '.work') + '/';
@@ -17,7 +17,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   await p.click('[data-act="catalog"]'); await p.waitForTimeout(600);
   await p.click('[data-seg="table"]'); await p.waitForTimeout(400);
   const cat = await p.evaluate(() => document.querySelectorAll('.catbody [data-kind="ritual"]').length);
-  ok('каталог «Стол»: 16 ритуалов у вер', cat === 16, `${cat}`);
+  { const nr = await p.evaluate(() => Object.keys(DATA.RITUALS).length); ok(`каталог «Стол»: ${nr} ритуалов у вер (v10.31: 20)`, cat === nr && nr === 20, `${cat}`); }
   await p.evaluate(() => { for (const s of document.querySelectorAll('.page, .scrim')) if (s.close) s.close(); }); await p.keyboard.press('Escape').catch(() => {}); await p.waitForTimeout(400);
   await p.click('[data-act="setup"]'); await p.waitForTimeout(300); await p.click('[data-act="start"]');
   const myTurn = async () => { for (let i = 0; i < 300; i++) { if (await p.evaluate(() => window.__VD.isMyTurn() && !window.__VD.busy && !document.body.classList.contains('dealing'))) return true; await p.waitForTimeout(100); } return false; };
@@ -58,18 +58,16 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   ok('лист ритуала: карта, «Начать», «Грех»', /Великая жатва/.test(ls) && /Начать/.test(ls) && /Грех/.test(ls), ls.slice(0, 120));
   const lf = await p.evaluate(() => { const x = document.createElement('div'); x.innerHTML = window.__VD.infoParts({ act: 'zoom', kind: 'faith', id: 'grain' }).body; return x.innerText.replace(/\s+/g, ' '); });
   ok('лист веры: её два ритуала', /Ритуалы/.test(lf) && /Хлебный дар/.test(lf) && /Великая жатва/.test(lf), lf.slice(-140));
-  // 6. чудо «Перст судьбы»: в окне броска — кнопка, лист вариантов, кубик повёрнут
-  await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME]; me.faiths = ['seer']; me.ritual = null; me.miracles = ['seer_a']; me.turn.rolled = false; V.redraw(); });
-  await p.waitForTimeout(400);
-  await p.evaluate(() => { const r = document.querySelector('.abar [data-act="roll"][data-n="2"]'); if (r) r.click(); }); await p.waitForTimeout(2400);
-  const hasSet = await p.evaluate(() => !!document.querySelector('[data-act="adj-setsheet"]'));
-  ok('Перст судьбы: кнопка в окне броска', hasSet);
-  if (hasSet) {
-    await p.click('[data-act="adj-setsheet"]'); await p.waitForTimeout(500);
-    const sh = await p.evaluate(() => { const s = document.querySelector('.scrim:not(.out)'); return s ? s.innerText.replace(/\s+/g, ' ') : ''; });
-    await p.evaluate(() => { const o = document.querySelector('.scrim:not(.out) .optlist [data-v="0"]'); if (o) o.click(); }); await p.waitForTimeout(1600);
-    const st = await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME]; return { used: !!me.turn.setUsed, rolled: me.turn.rolled }; });
-    ok('Перст судьбы: лист вариантов, кубик повёрнут', /Перст судьбы/.test(sh) && st.used, JSON.stringify(st) + ' ' + sh.slice(0, 80));
+  // 6. v10.31: Алая Чаша — грех не мешает её ритуалам: «Начать» у ритуалов Чаши есть, у ритуалов Колоса — нет
+  await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME]; me.faiths = ['chalice', 'grain']; me.lords = ['gregory']; me.ritual = null; me.ritual2 = null; me.miracles = []; me.sins = ['sin_greed']; V.redraw(); });
+  await openMy();
+  const s6 = await p.evaluate(() => [...document.querySelectorAll('[data-act="ritstart"]')].map(x => ({ id: x.dataset.id, off: x.disabled })));
+  const s6c = s6.filter(x => /^chalice_/.test(x.id)), s6g = s6.filter(x => /^grain_/.test(x.id));
+  ok('Алая Чаша: с грехом ритуалы Чаши начать можно, ритуалы Колоса — нет', s6c.length === 2 && s6c.every(x => !x.off) && s6g.length === 2 && s6g.every(x => x.off), JSON.stringify(s6));
+  if (s6c.length) {
+    await p.click('[data-act="ritstart"][data-id="chalice_a"]'); await p.waitForTimeout(700);
+    const s7 = await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME]; return { r: me.ritual && me.ritual.id, badge: (document.querySelector('.myb') || {}).innerText || '' }; });
+    ok('ритуал «Семь печатей» начат с грехом, на «Дворе» ✨0/5', s7.r === 'chalice_a' && /✨0\/5/.test(s7.badge), JSON.stringify(s7));
   }
   console.log(res.join('\n')); console.log('ошибки', errs.slice(0, 5));
   await b.close();

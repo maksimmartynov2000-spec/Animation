@@ -335,7 +335,7 @@
         else if (d.t === ME) toast(`😈 Похоть: ${esc(H(S.players[d.a]).short)} забрали из вашего сброса ${names}`, 4800);
         break;
       }
-      case 'summon': toast(`😈 ${d.p === ME ? 'Вы собрали' : `${esc(H(S.players[d.p]).short)} собрали`} все семь грехов — призыв знамён!`, 4500); break;
+      case 'summon': toast(`😈 ${d.p === ME ? 'Вы собрали' : `${esc(H(S.players[d.p]).short)} собрали`} ${d.n && d.n < 7 ? `${d.n} ${D.plural(d.n, 'грех', 'греха', 'грехов')} — Алая Чаша:` : 'все семь грехов —'} призыв знамён!`, 4500); break;
       // ---------- v10.22: фамильные карты Домов — тосты, чтобы соперник видел, что произошло ----------
       case 'raidNow': {
         const got = d.ev.filter(x => x.amt > 0), me = got.filter(x => x.from === ME).reduce((t, x) => t + x.amt, 0), all = got.reduce((t, x) => t + x.amt, 0);
@@ -1121,7 +1121,7 @@
       case 'distract': return askPickBan(p, q, '🗝 Куртизанка: кого отвлечь?', () => 'не действует до конца их следующего хода');
       case 'raze': return askRaze(p, q);
       case 'sinHire': return askPickBan(p, q, '😈 Гордыня: кого нанять?', () => 'бесплатно и без траты действия');
-      case 'summon': return choiceSheet(`😈 Призыв семи грехов: осталось ${D.banners(q.left)}`, '<p class="note">Знамя из ряда — бесплатно и без действия, ряд пополняется после каждого. Выполните цель — победа в конце круга.</p>',
+      case 'summon': return choiceSheet(`😈 Призыв грехов: осталось ${D.banners(q.left)}`, '<p class="note">Знамя из ряда — бесплатно и без действия, ряд пополняется после каждого. Выполните цель — победа в конце круга.</p>',
         [...q.options.map(id => ({ icon: D.SYM[D.BAN[id].dir], value: id, right: D.BAN[id].tier === 'v' ? 'вассал' : D.BAN[id].tier === 'l' ? 'лорд' : 'великий', html: banLine(id) })), { icon: '✋', value: null, html: '<b>Хватит</b>' }]);
       case 'sinBanner': return choiceSheet('😈 Зависть: какое знамя забрать?', '<p class="note">Знамя лидера переходит к вам бесплатно — вассал, лорд или даже великий лорд.</p>',
         q.options.map((o, k) => ({ icon: H(S.players[o.i]).sigil, value: k, right: D.BAN[o.id].tier === 'v' ? 'вассал' : D.BAN[o.id].tier === 'l' ? 'лорд' : 'великий', html: `${banLine(o.id)}<br><span class="muted">сейчас у ${esc(E.shortG(S.players[o.i]))}</span>` })));
@@ -1142,6 +1142,16 @@
         [...q.options.map((o, k) => { const c = D.COURT[o.id]; return { icon: H(S.players[o.i]).sigil, value: k, right: '', html: `<b>${esc(c.name)}</b><br><span class="muted">${D.fxText(c.fx)}</span>` }; }), { icon: '✕', value: null, right: '', html: '<b>Не брать</b>' }]);
       case 'dictate': return choiceSheet('🌑 Нашёптанная судьба', '<p class="note">Решите, сколько кубиков бросит соперник в свой следующий ход. Один кубик — его владения на 7–12 молчат; два — молчат владения на 1.</p>',
         [...q.options.flatMap(i => [1, 2].map(n => ({ icon: H(S.players[i]).sigil, value: { i, n }, right: n === 2 ? '🎲🎲' : '🎲', html: `<b>${esc(H(S.players[i]).short)}</b> бросают ${n === 2 ? 'два кубика' : 'один кубик'}` }))), { icon: '✕', value: null, right: '', html: '<b>Не решать</b> — бросят, как захотят' }]);
+      // v10.31: новые веры
+      case 'giveSin': return choiceSheet(`🍷 Искушение: какой грех отдать?`, `<p class="note">${esc(H(S.players[q.to]).short)} забирают у вас один грех — какой, решаете вы. Его наказание уходит вместе с ним.</p>`,
+        q.options.map(id => ({ icon: '😈', value: id, right: '', html: `<b>${esc(D.COURT[id].name)}</b><br><span class="muted">наказание: ${esc(D.COURT[id].pen)}</span>` })));
+      case 'exposeSin': return choiceSheet('🕊 Обличение', `<p class="note">${esc(H(S.players[q.from]).short)} обличают ваши грехи. ${q.canPay ? `Отдайте им ${q.cost}🪙 — или замешайте один грех в колоду двора: его наказание уйдёт.` : `У вас нет ${q.cost}🪙 — один грех уходит в колоду двора, его наказание уйдёт.`}</p>`,
+        [...(q.canPay ? [{ icon: '🪙', value: 'pay', right: `${q.cost}🪙`, html: `<b>Отдать ${q.cost}🪙</b><br><span class="muted">грехи остаются при вас</span>` }] : []),
+          ...q.options.map(id => ({ icon: '😈', value: id, right: '', html: `<b>Замешать «${esc(D.COURT[id].name)}»</b><br><span class="muted">наказание: ${esc(D.COURT[id].pen)}</span>` }))]);
+      case 'pickCurse': return choiceSheet(q.kind === 'plant' ? '🦇 Порча: какое проклятие подбросить?' : '🧿 Очищение: какое проклятие убрать из игры?', `<p class="note">${q.kind === 'plant' ? 'Проклятие из ряда владений подбрасываете без действия: бросок шпиона против стражи — как обычно.' : 'Проклятие из ряда владений уходит из игры, вам +2🪙.'}</p>`,
+        q.options.map(id => ({ icon: '⬛', value: id, right: '', html: `<b>${esc(D.ESTATES[id].name)}</b><br><span class="muted">${esc(D.ESTATES[id].badText)}</span>` })));
+      case 'purgePick': return choiceSheet('🧿 Знахарка: какое проклятие снять?', '<p class="note">Проклятие уходит с вашего стола и замешивается в колоду владений — бесплатно.</p>',
+        q.options.map(uid => { const e = p.estates.find(x => x.uid === uid); const d = D.ESTATES[e ? e.id : 'blight']; return { icon: '⬛', value: uid, right: '', html: `<b>${esc(d.name)}</b><br><span class="muted">${esc(d.badText)}</span>` }; }));
       case 'faithKeep': return choiceSheet('🕯 Какую веру оставить?', '<p class="note">Архиепископ Григорий ушёл — две веры сразу больше нельзя. От второй вы отрекаетесь без платы, её карты возвращаются к вере.</p>', q.options.map(f => ({ icon: D.FAITHS[f].icon, value: f, right: '', html: `<b>${esc(D.FAITHS[f].name)}</b><br><span class="muted">${esc(D.FAITHS[f].text)}</span>` })));
     }
     return Promise.resolve(null);
@@ -1274,9 +1284,14 @@
     if (q.kind === 'lust') return choiceSheet('😈 Похоть: из чьего сброса взять карты?', '<p class="note">До трёх карт из его сброса — вам в руку, сколько захотите. Козни не берутся.</p>', q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: '', html: `<b>${esc(H(t).short)}</b><br><span class="muted">в сбросе ${D.cards(o.n)}</span>` }; }));
     if (q.kind === 'wrath') return choiceSheet('😈 Гнев: у кого забрать владение?', '<p class="note">Владение до 6🪙 — без нападения, оно придёт к вам в руинах.</p>', q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: '', html: `<b>${esc(H(t).short)}</b><br><span class="muted">можно забрать: ${o.loot}</span>` }; }));
     if (q.kind === 'penancePoor' || q.kind === 'ritualPoor') return choiceSheet(q.kind === 'ritualPoor' ? '✨ Милостыня: кому отдать?' : '🕯 Покаяние, шаг 1: кому отдать 5🪙?', '<p class="note">Самых бедных несколько — выберите любого.</p>', q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `${o.gold}🪙`, html: `<b>${esc(H(t).short)}</b>` }; }));
+    // v10.31: «Искушение» и «Обличение» — у кого из грешников
+    if (q.kind === 'stealSin') return choiceSheet('🍷 Искушение: чей грех забрать?', '<p class="note">Соперник сам выбирает, какой из своих грехов отдать. Грех ложится перед вами, его «Сейчас» не срабатывает; наказание уходит от соперника к вам.</p>',
+      q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `😈 ${o.sins.length}`, html: `<b>${esc(H(t).short)}</b><br><span class="muted">${o.sins.map(id => `«${esc(D.COURT[id].name)}»`).join(', ')}</span>` }; }));
+    if (q.kind === 'exposeSin') return choiceSheet('🕊 Обличение: кого обличить?', `<p class="note">Соперник выбирает: отдать вам ${q.cost || 2}🪙 или замешать один свой грех в колоду двора.</p>`,
+      q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `😈 ${o.sins}`, html: `<b>${esc(H(t).short)}</b><br><span class="muted">${D.plural(o.sins, 'грех', 'греха', 'грехов')}: ${o.sins} · золото ${o.gold}🪙${o.gold < (q.cost || 2) ? ' — заплатить не смогут' : ''}</span>` }; }));
     if (q.kind === 'plantEstate') {
       const bad = D.ESTATES[q.estate];
-      const opts = q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: '', html: `<b>${esc(H(t).short)}</b><br><span class="muted">шпион ${o.A} + 🎲 против стражи ${o.G} + 🎲 · шанс ${pct(o.p)}</span>` }; });
+      const opts = q.options.map(o => { const t = S.players[o.i]; const why = o.immune ? '<br>у них оберег — проклятие не пройдёт' : o.reflect ? '<br>Обережники: проклятие вернётся к вам' : ''; return { icon: H(t).sigil, value: o.i, right: '', bad: !!(o.immune || o.reflect), html: `<b>${esc(H(t).short)}</b><br><span class="muted">шпион ${o.A} + 🎲 против стражи ${o.G} + 🎲 · шанс ${pct(o.p)}${why}</span>` }; });
       return choiceSheet(`⬛ Кому подбросить «${esc(bad.name)}»?`, `<p class="note">${ATTACK_RULE('int')} Удача — проклятие ложится к нему на стол: ${esc(bad.badText.replace(/^(.)/, (x) => x.toLowerCase()).replace(/\.$/, ''))}. Провал — оно замешивается в колоду владений.</p>`, opts);
     }
     if (q.kind === 'raze') {
@@ -1322,7 +1337,8 @@
       else if (q.effect === 'feast') gain = [t.hand.length ? 'карта из их руки — в сброс, наугад' : '', g ? `−${Math.min(q.param, g)}🪙` : ''].filter(Boolean).join(' и ') || 'ни карт, ни золота — взять нечего';
       else if (q.effect === 'tax') { const v = Math.min(g, E.regCount(t) * q.param); gain = v ? `они отдают в банк ${v}🪙 (${q.param}🪙 × ${E.regCount(t)} знамён)` : 'у них нет знамён или золота'; }
       else { const loot = (o.lootIds || []).map(id => D.ESTATES[id]); const im = immuneTxt(t, 'отнять'); gain = loot.length ? `одно владение на выбор: ${listEst(loot)}` : im ? `ничего: ${im}` : 'забрать нечего'; }
-      return { icon: H(t).sigil, value: o.i, right: '',
+      if (o.immune) gain = 'ничего: у них оберег — козни не пройдут'; // v10.31
+      return { icon: H(t).sigil, value: o.i, right: '', bad: !!o.immune,
         html: `<b>${esc(H(t).short)}</b><br><span class="muted">шпион ${o.A} + 🎲 против стражи ${o.G} + 🎲 · шанс ${pct(o.p)}<br>успех — ${gain}</span>` };
     });
     opts.push({ icon: '✋', value: null, html: '<b>Отказаться</b>' });
@@ -3266,7 +3282,10 @@
     if (modOn('balance')) h += `<div class="sec-h"><h3>Общий стол</h3><span>Зависть и поддержка</span></div><div class="pgrid mini">${balanceCards().join('')}</div>`;
     const m = E.mods(S, p), sg = modOn('sieges'), sp = spyModOn();
     const truceTxt = p.sanctum ? ` (Святое перемирие +${p.sanctum === true ? 10 : p.sanctum} до хода)` : ''; // v10.26
-    if (sg || sp) h += `<div class="sec-h"><h3>Оборона</h3><span>${sg && sp ? 'против нападений и шпионов' : sg ? 'против нападений' : 'против шпионов'}</span></div><dl class="kv">${sg ? `<dt>Против захвата и разрушения</dt><dd>⚔️ ${pr.war} + 🧱 ${E.walls(S, p)}${truceTxt}${(m.defense || 0) + (m.shield || 0) ? ` + ${(m.defense || 0) + (m.shield || 0)} (свойства)` : ''} + кубик${m.captureImmune ? '. Ваши владения нельзя захватить и разрушить' : ''}</dd>` : ''}${sp ? `<dt>Против шпиона</dt><dd>🔗 ${pr.int} + 🧱 ${E.spyWalls(S, p)}${E.spyWalls(S, p) < E.walls(S, p) ? ' (замок — вполовину)' : ''}${truceTxt}${(m.guard || 0) + (m.shield || 0) ? ` + ${(m.guard || 0) + (m.shield || 0)} (свойства)` : ''} + кубик</dd>` : ''}</dl>`;
+    // v10.31: защита от бед — Оберег у порога, «Святой порог», стража Обережников, отражение
+    const imm = E.darkImmune(S, p), bd = modOn('bad') && (imm || m.darkGuard || m.curseReflect);
+    const badTxt = bd ? `<dt>Против бед</dt><dd>${imm ? (p.darkShield ? 'Оберег у порога: до своего хода проклятия и козни не проходят' : 'проклятия и козни не проходят') : `стража +${m.darkGuard || 0} против проклятий и козней`}${m.curseReflect ? '. Подброшенное проклятие ложится к тому, кто подбросил' : ''}</dd>` : '';
+    if (sg || sp || bd) h += `<div class="sec-h"><h3>Оборона</h3><span>${sg && sp ? 'против нападений и шпионов' : sg ? 'против нападений' : sp ? 'против шпионов' : 'против бед'}</span></div><dl class="kv">${sg ? `<dt>Против захвата и разрушения</dt><dd>⚔️ ${pr.war} + 🧱 ${E.walls(S, p)}${truceTxt}${(m.defense || 0) + (m.shield || 0) ? ` + ${(m.defense || 0) + (m.shield || 0)} (свойства)` : ''} + кубик${m.captureImmune ? '. Ваши владения нельзя захватить и разрушить' : ''}</dd>` : ''}${sp ? `<dt>Против шпиона</dt><dd>🔗 ${pr.int} + 🧱 ${E.spyWalls(S, p)}${E.spyWalls(S, p) < E.walls(S, p) ? ' (замок — вполовину)' : ''}${truceTxt}${(m.guard || 0) + (m.shield || 0) ? ` + ${(m.guard || 0) + (m.shield || 0)} (свойства)` : ''} + кубик</dd>` : ''}${badTxt}</dl>`;
     openSheet({ title: `${H(p).sigil} ${esc(H(p).name)}`, body: `<div class="oppbody">${h}</div>` });
   }
   // итог броска подробно: кто что получил и почему
