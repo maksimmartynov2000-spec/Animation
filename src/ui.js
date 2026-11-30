@@ -54,7 +54,7 @@
   const LINKS = (typeof window !== 'undefined' && window.PRETENDENTY_LINKS) || { tutorial: 'https://claude.ai/artifact/WNWYKTBRrNXw52Xu4i5yim', catalog: 'https://claude.ai/artifact/CHiCATm6NWdmUw7e3e1rku' };
   // путь к картинке: в отдельной сборке картинки встроены в файл, ASSET_URL отдаёт их адрес
   const IMG = (p) => (typeof ASSET_URL === 'function' ? ASSET_URL(p) : p);
-  const VERSION = '10.28'; // карты помещаются со шрифтами игры (Колокольня и ещё 18 карт); тест cardfit — в странице игры, ширины 150–320 px, с запасом
+  const VERSION = '10.29'; // плавность на iPhone: мерцания и тени — силами видеокарты (вид тот же); тест плавности в «Проверке устройства» и замер кадров в партиях
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -511,6 +511,32 @@
   const throwDone = () => throwP || Promise.resolve();
   const ctr = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height, top: r.top, bottom: r.bottom }; };
   const toPage = (pt) => pt;
+  // ---------- v10.29: плавность — замер кадров во время анимаций (для «Проверки устройства») ----------
+  // Пока летят карты и монеты, кувыркаются кубики, выкладываются и переворачиваются карты — считаем кадры:
+  // сколько их было и сколько опоздали (рывок — кадр дольше 25 мс при 60 кадрах в секунду). Итог копится для своей версии.
+  const PERF_KEY = 'pretendenty-perf-v1';
+  const PERF_KINDS = { fly: 'полёт карт', flip: 'раздача и переворот карт', coins: 'монеты', dice: 'кубики', pop: 'карты соперника крупно' };
+  const perfLoad = () => { try { const x = JSON.parse(localStorage.getItem(PERF_KEY) || 'null'); if (x && x.v === VERSION && x.k) return x; } catch (e) { /* ignore */ } return { v: VERSION, since: Date.now(), k: {} }; };
+  let perfLog = perfLoad(), perfUntil = 0, perfKind = '', perfRaf = 0, perfLast = 0, perfSaved = 0;
+  let perfTest = null; // идёт тест плавности: стол не перерисовывается, боты ждут
+  function perfMark(kind, ms) {
+    if (perfTest || document.hidden || !window.requestAnimationFrame) return;
+    perfUntil = Math.max(perfUntil, performance.now() + (ms || 700)); perfKind = kind;
+    if (!perfRaf) { perfLast = 0; perfRaf = requestAnimationFrame(perfTick); }
+  }
+  function perfTick(t) {
+    perfRaf = 0;
+    if (document.hidden || perfTest) { perfLast = 0; return; }
+    if (perfLast) {
+      const dt = t - perfLast, k = perfLog.k[perfKind] || (perfLog.k[perfKind] = [0, 0, 0, 0]); // кадров, с рывком (>25 мс), долгих (>50 мс), худший
+      k[0]++; if (dt > 25) k[1]++; if (dt > 50) k[2]++; if (dt > k[3]) k[3] = Math.round(dt);
+    }
+    perfLast = t;
+    if (t < perfUntil) perfRaf = requestAnimationFrame(perfTick);
+    else { perfLast = 0; if (Date.now() - perfSaved > 5000) perfSave(); }
+  }
+  function perfSave() { perfSaved = Date.now(); try { localStorage.setItem(PERF_KEY, JSON.stringify(perfLog)); } catch (e) { /* ignore */ } }
+  window.addEventListener('pagehide', perfSave);
   document.addEventListener('pointerdown', (e) => {
     if (sound) Sfx.unlock();
     if (music) { Music.unlock(); if (S && S.winner === null && !WATCH) Music.house(S.players[S.cur].house); }
@@ -575,6 +601,7 @@
     if (!tg || !K) { s.el.classList.add('out'); setTimeout(done, K ? 260 : 0); return; }
     s.el.classList.add('leave');
     const ms = Math.round(560 * K);
+    perfMark('dice', ms + 900); // кубики уезжают в итог, итог подпрыгивает
     const ps = s.dice.map((x, k) => {
       const home = { x: parseFloat(x.w.style.left) + D3 / 2, y: parseFloat(x.w.style.top) + D3 / 2 };
       const T = toPage(tg[k]), dx = T.x - home.x, dy = T.y - home.y, sc = Math.max(0.2, tg[k].w / D3);
@@ -614,6 +641,7 @@
     for (const e of [sh, w]) { e.style.left = (hx - D3 / 2) + 'px'; e.style.top = (hy - D3 / 2) + 'px'; s.el.appendChild(e); }
     const x = { w, sh, c: w.querySelector('.d3-c'), rx: 0, ry: 0, rz: 0, sx: 0, sy: 0, v: 0 };
     const K = stgK(), ms = Math.round(640 * K), r = (a) => (Math.random() < 0.5 ? -1 : 1) * (a + Math.random() * 300);
+    if (ms) perfMark('dice', ms + 120);
     const dx = F.x - hx, dy = F.y - hy;
     x.rx = r(540); x.ry = r(540); x.rz = r(120);
     x.c.style.transform = `rotateZ(0deg) rotateX(${Math.round((Math.random() - 0.5) * 120)}deg) rotateY(${Math.round((Math.random() - 0.5) * 120)}deg)`;
@@ -631,6 +659,7 @@
   // кубик подпрыгивает (переброс): снова в воздух, кувыркается
   function stgHop(x) {
     const K = stgK(), ms = Math.round(520 * K), r = (a) => (Math.random() < 0.5 ? -1 : 1) * (a + Math.random() * 260);
+    if (ms) perfMark('dice', ms + 80);
     const nx = x.sx + (Math.random() - 0.5) * 34, ny = x.sy + (Math.random() - 0.5) * 18;
     const from = rotOf(x);
     x.rx += r(360); x.ry += r(360); x.rz += r(90);
@@ -643,6 +672,7 @@
   // кубик ложится нужной гранью: отскок, докатывается, замирает
   function stgSettle(x, v) {
     const K = stgK(), ms = Math.round(580 * K);
+    if (ms) perfMark('dice', ms + 80);
     const [fx, fy] = FACE_ROT[v] || FACE_ROT[1];
     const near = (cur, base) => { const dir = cur >= 0 ? 1 : -1; let t = base + 360 * Math.round((cur - base) / 360); if (dir > 0 && t < cur + 60) t += 360; if (dir < 0 && t > cur - 60) t -= 360; return t; };
     const from = rotOf(x);
@@ -868,6 +898,7 @@
     if (!fromEl || !toEl || reduceMotion() || !document.body.animate) return;
     const a0 = ctr(fromEl), b0 = ctr(toEl);
     if (!a0.w || !b0.w) return;
+    perfMark('coins', 620 + 80 * Math.min(n, 5));
     const a = toPage(a0), b = toPage(b0);
     for (let i = 0; i < Math.min(n, 5); i++) {
       const el = document.createElement('div'); el.className = 'flycoin';
@@ -925,6 +956,7 @@
     el.innerHTML = `<div class="cp-c">${card}</div><div class="cp-t"><span class="cp-who"><img src="${crestOf(q)}" alt="">${o.mine ? 'Вы' : esc(H(q).short)}</span><b>${o.title}</b>${o.sub ? `<span class="cp-s">${o.sub}</span>` : ''}</div>`;
     el.addEventListener('click', () => { el.classList.add('out'); });
     popRoot.appendChild(el);
+    perfMark('pop', 600);
     document.body.classList.add('staging');
     if (music && o.jingle) Music.jingle(true, o.kind, o.id, q.house);
     const ms = speed === 'turbo' ? 100 : o.duel ? (speed === 'slow' ? 2000 : speed === 'fast' ? 900 : 1400) : o.mine ? 1000 : Math.max(600, 1500 * (speed === 'slow' ? 1.5 : speed === 'fast' ? 0.4 : 1));
@@ -975,7 +1007,7 @@
           const l = flyLayer(); if (!l) return;
           const lr = l.getBoundingClientRect(), w = document.createElement('div'); w.className = 'flyc';
           w.style.cssText = `left:${src.rect.left - lr.left}px;top:${src.rect.top - lr.top}px;width:${src.rect.width}px;height:${src.rect.height}px`;
-          w.appendChild(src.node); l.appendChild(w);
+          w.appendChild(src.node); l.appendChild(w); perfMark('fly', 680);
           const an = w.animate([{ transform: 'none', opacity: 1, filter: 'none' }, { transform: 'translateX(-4px) rotate(-3deg)', opacity: 1, offset: 0.2 }, { transform: 'translateX(4px) rotate(3deg)', opacity: 1, offset: 0.4 }, { transform: 'translateY(10px) scale(.86) rotate(-6deg)', opacity: 0, filter: 'grayscale(1) brightness(.6)' }], { duration: 620, easing: 'ease-in', fill: 'forwards' });
           an.onfinish = () => w.remove(); setTimeout(() => w.remove(), 1000);
         }
@@ -1012,10 +1044,12 @@
       if (!b.width || !from.width) return done(false);
       const w = document.createElement('div'); w.className = 'flyc';
       w.style.cssText = `left:${from.left - lr.left}px;top:${from.top - lr.top}px;width:${from.width}px;height:${from.height}px;--mw:${from.width}px`;
-      w.appendChild(node); l.appendChild(w);
+      const sh = document.createElement('div'); sh.className = 'flys'; // тень — внутри: рисуется один раз, слой полёта только сдвигается
+      sh.appendChild(node); w.appendChild(sh); l.appendChild(w);
       const sc = clampN(Math.min(b.width / from.width, b.height / from.height), 0.14, 1.6);
       const dx = b.left + b.width / 2 - (from.left + from.width / 2), dy = b.top + b.height / 2 - (from.top + from.height / 2);
       const dur = clampN(300 + Math.hypot(dx, dy) * 0.5, 400, 680) * (speed === 'fast' ? 0.7 : 1);
+      perfMark('fly', dur + 360); // с полётом — и вспышка там, куда карта легла
       let an;
       try {
         an = w.animate([
@@ -1701,16 +1735,20 @@
   const BACK_OF = { estate: 'estates', court: 'court', vassals: 'vassals', lords: 'lords', foreign: 'foreign', rule: 'balance' };
   // ключ места: где лежит + карта + какая по счёту из одинаковых (сдвиг ряда после покупки ключ не меняет)
   const placeKeys = (where, ids) => { const n = {}; return ids.map(id => { n[id] = (n[id] || 0) + 1; return `${where}|${id}#${n[id]}`; }); };
+  // замер кадров: своя рука видна всегда, ряды рынка и знамён — только если они на экране (выдвинуты на столе или открыта страница)
+  const flipMark = (where, t) => { if (where === `hand${viewIdx()}` || app.querySelector('.board .mcard') || pageRoot.querySelector('.page:not(.out)')) perfMark('flip', t - performance.now() + FLIP_MS + 60); };
   function noteNew(where, before, after, t0) {
     const was = new Set(placeKeys(where, before));
     let k = 0;
     placeKeys(where, after).forEach(key => { if (!was.has(key)) flips.set(key, t0 + FLIP_STEP * k++); });
+    if (k) flipMark(where, t0 + FLIP_STEP * (k - 1));
   }
   // новые карты ряда рынка: сколько ушло из колоды — столько последних карт ряда (добор кладёт в конец)
   function noteRow(where, before, after, deck0, deck1, t0) {
     const n = Math.max(0, deck0 - deck1);
     if (!n) return noteNew(where, before, after, t0);
     placeKeys(where, after).slice(-n).forEach((key, k) => flips.set(key, t0 + FLIP_STEP * k));
+    flipMark(where, t0 + FLIP_STEP * (n - 1));
   }
   function trackFlips() {
     if (!S || reduceMotion()) { seenTable = null; flips.clear(); freshHand.clear(); return; }
@@ -1731,7 +1769,7 @@
     noteRow('court', seenTable.court, S.courtRow, seenTable.dC, len(S.courtDeck), now);
     for (const t of ['v', 'l', 'g']) noteRow('ban' + t, seenTable[t] || [], S[t + 'Row'] || [], seenTable['d' + t] || 0, len(S[t + 'Deck']), now);
     S.players.forEach((q, i) => {
-      if (freshHand.has(i)) { const hold = i === viewIdx() ? dealHold : 0; placeKeys(`hand${i}`, q.hand).forEach((key, k) => flips.set(key, now + hold + FLIP_STEP * k)); }
+      if (freshHand.has(i)) { const hold = i === viewIdx() ? dealHold : 0; placeKeys(`hand${i}`, q.hand).forEach((key, k) => flips.set(key, now + hold + FLIP_STEP * k)); if (q.hand.length) flipMark(`hand${i}`, now + hold + FLIP_STEP * (q.hand.length - 1)); }
       else noteNew(`hand${i}`, seenTable.hand[i] || [], q.hand, now);
     });
     freshHand.clear(); dealHold = 0;
@@ -1910,7 +1948,7 @@
   }
 
   // ---------- рендер ----------
-  function schedule() { if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; render(); }); }
+  function schedule() { if (perfTest) { perfTest.dirty = true; return; } if (rq) return; rq = true; requestAnimationFrame(() => { rq = false; render(); }); }
   function isMyTurn() { return !!S && ME !== null && S.cur === ME && S.winner === null && !coverReq && (guest() ? !!NETG.w && NETG.w.turn === ME : !!endTurnResolve); }
   function viewIdx() { return ME !== null ? ME : S.cur; }
 
@@ -2890,6 +2928,7 @@
     const b = app.querySelector(':scope > .board'); if (!b || !flyOn()) return;
     const dk = b.querySelector('.handz .pile.deck'), ds = b.querySelector('.handz .pile.disc'); if (!dk || !ds) return;
     const a = ds.getBoundingClientRect(), t = dk.getBoundingClientRect(); if (!a.width || !t.width) return;
+    perfMark('fly', 760);
     for (let k = 0; k < 4; k++) {
       const g = document.createElement('span'); g.className = 'pflip';
       g.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`;
@@ -2906,6 +2945,7 @@
     const b = app.querySelector(':scope > .board'); if (!b || !flyOn()) return;
     const ds = b.querySelector('.handz .pile.disc'); if (!ds) return;
     const t = ds.getBoundingClientRect();
+    perfMark('fly', 760);
     [...b.querySelectorAll('.handz .hcard[data-id]')].forEach((el, k) => {
       const r = el.getBoundingClientRect(); if (!r.width) return;
       const g = el.cloneNode(true); g.classList.remove('sel', 'drag', 'deal'); g.removeAttribute('data-act');
@@ -2922,6 +2962,7 @@
     const b = app.querySelector(':scope > .board');
     if (!el || !b || !el.animate || reduceMotion()) return;
     const r = el.getBoundingClientRect(); if (!r.width) return;
+    perfMark('fly', 1300);
     const g = el.cloneNode(true);
     g.classList.remove('sel', 'drag', 'deal'); g.removeAttribute('data-act');
     g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;bottom:auto;margin:0;z-index:60;pointer-events:none;transform:none;transform-origin:50% 50%;transition:none;animation:none`;
@@ -3368,7 +3409,7 @@
     introEnd();
     if (!flyOn()) return Promise.resolve();
     introT = performance.now() + INTRO_MS; dealHold = 1500;
-    document.body.classList.add('dealing');
+    document.body.classList.add('dealing'); perfMark('flip', INTRO_MS + 400);
     if (sound) { [150, 390, 630].forEach(t => setTimeout(() => { if (introT) Sfx.place(); }, t)); setTimeout(() => { if (introT) Sfx.shuffle(); }, 1000); }
     return new Promise(res => { introRes = res; introTm = setTimeout(introEnd, INTRO_MS); });
   }
@@ -3912,6 +3953,150 @@
     const key = `${window.innerWidth}x${window.innerHeight}:${bf.out[0]}`; if (key === layoutSeen) return;
     layoutSeen = key; logErr('layout', `окно ${window.innerWidth}×${window.innerHeight}, «${bf.mode}»: ${bf.out.slice(0, 4).join('; ')}`, '');
   }
+  // ---------- v10.29: тест плавности на «Проверке устройства» ----------
+  // Страница проверки уезжает, на настоящем столе по очереди: подсветки, полёт карт, монеты, переворот карт, бросок кубиков —
+  // как в игре, без подсветок и без подсветок и теней. Партию не трогаем: боты ждут, стол не перерисовывается, нажатия ловит завеса.
+  const PERF_SCENES = [['table', 'стол с подсветками'], ['fly', 'полёт карт'], ['coins', 'монеты'], ['flip', 'переворот карт'], ['dice', 'бросок кубиков']];
+  const PERF_VARS = [['fx', 'как в игре'], ['calm', 'без подсветок'], ['flat', 'без подсветок и теней']];
+  const HL_CLS = ['glow', 'go', 'take', 'give', 'active', 'coin-take', 'coin-give', 'rf-out'];
+  // кадры, пока идёт run() и не меньше ms: сколько их, сколько с рывком (дольше полутора обычных и не короче 25 мс), долгих, худший
+  function perfFrames(ms, run, base) {
+    return new Promise((res) => {
+      const dts = []; let t0 = 0, last = 0, fin = !run, stop = false;
+      const out = () => {
+        if (stop) return; stop = true;
+        const srt = dts.slice().sort((a, b) => a - b), lim = Math.max(25, (base || 16.7) * 1.5), dur = last - t0;
+        res({ n: dts.length, fps: dur > 0 ? Math.round(dts.length * 1000 / dur) : 0, jank: dts.filter(d => d > lim).length, long: dts.filter(d => d > 50).length, worst: Math.round(srt[srt.length - 1] || 0), med: srt.length ? srt[srt.length >> 1] : 0 });
+      };
+      const tick = (t) => {
+        if (stop) return;
+        if (!t0) { t0 = last = t; if (run) Promise.resolve().then(run).catch((e) => console.error(e)).then(() => { fin = true; }); }
+        else { dts.push(t - last); last = t; }
+        if ((fin && t - t0 >= ms) || t - t0 > 9000) out(); else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+      setTimeout(out, 15000); // вкладку свернули — не ждать вечно
+    });
+  }
+  // подсветки: как в насыщенный ход (fx) или все сняты (calm, flat); flat — ещё и без теней и фильтров
+  function perfVariant(v, b, changed) {
+    document.body.classList.toggle('perf-flat', v === 'flat');
+    const set = (el, c, on) => { if (!el || el.classList.contains(c) === on) return; el.classList.toggle(c, on); changed.push([el, c, on]); };
+    if (v !== 'fx') { for (const c of HL_CLS) for (const el of b.querySelectorAll('.' + c)) set(el, c, false); return; }
+    const own = b.querySelectorAll(':scope > .tiles.own .tile');
+    set(own[0], 'glow', true); set(own[1], 'glow', true);
+    set(b.querySelector('.pbar.own .myb'), 'glow', true); set(b.querySelector('.handz .pile.deck'), 'go', true); set(b.querySelector('.handz .pile.disc'), 'glow', true);
+    set(b.querySelector(':scope > .tiles.foe .tile'), 'take', true); set(b.querySelector('.pbar.own'), 'active', true);
+  }
+  async function perfScene(key, b) {
+    const q = (sel) => b.querySelector(sel), qa = (sel) => [...b.querySelectorAll(sel)];
+    const own = qa(':scope > .tiles.own .tile'), foe = qa(':scope > .tiles.foe .tile'), hand = qa('.handz .hcard');
+    const disc = q('.handz .pile.disc'), gold = q('.pbar.own .gold') || q('.pbar.own'), ogold = q('.pbar.foe .gold') || q('.pbar.foe');
+    if (key === 'table') { await wait(1500); return; }
+    if (key === 'fly') { // из руки на стол, со стола в сброс, со стола соперника к себе
+      for (const [a, z] of [[hand[0] || own[0], own[1] || own[0]], [own[0], disc || hand[1]], [foe[0] || own[2], own[0]]]) {
+        if (!a || !z) continue;
+        const node = a.cloneNode(true); node.removeAttribute('data-act'); node.classList.remove('sel', 'deal', ...HL_CLS);
+        await Promise.race([flyCard(node, a.getBoundingClientRect(), z), wait(1500)]);
+        landPulse(z);
+      }
+      await wait(320); return;
+    }
+    if (key === 'coins') { flyCoins(own[0] || hand[0], gold, 5); await wait(300); flyCoins(ogold, gold, 5); await wait(1100); return; }
+    if (key === 'flip') { // три карты открываются с рубашки, как новые на рынке
+      const ids = Object.keys(D.COURT).filter(id => !D.COURT[id].retired).slice(0, 3);
+      const box = document.createElement('div'); box.className = 'perf-flips';
+      box.innerHTML = ids.map((id, k) => `<div class="pflip" style="--fd:${k * FLIP_STEP}ms"><div class="pf-in"><div class="pf-face">${pcard('court', id)}</div><div class="pf-back"><img src="${backSrc('court')}" alt=""></div></div></div>`).join('');
+      document.body.appendChild(box);
+      await wait(FLIP_MS + FLIP_STEP * 2 + 180); box.remove(); await wait(150); return;
+    }
+    if (key === 'dice') { // два кубика летят снизу, кувыркаются, ложатся и уезжают в итог броска
+      const el = document.createElement('div'); el.className = 'dstage perf'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = '<div class="ds-res"></div>';
+      document.body.appendChild(el);
+      const st = { el, res: el.querySelector('.ds-res'), dice: [], goneRes: () => {} };
+      requestAnimationFrame(() => el.classList.add('on'));
+      const F = { x: innerWidth / 2, y: innerHeight + 50 };
+      for (let k = 0; k < 2; k++) st.dice.push(stgAdd(st, 2, k, F));
+      await Promise.all(st.dice.map(x => x.fly));
+      await Promise.all(st.dice.map((x, k) => stgSettle(x, k ? 4 : 3)));
+      st.res.innerHTML = '<b class="ds-n">7</b><span>проверка плавности</span>'; st.res.classList.add('in');
+      await wait(450);
+      stgLeave(st);
+      await wait(900); el.remove();
+    }
+  }
+  async function perfRun() {
+    const b = app.querySelector(':scope > .board');
+    if (!S || !b || perfTest || !flyOn()) return null;
+    const keep = { paused, sound }, changed = [], out = { at: new Date(), rows: {} };
+    perfTest = { dirty: false };
+    paused = true; sound = false;
+    document.body.classList.add('perf-run');
+    const veil = document.createElement('div'); veil.className = 'perf-veil'; veil.innerHTML = '<div><b>Проверка плавности</b> · <span>подготовка</span></div>';
+    document.body.appendChild(veil);
+    const lab = veil.querySelector('span');
+    try {
+      await wait(350); // страница уехала
+      out.idle = await perfFrames(700);
+      const base = out.idle.med || 16.7;
+      perfVariant('fx', b, changed);
+      await perfScene('fly', b); await perfScene('flip', b); // разогрев: рисунки карт и слои — один раз, без замера
+      let i = 0;
+      const total = PERF_VARS.length * PERF_SCENES.length;
+      for (const [v, vn] of PERF_VARS) {
+        perfVariant(v, b, changed);
+        for (const [key, name] of PERF_SCENES) {
+          i++; lab.textContent = `${i} из ${total}: ${name} — ${vn}`;
+          await wait(150);
+          (out.rows[key] || (out.rows[key] = {}))[v] = await perfFrames(400, () => perfScene(key, b), base);
+        }
+      }
+    } catch (e) { out.err = (e && e.message) || String(e); console.error(e); }
+    finally {
+      for (const [el, c, on] of changed.reverse()) el.classList.toggle(c, !on);
+      document.body.classList.remove('perf-run', 'perf-flat');
+      veil.remove();
+      for (const x of document.querySelectorAll('.perf-flips, .dstage.perf')) x.remove();
+      paused = keep.paused; sound = keep.sound;
+      perfTest = null;
+      schedule();
+    }
+    return out;
+  }
+  const pctTxt = (a, n) => (n ? `${String(Math.round(a * 1000 / n) / 10).replace('.', ',')}%` : '—');
+  const perfBad = (r) => !!r && r.n > 0 && (r.jank / r.n > 0.03 || r.long > 0);
+  // строки отчёта: итог теста и замер в партиях
+  function perfReport(pr) {
+    const o = [];
+    if (pr) {
+      const ms = pr.idle && pr.idle.med ? String(Math.round(pr.idle.med * 10) / 10).replace('.', ',') : '?';
+      const fps = pr.idle ? pr.idle.fps : 0;
+      o.push(`Тест плавности ${pr.at.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}: без анимаций ${fps} ${D.plural(fps, 'кадр', 'кадра', 'кадров')} в секунду, кадр ${ms} мс`);
+      o.push(`  кадров в секунду · с рывком · худший кадр — ${PERF_VARS.map(x => x[1]).join(' | ')}`);
+      for (const [key, name] of PERF_SCENES) {
+        const r = pr.rows[key]; if (!r) continue;
+        o.push(`  ${name}: ${PERF_VARS.map(([v]) => (r[v] ? `${r[v].fps} · ${pctTxt(r[v].jank, r[v].n)} · ${r[v].worst} мс` : '—')).join(' | ')}`);
+      }
+      const bad = PERF_SCENES.filter(([k]) => pr.rows[k] && perfBad(pr.rows[k].fx));
+      const names = (l) => l.map(x => `«${x[1]}»`).join(', ');
+      if (pr.err) o.push(`  Тест прервался: ${pr.err}`);
+      else if (!bad.length) o.push('  Итог: плавно — рывков почти нет');
+      else {
+        const calm = bad.filter(([k]) => !perfBad(pr.rows[k].calm)), flat = bad.filter(([k]) => perfBad(pr.rows[k].calm) && !perfBad(pr.rows[k].flat));
+        o.push(`  Итог: рывки — ${names(bad)}`);
+        if (calm.length) o.push(`  без подсветок плавно: ${names(calm)}`);
+        if (flat.length) o.push(`  плавно только без теней: ${names(flat)}`);
+        if (calm.length + flat.length < bad.length) o.push('  рывки и без подсветок и теней: дело не в них');
+      }
+      if (pr.idle && pr.idle.fps && pr.idle.fps < 45) o.push('  Без анимаций меньше 45 кадров в секунду: похоже, включён режим энергосбережения — Safari тогда рисует 30 кадров в секунду');
+    }
+    const pk = Object.keys(PERF_KINDS).filter(k => perfLog.k[k] && perfLog.k[k][0]);
+    if (pk.length) {
+      o.push(`Плавность в партиях (версия ${perfLog.v}, с ${new Date(perfLog.since).toLocaleDateString('ru-RU')}; рывок — кадр дольше 25 мс):`);
+      for (const k of pk) { const [n, j, l, w] = perfLog.k[k]; o.push(`  ${PERF_KINDS[k]}: ${n} ${D.plural(n, 'кадр', 'кадра', 'кадров')}, с рывком ${pctTxt(j, n)}, дольше 50 мс — ${l}, худший ${w} мс`); }
+    } else o.push('Плавность в партиях: замеров ещё нет — сыграйте немного и откройте проверку снова');
+    return o;
+  }
   function checkReport(extra) {
     const W = window.innerWidth, H = window.innerHeight, vv = window.visualViewport, si = safeInsets();
     const mm = (q) => !!(window.matchMedia && window.matchMedia(q).matches);
@@ -3934,7 +4119,8 @@
     o.push(`Шрифты: ${fonts} · хранилище ${store}`);
     o.push(`Умеет: ${feats.map(([n, v]) => `${n} ${v ? '✓' : '✗'}`).join(' · ')}`);
     o.push(`Настройки: скорость ${speed}, звук ${yn(sound)} ${sfxVol}, музыка ${yn(music)} ${musVol}, монеты рукой ${yn(manualCoins)}, подсказка ${yn(hintOn)}, пауза ${yn(pauseBots)}`);
-    if (extra.fps != null) o.push(`Плавность: ${extra.fps} кадров в секунду, самый долгий кадр ${extra.slow} мс`);
+    if (extra.fps != null) o.push(`Плавность: ${extra.fps} ${D.plural(extra.fps, 'кадр', 'кадра', 'кадров')} в секунду, самый долгий кадр ${extra.slow} мс`);
+    for (const x of perfReport(extra.perf)) o.push(x);
     o.push('');
     if (bf) {
       o.push(`Стол: раскладка «${bf.mode}», ${bf.sizes}`);
@@ -3958,7 +4144,10 @@
     const body = () => {
       const t = checkReport(extra), bad = t.includes('ЗА КРАЕМ'), netBad = !!extra.net && !extra.net.some(x => x.ok), errs = errLog.filter(e => e.k !== 'layout').length;
       return `<p class="note">Откройте эту страницу на каждом устройстве — лучше прямо во время партии (меню ☰ → Настройки): тогда в отчёт попадут размеры стола. Нажмите «Скопировать отчёт» и пришлите текст тому, кто делает игру.</p>
-      <div class="chk-sum">${S ? chip(!bad, bad ? 'Что-то выходит за край' : 'Стол помещается') : chip(true, 'Стол: партия не идёт', true)}${NETOK ? chip(!netBad, !extra.net ? 'Связь проверяется' : netBad ? 'Серверы не отвечают' : `Серверы: ${extra.net.filter(x => x.ok).length} из ${extra.net.length}`, !extra.net) : ''}${chip(!errs, errs ? `Ошибок: ${errs}` : 'Ошибок нет')}</div>
+      <div class="chk-sum">${S ? chip(!bad, bad ? 'Что-то выходит за край' : 'Стол помещается') : chip(true, 'Стол: партия не идёт', true)}${NETOK ? chip(!netBad, !extra.net ? 'Связь проверяется' : netBad ? 'Серверы не отвечают' : `Серверы: ${extra.net.filter(x => x.ok).length} из ${extra.net.length}`, !extra.net) : ''}${chip(!errs, errs ? `Ошибок: ${errs}` : 'Ошибок нет')}${extra.perf && !extra.perf.err ? (pbad => chip(!pbad, pbad ? 'Есть рывки' : 'Плавно'))(PERF_SCENES.some(([k]) => extra.perf.rows[k] && perfBad(extra.perf.rows[k].fx))) : ''}</div>
+      ${!S ? '<p class="note">Тест плавности — во время партии: начните партию (можно с ботами) и откройте проверку из меню партии: ☰ → Настройки → Проверка устройства.</p>'
+        : !flyOn() ? '<p class="note">Тест плавности не нужен: анимации выключены — на устройстве включено «Уменьшение движения».</p>'
+        : `<button class="btn big" data-chk="perf"${perfTest ? ' disabled' : ''}><span>${extra.perf ? 'Проверить плавность ещё раз' : 'Тест плавности'}</span><small>около 30 секунд: стол с подсветками, полёт карт, монеты, переворот, бросок — с эффектами и без</small></button>`}
       <button class="btn primary big" data-chk="copy"><span>Скопировать отчёт</span><small id="chk-st">тот же текст — ниже</small></button>
       <textarea id="chk-txt" class="chk-txt" readonly rows="16" aria-label="Отчёт">${esc(t)}</textarea>
       <div class="acts2"><button class="btn small" data-chk="again">Проверить заново</button>${errLog.length ? '<button class="btn small" data-chk="clear">Очистить журнал</button>' : ''}</div>`;
@@ -3978,6 +4167,7 @@
       const b = e.target.closest('[data-chk]'); if (!b) return;
       const k = b.dataset.chk, ta = pg.el.querySelector('#chk-txt'), st = pg.el.querySelector('#chk-st');
       if (k === 'again') { redraw(); measure(); }
+      else if (k === 'perf') { b.disabled = true; perfRun().then((r) => { if (r) extra.perf = r; redraw(); }); }
       else if (k === 'clear') { errLog = []; try { localStorage.removeItem(ERR_KEY); } catch (err) { /* ignore */ } redraw(); }
       else if (k === 'copy' && ta) {
         const text = ta.value, ok = () => { if (st) st.textContent = '✓ скопировано — вставьте в сообщение'; b.classList.add('ok'); };
@@ -5090,7 +5280,7 @@
   try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => ({ save: S && S.winner === null ? lastSafe : null, ME, WATCH })); } catch (e) { /* нет хука */ }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
-  window.__VD = { upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
+  window.__VD = { perf: { get test() { return !!perfTest; }, get log() { return perfLog; }, get paused() { return paused; }, get sound() { return sound; } }, upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
     get cover() { return coverReq ? { p: coverReq.p, why: coverReq.why } : null; }, get busy() { return busy; },
     get net() { return NETG ? { rtt: NETG.rtt != null ? NETG.rtt : null, role: NETG.role, code: NETG.code, started: !!NETG.started, n: NETG.n, joined: !!NETG.joined, online: NETG.room ? NETG.room.online : 0, pending: !!NETG.pending, turn: NETG.role === 'host' ? (NETG.turn ? NETG.turn.pi : null) : (NETG.w ? NETG.w.turn : null), asks: NETG.role === 'host' ? NETG.asks.size : NETG.asksOpen.size, status: NETG.status || '' } : null; } };
 })();

@@ -50,8 +50,13 @@ body[data-view="game"] #bar, body[data-view="game"] #tabbar { display: none !imp
 /* чей ход — золотая кромка у стола */
 .pbar::after { content: ''; position: absolute; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--gold1) 18%, #fff3c4 50%, var(--gold1) 82%, transparent); opacity: 0; transition: opacity .35s ease; pointer-events: none; }
 .pbar.foe::after { bottom: -2px; } .pbar.own::after { top: -2px; }
-.pbar.active::after { opacity: 1; animation: turnglow 2.2s ease-in-out infinite; }
-@keyframes turnglow { 0%, 100% { filter: drop-shadow(0 0 2px rgba(246, 213, 129, .5)); } 50% { filter: drop-shadow(0 0 7px rgba(246, 213, 129, .95)); } }
+.pbar.active::after { opacity: 1; filter: drop-shadow(0 0 2px rgba(246, 213, 129, .5)); }
+/* v10.29: свечение линии хода — отдельный слой со своей тенью, пульсирует только прозрачность: её меняет видеокарта.
+   Раньше анимировался filter — Safari перерисовывал планку в каждом кадре всю партию */
+.pbar::before { content: ''; position: absolute; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--gold1) 18%, #fff3c4 50%, var(--gold1) 82%, transparent); filter: drop-shadow(0 0 7px rgba(246, 213, 129, .95)); opacity: 0; pointer-events: none; }
+.pbar.foe::before { bottom: -2px; } .pbar.own::before { top: -2px; }
+.pbar.active::before { animation: turnglow 2.2s ease-in-out infinite; }
+@keyframes turnglow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
 .gold { position: relative; display: inline-flex; align-items: center; gap: 4px; height: 30px; padding: 0 11px 0 6px; border-radius: 15px; background: var(--chipc); font: 700 17px/1 var(--font-display); font-variant-numeric: tabular-nums; flex: none; }
 .gold .ic { width: 20px; height: 20px; vertical-align: 0; }
 .pbar .bchip { display: inline-flex; align-items: center; gap: 3px; height: 28px; padding: 0 8px 0 5px; border-radius: 14px; background: var(--chipc); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; flex: none; }
@@ -119,9 +124,12 @@ body[data-view="game"] #bar, body[data-view="game"] #tabbar { display: none !imp
 .tile.t-faith .inc { font-size: .9em; letter-spacing: .01em; }
 .tile.t-faith.done .inc { color: #2f7a4b; }
 /* подсветка: здесь есть что сделать в этот ход (обряд, взять из сброса, ритуал, принять веру, покупка без действия) */
-@keyframes exglow { 0%, 100% { box-shadow: 0 0 0 2px rgba(243, 203, 98, .85), 0 0 5px 1px rgba(243, 203, 98, .3), 0 2px 5px rgba(0, 0, 0, .35); } 50% { box-shadow: 0 0 0 2.5px #f3cb62, 0 0 15px 4px rgba(243, 203, 98, .6), 0 2px 5px rgba(0, 0, 0, .35); } }
-.board .tile.glow, .board .sq.glow, .board .myb.glow, .board .pile.disc.glow { animation: exglow 1.6s ease-in-out infinite; z-index: 2; }
-@media (prefers-reduced-motion: reduce) { .board .tile.glow, .board .sq.glow, .board .myb.glow, .board .pile.disc.glow { animation: none; box-shadow: 0 0 0 2.5px #f3cb62, 0 0 10px 2px rgba(243, 203, 98, .5); } }
+/* v10.29: мерцание подсказок — кольцо неподвижно, внешнее свечение — отдельный слой, пульсирует прозрачность (раньше box-shadow каждый кадр) */
+@keyframes exglow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+.board .tile.glow, .board .sq.glow, .board .myb.glow, .board .pile.disc.glow { z-index: 2; box-shadow: 0 0 0 2px rgba(243, 203, 98, .85), 0 0 5px 1px rgba(243, 203, 98, .3), 0 2px 5px rgba(0, 0, 0, .35); }
+.board .myb.glow { position: relative; }
+.board .tile.glow::after, .board .sq.glow::after, .board .myb.glow::after, .board .pile.disc.glow::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 2.5px #f3cb62, 0 0 15px 4px rgba(243, 203, 98, .6); opacity: 0; animation: exglow 1.6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .board .tile.glow::after, .board .sq.glow::after, .board .myb.glow::after, .board .pile.disc.glow::after { animation: none; opacity: .55; } }
 /* строка «Ещё можно» внизу середины стола: место под неё есть всегда */
 .exline { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 5px 6px; min-height: 30px; max-width: 100%; font-size: 12.5px; color: var(--mut); }
 .exline.empty { visibility: hidden; }
@@ -282,6 +290,8 @@ body.staging .cmid, body.staging .cfoot { opacity: .12; transition: opacity .2s 
 .tdie-w .tdie i.on { visibility: visible; }
 .tdie-w small { font-size: 11px; font-weight: 800; line-height: 1; white-space: nowrap; }
 .board .second.all { flex: none; font-size: 14px; padding: 0 13px; box-shadow: inset 0 0 0 1.5px rgba(246, 213, 129, .6); }
+/* v10.29: рядом с «Сыграть все карты» или «+1 действие» главной кнопке мало места — поля уже, иначе на iPhone 15 «Завершить ход» теряло последнюю букву */
+.board .second + .primary { padding-left: 6px; padding-right: 6px; }
 
 /* ---------- лист поверх стола: рынок и знамёна ---------- */
 .drawer { grid-row: 2 / 7; grid-column: 1; align-self: end; max-height: 100%; z-index: 7; display: flex; flex-direction: column; background: linear-gradient(180deg, #1d4a35, #143424); box-shadow: 0 -10px 30px rgba(0, 0, 0, .5); transform: translateY(103%); visibility: hidden; transition: transform .3s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .3s; border-radius: 16px 16px 0 0; overflow: hidden; }
@@ -401,7 +411,7 @@ body[data-view="game"] .toast { background: rgba(16, 13, 8, .95); color: var(--t
 .board.land .turnrow .hint { display: block; white-space: nowrap; text-overflow: ellipsis; }
 
 @media (prefers-reduced-motion: reduce) {
-  .pbar.active::after, .tile.take, .tile.give, .tile .coin, .barcoin, .hcard.deal, .mcard.deal, .tile.arr, .tile.go, .pips i.on, .mcard.rf-out, .board[data-focus] .tdie-w, .board[data-focus] .primary, .board[data-focus] .sq, .board[data-focus] .hcard { animation: none !important; }
+  .pbar.active::before, .tile.take, .tile.give, .tile .coin, .barcoin, .hcard.deal, .mcard.deal, .tile.arr, .tile.go, .pips i.on, .mcard.rf-out, .board[data-focus] .tdie-w, .board[data-focus] .primary, .board[data-focus] .sq, .board[data-focus] .hcard { animation: none !important; }
   .hcard, .drawer, .tile { transition: none !important; }
 }
 
@@ -509,8 +519,10 @@ body[data-view="game"].coaching #toasts { top: auto; bottom: calc(100% - var(--c
 
 /* ---------- купленная карта летит на своё место ---------- */
 .flyl { position: absolute; inset: 0; pointer-events: none; z-index: 12; overflow: visible; grid-area: 1 / 1 / -1 / -1; }
-.flyc { position: absolute; transform-origin: 50% 50%; will-change: transform; filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .5)); }
-.flyc > * { width: 100% !important; height: 100% !important; aspect-ratio: auto !important; margin: 0 !important; animation: none !important; pointer-events: none; }
+.flyc { position: absolute; transform-origin: 50% 50%; will-change: transform; }
+/* v10.29: тень летящей карты — на внутреннем слое: рисуется один раз вместе с картой. На самом слое полёта Safari считал её заново в каждом кадре */
+.flyc > .flys { filter: drop-shadow(0 12px 16px rgba(0, 0, 0, .5)); }
+.flyc > *, .flyc > .flys > * { width: 100% !important; height: 100% !important; aspect-ratio: auto !important; margin: 0 !important; animation: none !important; pointer-events: none; }
 
 /* ---------- значок связи на планке: зелёный — всё хорошо, жёлтый — кто-то не отвечает, красный — нет серверов ---------- */
 .board .netb { flex: none; width: 26px; height: 30px; display: grid; place-items: center; border-radius: 9px; }
@@ -537,9 +549,12 @@ body[data-view="game"].coaching #toasts { top: auto; bottom: calc(100% - var(--c
 .pile.deck b { right: auto; left: -7px; }
 .board.land .pile b { right: auto; left: -6px; }
 .pile small { position: absolute; left: 50%; top: 100%; transform: translateX(-50%); margin-top: 6px; font: 600 10px/1 var(--font-body); color: var(--mut); letter-spacing: .03em; white-space: nowrap; }
-.pile.go .pk { animation: pilego 1.1s ease-in-out infinite; }
+/* v10.29: колода «Взять карту» — кольцо на карте неподвижно, свечение — отдельный слой: пульсирует прозрачность, карта покачивается сдвигом (раньше box-shadow каждый кадр) */
+.pile.go .pk { box-shadow: 0 0 0 2.5px var(--gold1), 0 0 10px 2px rgba(246, 213, 129, .35); animation: pilebob 1.1s ease-in-out infinite; }
+.pile.go::before { content: ''; position: absolute; inset: 0; border-radius: 7px; pointer-events: none; box-shadow: 0 0 20px 6px rgba(246, 213, 129, .7); opacity: 0; animation: pileglow 1.1s ease-in-out infinite; }
 .pile.go small { color: var(--accent); }
-@keyframes pilego { 0%, 100% { box-shadow: 0 0 0 2.5px var(--gold1), 0 0 10px 2px rgba(246, 213, 129, .35); } 50% { box-shadow: 0 0 0 2.5px var(--gold1), 0 0 20px 6px rgba(246, 213, 129, .7); transform: translateY(-3px); } }
+@keyframes pilebob { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
+@keyframes pileglow { 0%, 100% { opacity: 0; transform: none; } 50% { opacity: 1; transform: translateY(-3px); } }
 .board.land .pile.deck { left: 10px; bottom: calc(40px + var(--pw, 50px) / .725 + 26px); }
 .board.land .pile.disc { left: 10px; right: auto; bottom: 34px; }
 .handz.idle .pile { filter: saturate(.85) brightness(.92); }
@@ -573,7 +588,7 @@ body.dealing .center .cmid, body.dealing .center .cfoot { animation: dealfade .5
 @keyframes dealfade { from { opacity: 0; } }
 body.dealing .abar .pa { opacity: .5; pointer-events: none; }
 body.dealing .handz .hnote { display: none; }
-@media (prefers-reduced-motion: reduce) { .pile.go .pk, body.dealing .board .tiles .tile, body.dealing .pile.deck .pk, body.dealing .pbar .ofan i, body.dealing .center .cmid, body.dealing .center .cfoot { animation: none !important; } .board > .ttoken { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pile.go .pk, body.dealing .board .tiles .tile, body.dealing .pile.deck .pk, body.dealing .pbar .ofan i, body.dealing .center .cmid, body.dealing .center .cfoot { animation: none !important; } .pile.go::before { animation: none; opacity: .55; } .board > .ttoken { transition: none; } }
 
 /* ---------- схватка посреди стола: осада, обстрел, шпион ---------- */
 .tile.hold { visibility: hidden; }
