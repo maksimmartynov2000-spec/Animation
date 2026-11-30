@@ -113,7 +113,7 @@ function broker() {
   ok('проверка устройства открылась из партии', opened && rep.includes('Претенденты 10.') && rep.includes('Стол: раскладка') && rep.includes('Зоны:'), rep.split('\n').slice(0, 2).join(' | '));
   ok('в отчёте есть связь и серверы', /Сеть в партии: гость/.test(rep) && /Сервер 127\.0\.0\.1:\d+: ответил за \d+ мс/.test(rep), (rep.match(/Сервер[^\n]*/) || [''])[0]);
   ok('за края ничего не выходит', rep.includes('За края экрана ничего не выходит'), (rep.match(/ЗА КРАЕМ[^\n]*/) || [''])[0]);
-  ok('плавность измерена', /Плавность: \d+ кадров/.test(rep), (rep.match(/Плавность[^\n]*/) || [''])[0]);
+  ok('плавность измерена', /Плавность: \d+ кадр(а|ов)? в секунду/.test(rep), (rep.match(/Плавность[^\n]*/) || [''])[0]);
   await guest.screenshot({ path: SP + 'v10/net2-check.png' });
   console.log(res.join('\n')); console.log('--- отчёт ---\n' + rep.slice(0, 2600)); console.log('ошибки', [...host.errs, ...guest.errs].slice(0, 8));
   await b.close(); br.close();
