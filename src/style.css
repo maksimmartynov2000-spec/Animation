@@ -952,7 +952,7 @@ html, body { overflow-x: clip; }
 .cg.rot { transform: rotate(180deg); }
 .cg-h { display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 11px; color: var(--muted); min-width: 44px; }
 .cg-h img { width: 26px; height: 26px; }
-.coinbtn { flex: none; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: center; gap: 0 8px; padding: 6px 12px 6px 6px; border-radius: 12px; border: 1.5px solid var(--or-line); background: var(--surface-2); color: var(--fg); min-height: 56px; cursor: pointer; text-align: left; animation: coinpulse 1.8s ease-in-out infinite; }
+.coinbtn { position: relative; flex: none; display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: center; gap: 0 8px; padding: 6px 12px 6px 6px; border-radius: 12px; border: 1.5px solid var(--or-line); background: var(--surface-2); color: var(--fg); min-height: 56px; cursor: pointer; text-align: left; }
 .coinbtn:active { transform: scale(.96); }
 .cb-art { grid-row: span 2; width: 44px; height: 44px; border-radius: 8px; object-fit: cover; display: grid; place-items: center; background: var(--or-soft); }
 .cb-art .ic { width: 26px; height: 26px; }
@@ -960,9 +960,8 @@ html, body { overflow-x: clip; }
 .cb-c, .flycoin { background: radial-gradient(circle at 35% 30%, #fff2c0, #e2b14a 55%, #8a5f12); box-shadow: 0 1px 2px rgba(0, 0, 0, .45), inset 0 0 0 2px rgba(255, 255, 255, .22); border-radius: 50%; }
 .cb-c { display: inline-block; width: 17px; height: 17px; }
 .cb-s { font-size: 11.5px; color: var(--muted); max-width: 132px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@keyframes coinpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(233, 190, 90, 0); } 50% { box-shadow: 0 0 0 5px rgba(233, 190, 90, .3); } }
 .flycoin { position: fixed; z-index: 90; width: 24px; height: 24px; pointer-events: none; }
-@media (prefers-reduced-motion: reduce) { .coinbtn, .tdie-w .tdie { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tdie-w .tdie { animation: none; } }
 
 /* «лицом к лицу»: планшет лежит между игроками, стол поворачивается к тому, кто ходит */
 body.face { position: fixed; inset: 0; overflow: hidden; transition: transform .7s cubic-bezier(.4, .1, .2, 1); }
@@ -1094,8 +1093,10 @@ html, body { overflow-anchor: none; }
 .pcb.rf { top: -8px; left: -6px; background: #3b5f86; color: #fff; }
 .pcb.rf.now { background: #1f6fd1; font-size: 13.5px; padding: 3px 10px; }
 .pcw.web.rf-soon { outline: 2px dashed rgba(59, 95, 134, .75); outline-offset: 2px; }
-.pcw.web.rf-out { outline: 3px solid #1f6fd1; outline-offset: 3px; cursor: pointer; animation: rfpulse 1.3s ease-in-out infinite; }
-@keyframes rfpulse { 0%, 100% { outline-color: #1f6fd1; } 50% { outline-color: rgba(31, 111, 209, .35); } }
+/* v10.29: подсветки-пульсы — неподвижный слой, пульсирует прозрачность (видеокарта); раньше outline / box-shadow — перерисовка каждый кадр */
+.pcw.web.rf-out { cursor: pointer; }
+.pcw.web.rf-out::before { content: ''; position: absolute; inset: -6px; border: 3px solid #1f6fd1; border-radius: calc(var(--u) * 3.2 + 6px); pointer-events: none; animation: rffade 1.3s ease-in-out infinite; }
+@keyframes rffade { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .pcw.web.rf-out { animation: none; } }
 .tb-b.cu { background: #b07d14; color: #fff; }
 .cubox { border: 1.5px solid #b07d14; background: rgba(176, 125, 20, .1); border-radius: 12px; padding: 10px 12px; margin: 8px 0 10px; font-size: 14.5px; line-height: 1.4; }
@@ -1104,11 +1105,13 @@ html, body { overflow-anchor: none; }
 :root[data-theme="dark"] .cuwhy { color: #e2b45a; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cuwhy { color: #e2b45a; } }
 /* монеты на картах «Стола»: нажмите — монета летит в казну */
-.pcw.web.coin-take { outline: 3px solid #d9a521; outline-offset: 3px; box-shadow: 0 0 0 7px rgba(217, 165, 33, .22); cursor: pointer; animation: coinpulse 1.4s ease-in-out infinite; }
-.pcw.web.coin-give { outline: 3px solid var(--gules); outline-offset: 3px; box-shadow: 0 0 0 7px rgba(171, 52, 52, .2); cursor: pointer; animation: coinpulse-r 1.4s ease-in-out infinite; }
-@keyframes coinpulse-r { 0%, 100% { box-shadow: 0 0 0 7px rgba(171, 52, 52, .22); } 50% { box-shadow: 0 0 0 2px rgba(171, 52, 52, .08); } }
-@keyframes coinpulse { 0%, 100% { box-shadow: 0 0 0 7px rgba(217, 165, 33, .22); } 50% { box-shadow: 0 0 0 2px rgba(217, 165, 33, .08); } }
-@media (prefers-reduced-motion: reduce) { .pcw.web.coin-take, .pcw.web.coin-give, .rtile.coin-take { animation: none; } }
+.pcw.web.coin-take { outline: 3px solid #d9a521; outline-offset: 3px; cursor: pointer; }
+.pcw.web.coin-give { outline: 3px solid var(--gules); outline-offset: 3px; cursor: pointer; }
+.pcw.web.coin-take::after, .pcw.web.coin-give::after, .rtile.coin-take::after, .coinbtn::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 7px rgba(217, 165, 33, .22); animation: coinfade 1.4s ease-in-out infinite; }
+.pcw.web.coin-give::after { box-shadow: 0 0 0 7px rgba(171, 52, 52, .22); }
+.coinbtn::after { animation-duration: 1.8s; }
+@keyframes coinfade { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .pcw.web.coin-take::after, .pcw.web.coin-give::after, .rtile.coin-take::after, .pcw.web.rf-out::before, .coinbtn::after { animation: none; } }
 .pcb.coin { top: -10px; right: -8px; background: linear-gradient(180deg, #f0c665, #c8921b); color: #2a1b02; font-size: 15px; padding: 3px 10px; border: 1.5px solid #fff3c9; }
 .pcb.coin.lo { top: auto; bottom: 22%; }
 .pcb.coin.give { background: linear-gradient(180deg, #d96a5f, #a8322b); color: #fff; border-color: #ffd9d4; }
@@ -1121,7 +1124,7 @@ html, body { overflow-anchor: none; }
 .rtile .rt-h b { font-family: var(--font-display); font-weight: 400; font-size: 18px; }
 .rtile .rt-v { font-size: 14px; font-weight: 700; }
 .rtile .rt-n { font-size: 12px; color: var(--muted); line-height: 1.3; }
-.rtile.coin-take { outline: 3px solid #d9a521; outline-offset: 2px; cursor: pointer; animation: coinpulse 1.4s ease-in-out infinite; }
+.rtile.coin-take { outline: 3px solid #d9a521; outline-offset: 2px; cursor: pointer; }
 /* пока на картах «Стола» лежат монеты, подсказки внизу пропускают нажатия к картам */
 body.coins-on #toasts .toast { pointer-events: none; opacity: .9; }
 /* кубики посреди экрана: сцена под нижней панелью (решение о перебросе остаётся доступным), нажатия проходят насквозь */
@@ -1185,9 +1188,12 @@ body.coins-on #toasts .toast { pointer-events: none; opacity: .9; }
 .rollchip b { font-weight: 400; margin-left: 3px; }
 .rollchip b.ghost { visibility: hidden; }
 .rollchip.empty { opacity: .55; }
-.rollchip.pulse { animation: rcpulse .65s ease-out; }
-@keyframes rcpulse { 0% { transform: scale(1.16); box-shadow: 0 0 0 5px rgba(240, 198, 101, .55); } 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(240, 198, 101, 0); } }
-@media (prefers-reduced-motion: reduce) { .rollchip.pulse { animation: none; } }
+/* v10.29: кубики легли в итог — чип подпрыгивает (сдвиг), кольцо — отдельный слой и гаснет прозрачностью (раньше box-shadow каждый кадр) */
+.rollchip.pulse { position: relative; animation: rcpulse .65s ease-out; }
+.rollchip.pulse::after { content: ''; position: absolute; inset: -1px; border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 5px rgba(240, 198, 101, .55); opacity: 0; animation: rcring .65s ease-out; }
+@keyframes rcpulse { 0% { transform: scale(1.16); } 100% { transform: scale(1); } }
+@keyframes rcring { 0% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rollchip.pulse, .rollchip.pulse::after { animation: none; } }
 /* кубики уезжают: затемнение и подпись гаснут, кубики летят в итог */
 .dstage::before { transition: opacity .3s ease; }
 .dstage.leave::before { opacity: 0; }
