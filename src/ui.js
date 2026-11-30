@@ -2712,8 +2712,8 @@
       if (selCard) { const w = attackOf(selCard.id) ? attackWaste(p, selCard.id) : null; if (w) { t = w; warn = true; } else t = 'ещё раз по карте — крупно · смахните вверх — сыграть'; }
       else if (!p.turn.rolled) {
         const od = E.faithBan(S, p, 'oneDie');
-        t = E.cursed(p, 'evileye') ? 'Сглаз: пока он у вас — только один кубик' : E.sinned(p, 'sloth') ? 'Лень: до конца игры — только один кубик' : od ? `обет «${esc(D.FAITHS[od].name)}»: только один кубик` : (E.mods(S, p).peek || 0) > 0 ? 'добросок: увидите первый кубик — решите, бросать ли второй' : p.hand.length ? 'сыграйте карты, потом бросьте кубики' : 'бросьте кубики: один или два';
-        if (E.sinned(p, 'lust')) t = E.cursed(p, 'evileye') || E.sinned(p, 'sloth') || od ? 'один кубик — 😈 Похоть: итог 1–2 отдаст карту сопернику' : '😈 Похоть: итог 1–2 — карта уйдёт сопернику'; // важнее общей подсказки: с одним кубиком — каждый третий бросок, с двумя — только 1+1
+        t = E.cursed(p, 'evileye') ? 'Сглаз: пока он у вас — только один кубик' : E.sinHurts(S, p, 'sloth') ? 'Лень: до конца игры — только один кубик' : od ? `обет «${esc(D.FAITHS[od].name)}»: только один кубик` : (E.mods(S, p).peek || 0) > 0 ? 'добросок: увидите первый кубик — решите, бросать ли второй' : p.hand.length ? 'сыграйте карты, потом бросьте кубики' : 'бросьте кубики: один или два';
+        if (E.sinHurts(S, p, 'lust')) t = E.cursed(p, 'evileye') || E.sinHurts(S, p, 'sloth') || od ? 'один кубик — 😈 Похоть: итог 1–2 отдаст карту сопернику' : '😈 Похоть: итог 1–2 — карта уйдёт сопернику'; // важнее общей подсказки: с одним кубиком — каждый третий бросок, с двумя — только 1+1
       } else {
         const left = E.buysLeft(S, p), cu = cuOn(p);
         const fair = (S.courtRow.length && E.fairOf(S, p, 'court', S.courtRow[0])) || (S.estateRow.length && E.fairOf(S, p, 'estate', S.estateRow[0]));
@@ -2875,7 +2875,7 @@
     // чудо «Перст судьбы»: повернуть один кубик на любую грань — варианты в отдельном листе
     const setB = q.sets > 0 ? (() => { const best = setChoices(p, q)[0]; return `<button class="adjb${best && best.g > gold(q.total) && !better ? ' best' : ''}" data-act="adj-setsheet"><b>Перст судьбы</b><small>${best ? `лучше: ${best.t} · ${fmt(best.g)}` : 'любая грань'}</small></button>`; })() : '';
     const others = pvLine(p, q.total, 'others');
-    return `<div class="adjp"><button class="adjmin" data-act="adj-min" aria-label="Свернуть окно броска">Свернуть ▾</button><div class="adj-h">Выпало <b>${vs}${q.n > 1 ? ` = ${q.total}` : ''}</b> — вам <b>${fmt(gold(q.total))}</b>${plotsOn(q.total) ? ' и замысел' : ''}. Оставить или изменить?${others ? `<span class="adj-o">${others}</span>` : ''}${E.sinned(p, 'lust') && q.total <= 2 ? '<span class="adj-o">😈 Похоть: итог 1–2 — карта уйдёт сопернику</span>' : ''}${shOpts.length ? ` ${esc(E.modSources(S, p, 'shift').join(', ') || 'Гадатель')}: сдвиг на 1 за ${shC}${gico('gold')}.` : ''}</div><div class="adj">${rr}${ones}${shifts}${setB}</div></div>`;
+    return `<div class="adjp"><button class="adjmin" data-act="adj-min" aria-label="Свернуть окно броска">Свернуть ▾</button><div class="adj-h">Выпало <b>${vs}${q.n > 1 ? ` = ${q.total}` : ''}</b> — вам <b>${fmt(gold(q.total))}</b>${plotsOn(q.total) ? ' и замысел' : ''}. Оставить или изменить?${others ? `<span class="adj-o">${others}</span>` : ''}${E.sinHurts(S, p, 'lust') && q.total <= 2 ? '<span class="adj-o">😈 Похоть: итог 1–2 — карта уйдёт сопернику</span>' : ''}${shOpts.length ? ` ${esc(E.modSources(S, p, 'shift').join(', ') || 'Гадатель')}: сдвиг на 1 за ${shC}${gico('gold')}.` : ''}</div><div class="adj">${rr}${ones}${shifts}${setB}</div></div>`;
   }
   function handHtml(p) {
     const my = isMyTurn() && !WATCH;
@@ -3072,8 +3072,8 @@
       } else if (!p.turn.rolled) {
         const all = p.hand.length > 1 ? `<button class="second all" data-act="play-all" ${busy ? 'disabled' : ''}>Сыграть<small>все карты</small></button>` : '';
         const tray = (n) => `<button class="tdie-w${all ? ' cmp' : ''}" data-act="roll" data-n="${n}" ${busy ? 'disabled' : ''} aria-label="Бросить ${n === 2 ? 'два кубика' : 'кубик'}">${kbd(n)}<span class="dd">${Array.from({ length: n }, (_, k) => `<span class="tdie">${pipsHtml(k ? 3 : 5)}</span>`).join('')}</span><small>${n === 2 ? '2 кубика' : '1 кубик'}</small></button>`;
-        const one = E.cursed(p, 'evileye') || E.sinned(p, 'sloth') || E.faithBan(S, p, 'oneDie') || (E.mods(S, p).peek || 0) > 0;
-        const fd = p.forceDice ? (p.forceDice.n === 2 && !(E.cursed(p, 'evileye') || E.sinned(p, 'sloth') || E.faithBan(S, p, 'oneDie')) ? 2 : 1) : 0; // чудо соперника «Нашёптанная судьба»
+        const one = E.cursed(p, 'evileye') || E.sinHurts(S, p, 'sloth') || E.faithBan(S, p, 'oneDie') || (E.mods(S, p).peek || 0) > 0;
+        const fd = p.forceDice ? (p.forceDice.n === 2 && !(E.cursed(p, 'evileye') || E.sinHurts(S, p, 'sloth') || E.faithBan(S, p, 'oneDie')) ? 2 : 1) : 0; // чудо соперника «Нашёптанная судьба»
         pa = all + (fd ? tray(fd) : one ? tray(1) : tray(1) + tray(2));
       } else {
         const lf = E.buysLeft(S, p);
@@ -3478,6 +3478,7 @@
     if (S.mod && !('seats' in S.mod)) S.mod.seats = false; // партия начата до модуля «Придворные»
     if (S.mod && !('bad' in S.mod)) S.mod.bad = S.mod.spy !== false; // v10.25: партия начата до разделения «Вражды» — беды шли со шпионажем
     if (S.mod && !('holds' in S.mod)) S.mod.holds = S.mod.sieges !== false || S.mod.spy !== false; // твердыни — с осадами или шпионажем
+    E.migrate(S); // v10.31: Око Провидца и Собор Единого убраны — их места занимают новые веры
     for (const q of S.players) if (!q.seats) q.seats = [];
     // игрок по сети, за которого играл бот, снова сам по себе — вернётся, когда подключится
     for (const q of S.players) if (q.away) { q.isBot = false; q.away = false; }
@@ -5109,7 +5110,7 @@
         e.stopPropagation();
         const q = adjustReq.q, fmtG = (v) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0') + '🪙';
         choiceSheet('🌟 Перст судьбы: какой кубик повернуть?', `<p class="note">Один кубик — на любую грань, раз в ход.${q.n > 1 ? ' Дубль от поворота не считается.' : ''} Справа — ваш доход по броску.</p>`,
-          [...setChoices(S.players[ME], q).map(c => { const pl = S.players[ME].plots.filter(x => x.kind === 'dice' && x.nums && x.nums.includes(c.t)).length; const o = pvLine(S.players[ME], c.t, false) + (pl ? ` · + ${pl > 1 ? `${pl} замысла` : 'замысел'}` : '') + (c.t <= 2 && E.sinned(S.players[ME], 'lust') ? ' · 😈 карта сопернику' : ''); return { icon: '🎲', value: c, right: fmtG(c.g), html: `${q.n > 1 ? `<b>${c.from} → ${c.v}</b> · сумма ${c.t}` : `<b>${c.from} → ${c.v}</b>`}${o ? `<br><span class="muted">${o}</span>` : ''}` }; }), { icon: '▾', value: null, right: '', html: '<b>Свернуть — посмотреть стол</b><br><span class="muted">вернуться — кнопка «Перст судьбы»</span>' }])
+          [...setChoices(S.players[ME], q).map(c => { const pl = S.players[ME].plots.filter(x => x.kind === 'dice' && x.nums && x.nums.includes(c.t)).length; const o = pvLine(S.players[ME], c.t, false) + (pl ? ` · + ${pl > 1 ? `${pl} замысла` : 'замысел'}` : '') + (c.t <= 2 && E.sinHurts(S, S.players[ME], 'lust') ? ' · 😈 карта сопернику' : ''); return { icon: '🎲', value: c, right: fmtG(c.g), html: `${q.n > 1 ? `<b>${c.from} → ${c.v}</b> · сумма ${c.t}` : `<b>${c.from} → ${c.v}</b>`}${o ? `<br><span class="muted">${o}</span>` : ''}` }; }), { icon: '▾', value: null, right: '', html: '<b>Свернуть — посмотреть стол</b><br><span class="muted">вернуться — кнопка «Перст судьбы»</span>' }])
           .then(c => { if (c && adjustReq) { const r = adjustReq; adjustReq = null; r.res({ a: 'set', k: c.k, v: c.v }); schedule(); } });
       } break;
       case 'play': if (isMyTurn()) { e.stopPropagation(); playCard(+el.dataset.i); } break;
@@ -5183,6 +5184,7 @@
   // (v10.11: шесть бед двора убраны; беда на рынке или в колоде двора раньше проходила проверку и могла сломать партию)
   function saveFits(x) {
     try {
+      E.migrate(x); // v10.31: сохранение с убранными верами и их картами не выбрасываем — переносим (x — копия для проверки)
       // v10.14: карту проверяем и по виду — беды двора «Сглаз», «Проклятая реликвия» и «Заговор» стали проклятиями-владениями,
       // и такая карта в руке или колоде двора из прошлой версии сломала бы партию
       const of = (src) => (v) => { const id = v && typeof v === 'object' ? v.id : v; return !!src[id]; };

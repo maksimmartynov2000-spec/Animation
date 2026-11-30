@@ -219,8 +219,6 @@ const DATA = (() => {
     reaper: { name: 'Жница', role: 'priest', cost: 0, faith: 'grain', copies: 1, fx: [['goldPerLand', 1]] },
     miller: { name: 'Мельник', role: 'priest', cost: 0, faith: 'grain', copies: 1, fx: [['gold', 1], ['draw', 1]] },
     breadgiver: { name: 'Хлебодар', role: 'priest', cost: 0, faith: 'harvest', copies: 1, fx: [['goldPerCraft', 1]] },
-    fortune: { name: 'Гадалка', role: 'priest', cost: 0, faith: 'seer', copies: 1, fx: [['draw', 2]] },
-    dream: { name: 'Вещий сон', role: 'priest', cost: 0, faith: 'seer', copies: 1, fx: [['reroll', 1], ['gold', 2]] },
     strada: { name: 'Страда', role: 'priest', cost: 0, faith: 'harvest', copies: 1, fx: [['fire', 'craft']] },
     copyist: { name: 'Переписчик', role: 'priest', cost: 0, faith: 'star', copies: 1, fx: [['draw', 1], ['gold', 2]], ally: [['draw', 1]] },
     magister: { name: 'Магистр', role: 'priest', cost: 0, faith: 'star', copies: 1, fx: [['regDiscount', 4], ['draw', 1]] },
@@ -230,8 +228,15 @@ const DATA = (() => {
     ordershield: { name: 'Щит ордена', role: 'priest', cost: 0, faith: 'blade', copies: 1, fx: [['shield'], ['draw', 1]] },
     doublegame: { name: 'Двойная игра', role: 'priest', cost: 0, faith: 'shade', copies: 1, fx: [['echo']] },
     intercept: { name: 'Перехват', role: 'priest', cost: 0, faith: 'shade', copies: 1, fx: [['snatch']] },
-    relics: { name: 'Святые мощи', role: 'priest', cost: 0, faith: 'cathedral', copies: 1, fx: [['fetchOne'], ['gold', 1]] },
-    procession: { name: 'Крестный ход', role: 'priest', cost: 0, faith: 'cathedral', copies: 1, fx: [['fire', 'land']] },
+    // v10.31: карты новых вер (вместо карт Ока Провидца и Собора Единого)
+    tempter: { name: 'Искуситель', role: 'priest', cost: 0, faith: 'chalice', copies: 1, fx: [['draw', 2], ['goldIfSin', 1]] },
+    redmass: { name: 'Алая месса', role: 'priest', cost: 0, faith: 'chalice', copies: 1, fx: [['goldPerSinAll', 1]] },
+    shriver: { name: 'Духовник', role: 'priest', cost: 0, faith: 'order', copies: 1, fx: [['gold', 2], ['drawIfClean', 1]] },
+    exposure: { name: 'Обличение', role: 'priest', cost: 0, faith: 'order', copies: 1, fx: [['exposeSin', 2]] },
+    cauldron: { name: 'Котёл зелий', role: 'priest', cost: 0, faith: 'coven', copies: 1, fx: [['temp', 'int', 2], ['draw', 1]] },
+    voodoo: { name: 'Кукла-вольт', role: 'priest', cost: 0, faith: 'coven', copies: 1, fx: [['spy', 3, 'denounce', 2]] },
+    herbwife: { name: 'Знахарка', role: 'priest', cost: 0, faith: 'ward', copies: 1, fx: [['gold', 1], ['purgeFree']] },
+    doorcharm: { name: 'Оберег у порога', role: 'priest', cost: 0, faith: 'ward', copies: 1, fx: [['darkShield']] },
 
     // ---------- модуль «Придворные»: карту с блоком «При дворе» можно не сыграть, а посадить на место при дворе ----------
     // seat — постоянное свойство, пока карта сидит при дворе: { mods, prod }; stext — то же словами
@@ -493,11 +498,6 @@ const DATA = (() => {
       text: '🟩 Ремёсла приносят +1🪙.', text2: 'В начале хода +1🪙 за каждые 2 ваших 🟩 Ремесла.', text3: '🟩 Ремёсла приносят доход и в чужой ход.',
       rite: { name: 'Пир', cost: { trash: 1 }, fx: [['goldPerCraft', 1]] }, oath: 'gift', oathN: 2, oathText: 'Щедрость: в начале хода отдайте 2🪙 самому бедному сопернику.',
       cards: ['breadgiver', 'strada'] },
-    seer: { name: 'Око Провидца', icon: '👁', dir: 'sci',
-      mods: { rerollOne: 1 }, mods2: { doubleDraw: 2 }, mods3: { extraTurn: 1 },
-      text: 'Раз в ход можно перебросить один из кубиков.', text2: 'Выпал дубль на двух кубиках — возьмите 2 карты.', text3: 'Выпал дубль на двух кубиках — сделайте ещё один ход.',
-      rite: { name: 'Видение', cost: { gold: 1 }, fx: [['reroll', 1], ['draw', 1]] }, oath: 'no_retire', oathText: 'Нельзя делать Отставку.',
-      cards: ['fortune', 'dream'] },
     star: { name: 'Звёздный Свет', icon: '✨', dir: 'sci',
       mods: { allyScholar: 1 }, mods2: { hand: 1 }, mods3: { fetch: 1 },
       text: 'Ваши карты Учёных всегда играются со свитой.', text2: '+1 карта в руку.', text3: 'Раз в ход возьмите карту из своего сброса в руку — даже сыгранную в этот ход.',
@@ -518,11 +518,28 @@ const DATA = (() => {
       text: 'Соперник купил что-то на рынке — вам +1🪙.', text2: 'Соперник нанял знамя — вам +2🪙.', text3: 'В начале хода возьмите 1🪙 у самого богатого соперника.',
       rite: { name: 'Шёпот', cost: {}, fx: [['levy', 1]] }, oath: 'hire_war', oathText: 'Нельзя нанимать вассалов и лордов Войны ⚔️.',
       cards: ['doublegame', 'intercept'] },
-    cathedral: { name: 'Собор Единого', icon: '⛪', dir: 'int',
-      mods: { startGold: 2 }, mods2: { courtCheap: 1 }, mods3: { infidelTithe: 1 },
-      text: '+2🪙 в начале хода.', text2: 'Карты двора на рынке вам на 1🪙 дешевле.', text3: 'В начале хода самый богатый соперник другой веры или без веры платит вам 1🪙.',
-      rite: { name: 'Месса', cost: {}, fx: [['stageGold', 1]] }, oath: 'oneDie', oathText: 'Бросайте только один кубик.',
-      cards: ['relics', 'procession'] },
+    // v10.31: четыре веры о грехах и бедах — вместо Ока Провидца (📜) и Собора Единого (🔗) и две новые (⚔️ ⚖️).
+    // sinOk — грехи не мешают ритуалам и чудесам этой веры; cleanFaith — 🕯, пока на вас нет грехов; needs — без модуля веры нет в партии
+    chalice: { name: 'Алая Чаша', icon: '🍷', dir: 'sci', sinOk: true,
+      mods: { sinTakeGold: 2 }, mods2: { sinGold: 1 }, mods3: { summonAt: 5 },
+      text: 'Взяли грех — +2🪙. Грехи не мешают ритуалам и чудесам Чаши.', text2: 'В начале хода +1🪙 за каждый ваш грех.', text3: 'Призыв — уже при 5 ваших грехах.',
+      rite: { name: 'Искушение', cost: {}, fx: [['stealSin']] }, oath: 'no_penance', oathText: 'Нельзя каяться.',
+      cards: ['tempter', 'redmass'] },
+    order: { name: 'Белый Орден', icon: '🕊', dir: 'war', cleanFaith: 1,
+      mods: {}, mods2: { oppSinGold: 2 }, mods3: { sinnerTax: 1 },
+      text: 'Пока на вас нет грехов — +1🕯.', text2: 'Соперник взял грех — вам +2🪙.', text3: 'В начале хода каждый соперник с грехом платит вам 1🪙.',
+      rite: { name: 'Святой гнев', cost: {}, fx: [['temp', 'war', 1], ['tempPerOppSin', 'war', 1]] }, oath: 'no_sin', oathText: 'Нельзя брать грехи.',
+      cards: ['shriver', 'exposure'] },
+    coven: { name: 'Чёрный Ковен', icon: '🦇', dir: 'int', needs: 'bad',
+      mods: { darkSpy: 2 }, mods2: { darkWinGold: 2 }, mods3: { curseSure: 1 },
+      text: 'Ваши проклятия и козни сильнее на 2🔗.', text2: 'Проклятие легло или козня удалась — +2🪙.', text3: 'Ваши проклятия ложатся без броска — откупиться нельзя.',
+      rite: { name: 'Порча', cost: { gold: 1 }, fx: [['plantRow']] }, oath: 'no_purge', oathText: 'Нельзя снимать с себя проклятия.',
+      cards: ['cauldron', 'voodoo'] },
+    ward: { name: 'Обережники', icon: '🧿', dir: 'trade', needs: 'bad',
+      mods: { darkGuard: 2 }, mods2: { freePurge: 1 }, mods3: { curseReflect: 1 },
+      text: 'Проклятия и козни против вас слабее на 2🔗.', text2: 'Раз в ход снимите с себя проклятие — без действия и без золота.', text3: 'Проклятие, подброшенное вам, возвращается к тому, кто его подбросил.',
+      rite: { name: 'Очищение', cost: {}, fx: [['purgeRow', 2]] }, oath: 'no_dark', oathText: 'Нельзя подбрасывать проклятия и играть козни.',
+      cards: ['herbwife', 'doorcharm'] },
   };
   // ---------- ритуалы (v10.16): по 2 у каждой веры; 5 условий в любом порядке → постоянное чудо ----------
   // k — вид условия: trash — жертва, have — сбор, deed — подвиг, abst — воздержание, alms — милостыня; t — текст на карте
@@ -557,20 +574,6 @@ const DATA = (() => {
       { k: 'abst', what: 'attack', n: 3, t: '3 своих хода подряд не нападайте и не шпионьте.' },
       { k: 'alms', what: 'each', n: 3, t: 'Отдайте каждому сопернику по 3🪙.' }],
       miracle: { name: 'Рог изобилия', text: 'Сработало ваше 🟩 Ремесло — оно срабатывает ещё раз.', mods: { craftDouble: 1 } } },
-    seer_a: { faith: 'seer', name: 'Бдение', steps: [
-      { k: 'trash', what: 'estate', t: 'Уберите из игры одно своё владение.' },
-      { k: 'have', what: 'faith', n: 4, t: 'У вас 🕯4.' },
-      { k: 'deed', what: 'double', n: 1, t: 'Выбросьте дубль на двух кубиках.' },
-      { k: 'abst', what: 'twoDice', n: 3, t: '3 своих хода подряд бросайте один кубик.' },
-      { k: 'alms', what: 'poor', n: 5, t: 'Отдайте 5🪙 самому бедному сопернику.' }],
-      miracle: { name: 'Перст судьбы', text: 'Раз в ход после броска поверните один кубик на любую грань. Дубль от поворота не считается.', mods: { setDie: 1 } } },
-    seer_b: { faith: 'seer', name: 'Вещие сны', steps: [
-      { k: 'trash', what: 'discard', n: 3, t: 'Уберите из игры 3 карты из своего сброса.' },
-      { k: 'have', what: 'banDir', dir: 'sci', n: 3, t: 'У вас 3 знамени 📜.' },
-      { k: 'deed', what: 'rollGold', n: 6, t: 'Получите 6🪙 дохода за один свой бросок.' },
-      { k: 'abst', what: 'buyEstate', n: 3, t: '3 своих хода подряд не покупайте владений.' },
-      { k: 'alms', what: 'poor', n: 4, t: 'Отдайте 4🪙 самому бедному сопернику.' }],
-      miracle: { name: 'Ясновидение', text: 'Верхние карты колод владений, двора и знамён открыты для вас: их можно купить или нанять, как карты из ряда.', mods: { deckTop: 1 } } },
     star_a: { faith: 'star', name: 'Великий диспут', steps: [
       { k: 'trash', what: 'hand', n: 2, t: 'Уберите из игры 2 карты из руки.' },
       { k: 'have', what: 'hand', n: 6, t: 'У вас в руке 6 карт.' },
@@ -627,20 +630,63 @@ const DATA = (() => {
       { k: 'abst', what: 'attack', n: 3, t: '3 своих хода подряд не нападайте и не шпионьте.' },
       { k: 'alms', what: 'poor', n: 6, t: 'Отдайте 6🪙 самому бедному сопернику.' }],
       miracle: { name: 'Нашёптанная судьба', text: 'Раз в ход решите за одного соперника, сколько кубиков он бросит в свой следующий ход: один или два.', mods: { dictateDice: 1 } } },
-    cathedral_a: { faith: 'cathedral', name: 'Освящение собора', steps: [
+    // v10.31: ритуалы новых вер — у веры можно пройти один из двух (оба — с Аббатисой Гертрудой)
+    chalice_a: { faith: 'chalice', name: 'Семь печатей', steps: [
       { k: 'trash', what: 'court', min: 3, t: 'Уберите из игры карту двора ценой от 3🪙 из руки.' },
-      { k: 'have', what: 'gold', n: 20, t: 'В казне 20🪙.' },
-      { k: 'deed', what: 'buyCourt', n: 1, t: 'Купите карту двора.' },
-      { k: 'abst', what: 'attack', n: 3, t: '3 своих хода подряд не нападайте и не шпионьте.' },
+      { k: 'have', what: 'sins', n: 3, t: 'На вас 3 греха.' },
+      { k: 'deed', what: 'sin', n: 2, t: 'Возьмите 2 греха.' },
+      { k: 'abst', what: 'hire', n: 3, t: '3 своих хода подряд не нанимайте знамён.' },
+      { k: 'alms', what: 'poor', n: 5, t: 'Отдайте 5🪙 самому бедному сопернику.' }],
+      miracle: { name: 'Владыка пороков', text: 'Наказания ваших грехов вас не трогают.', mods: { sinFree: 1 } } },
+    chalice_b: { faith: 'chalice', name: 'Пир без конца', steps: [
+      { k: 'trash', what: 'hand', n: 2, t: 'Уберите из игры 2 карты из руки.' },
+      { k: 'have', what: 'gold', n: 15, t: 'В казне 15🪙.' },
+      { k: 'deed', what: 'playTurn', n: 4, t: 'Сыграйте за один ход 4 карты.' },
+      { k: 'abst', what: 'rite', n: 2, t: '2 своих хода подряд не проводите обряд.' },
+      { k: 'alms', what: 'each', n: 2, t: 'Отдайте каждому сопернику по 2🪙.' }],
+      miracle: { name: 'Сладкий яд', text: 'Соперник взял грех — вам +3🪙.', mods: { oppSinGold: 3 } } },
+    order_a: { faith: 'order', name: 'Крестовый поход', steps: [
+      { k: 'trash', what: 'discard', n: 3, t: 'Уберите из игры 3 карты из своего сброса.' },
+      { k: 'have', what: 'banDir', dir: 'war', n: 2, t: 'У вас 2 знамени ⚔️.' },
+      { k: 'deed', what: 'rite', n: 3, t: 'Проведите обряд «Святой гнев» 3 раза.' },
+      { k: 'abst', what: 'market', n: 2, t: '2 своих хода подряд ничего не покупайте на рынке.' },
       { k: 'alms', what: 'each', n: 3, t: 'Отдайте каждому сопернику по 3🪙.' }],
-      miracle: { name: 'Благодать', text: 'Раз в ход — второе действие за 3🪙.', mods: { cheapAction: 1 } } },
-    cathedral_b: { faith: 'cathedral', name: 'Великий пост', steps: [
+      miracle: { name: 'Святое воинство', text: '+2⚔️ до конца игры.', mods: {}, prod: { war: 2 } } },
+    order_b: { faith: 'order', name: 'Великое очищение', steps: [
       { k: 'trash', what: 'hand', n: 2, t: 'Уберите из игры 2 карты из руки.' },
       { k: 'have', what: 'faith', n: 5, t: 'У вас 🕯5.' },
-      { k: 'deed', what: 'rite', n: 3, t: 'Проведите обряд «Месса» 3 раза.' },
-      { k: 'abst', what: 'market', n: 3, t: '3 своих хода подряд ничего не покупайте на рынке.' },
+      { k: 'deed', what: 'hire', n: 2, t: 'Наймите 2 знамени.' },
+      { k: 'abst', what: 'attack', n: 2, t: '2 своих хода подряд не нападайте и не шпионьте.' },
       { k: 'alms', what: 'poor', n: 5, t: 'Отдайте 5🪙 самому бедному сопернику.' }],
-      miracle: { name: 'Благовест', text: 'В начале хода ваши 🟦 Земли приносят доход.', mods: { landDawn: 1 } } },
+      miracle: { name: 'Чистые руки', text: 'Знамёна вам на 1🪙 дешевле.', mods: { regCheap: 1 } } },
+    coven_a: { faith: 'coven', name: 'Шабаш', needs: 'bad', steps: [
+      { k: 'trash', what: 'estate', t: 'Уберите из игры одно своё владение.' },
+      { k: 'have', what: 'cursesOut', n: 2, t: 'У соперников 2 ваших проклятия.' },
+      { k: 'deed', what: 'plant', n: 2, t: 'Подбросьте 2 проклятия.' },
+      { k: 'abst', what: 'rite', n: 2, t: '2 своих хода подряд не проводите обряд.' },
+      { k: 'alms', what: 'poor', n: 4, t: 'Отдайте 4🪙 самому бедному сопернику.' }],
+      miracle: { name: 'Чёрная луна', text: 'В начале хода +1🪙 за каждое ваше проклятие у соперников.', mods: { curseIncome: 1 } } },
+    coven_b: { faith: 'coven', name: 'Кровавая луна', needs: 'bad', steps: [
+      { k: 'trash', what: 'discard', n: 3, t: 'Уберите из игры 3 карты из своего сброса.' },
+      { k: 'have', what: 'int', n: 5, t: 'У вас 🔗5.' },
+      { k: 'deed', what: 'spyWin', n: 2, t: 'Удачно пошпионьте 2 раза — проклятия и козни в счёт.' },
+      { k: 'abst', what: 'hire', n: 2, t: '2 своих хода подряд не нанимайте знамён.' },
+      { k: 'alms', what: 'each', n: 2, t: 'Отдайте каждому сопернику по 2🪙.' }],
+      miracle: { name: 'Вечные козни', text: 'Ваши козни после розыгрыша идут в ваш сброс.', mods: { schemeKeep: 1 } } },
+    ward_a: { faith: 'ward', name: 'Чистый дом', needs: 'bad', steps: [
+      { k: 'trash', what: 'hand', n: 2, t: 'Уберите из игры 2 карты из руки.' },
+      { k: 'have', what: 'craft', n: 3, t: 'У вас 3 🟩 Ремесла.' },
+      { k: 'deed', what: 'rite', n: 2, t: 'Проведите обряд «Очищение» 2 раза.' },
+      { k: 'abst', what: 'cursed', n: 3, t: '3 своих хода подряд на вас нет проклятий.' },
+      { k: 'alms', what: 'poor', n: 3, t: 'Отдайте 3🪙 самому бедному сопернику.' }],
+      miracle: { name: 'Святой порог', text: 'Проклятия и козни против вас не проходят.', mods: { darkImmune: 1 } } },
+    ward_b: { faith: 'ward', name: 'Круг соли', needs: 'bad', steps: [
+      { k: 'trash', what: 'court', min: 3, t: 'Уберите из игры карту двора ценой от 3🪙 из руки.' },
+      { k: 'have', what: 'land', n: 3, t: 'У вас 3 🟦 Земли.' },
+      { k: 'deed', what: 'defend', n: 2, t: 'Отбейтесь 2 раза — от нападения, шпиона, проклятия или козни.' },
+      { k: 'abst', what: 'attack', n: 2, t: '2 своих хода подряд не нападайте и не шпионьте.' },
+      { k: 'alms', what: 'each', n: 2, t: 'Отдайте каждому сопернику по 2🪙.' }],
+      miracle: { name: 'Отражение', text: 'Отбились от нападения, шпиона, проклятия или козни — +3🪙.', mods: { defendGold: 3 } } },
   };
   const STEP_NAME = { trash: 'Жертва', have: 'Сбор', deed: 'Подвиг', abst: 'Воздержание', alms: 'Милостыня' };
   // обряд — текстом: «Сбросьте карту из руки → +1🪙 за каждую вашу Землю»
@@ -727,6 +773,17 @@ const DATA = (() => {
       case 'drawPerStage': return `возьмите ${cards(a)}; есть вера — ещё по карте за каждую её ступень`;
       case 'truce': return `🧱 Стены +${a || 10} до вашего следующего хода`;
       case 'unseat': return 'опала: отправьте одного придворного соперника в его сброс';
+      // v10.31: новые веры
+      case 'goldIfSin': return `на вас есть грех — ещё +${a}🪙`;
+      case 'goldPerSinAll': return `+${a}🪙 за каждый грех за столом — у всех игроков`;
+      case 'drawIfClean': return `на вас нет грехов — возьмите ${cards(a)}`;
+      case 'exposeSin': return `соперник с грехом выбирает: отдать вам ${a}🪙 или замешать один свой грех в колоду двора`;
+      case 'purgeFree': return 'снимите с себя одно проклятие — бесплатно';
+      case 'darkShield': return 'до вашего следующего хода проклятия и козни против вас не проходят';
+      case 'stealSin': return 'заберите себе один грех соперника — он выбирает какой; «Сейчас» не срабатывает';
+      case 'tempPerOppSin': return `ещё +${b}${SYM[a]} за каждый грех у соперников`;
+      case 'plantRow': return 'подбросьте сопернику проклятие из ряда владений — без действия, бросок как обычно';
+      case 'purgeRow': return `уберите из игры проклятие из ряда владений — +${a}🪙`;
       default: return k;
     }
   }
@@ -779,7 +836,7 @@ const DATA = (() => {
   const MODULES = {
     lords: { hidden: true, name: 'Лорды', short: 'Лорды', icon: '👑', desc: 'Ряд из 3 лордов и Наследник Дома: сильные свойства, +1 место при дворе. Для победы — ещё 4 лорда.' },
     great: { hidden: true, name: 'Великие лорды', short: 'Великие', icon: '🧭', desc: 'Ряд из 3 великих лордов: власть над столом, но содержание каждый ход. Для победы — ещё 2.' },
-    faith: { name: 'Вера', short: 'Вера', icon: '🕯', desc: '8 вер, в партии — 4: по одной каждого направления. Принимают бесплатно, когда хватает значков. У каждой — три ступени блага, обряд, обет и две карты веры для того, кто примет её первым.' },
+    faith: { name: 'Вера', short: 'Вера', icon: '🕯', desc: '10 вер, в партии — 4: по одной каждого направления (веры бед — только с «Бедами»). Принимают бесплатно, когда хватает значков. У каждой — три ступени блага, обряд, обет и две карты веры для того, кто примет её первым.' },
     plots: { member: 'court', hidden: true, name: 'Замыслы', short: 'Двор', icon: '🪑', ownIcon: '⏳', desc: 'Карты с ⏳ и 🎲 можно отложить ради усиленного эффекта; у 🎲 — два числа.' },
     seats: { member: 'court', hidden: true, name: 'Придворные', short: 'Двор', icon: '🪑', ownIcon: '🪑', desc: 'Карту можно не сыграть, а посадить ко двору ради постоянного свойства. Мест: 2 + 1 за каждого лорда.' },
     unions: { hidden: true, name: 'Союзы провинций', short: 'Союзы', icon: '🏔', desc: 'Каждые 3 владения провинции — союз: 2 значка и золото сразу.' },
@@ -821,7 +878,8 @@ const DATA = (() => {
   };
   for (const id in BAN) if (BAN[id].needs) NEEDS.ban[id] = BAN[id].needs;
   NEEDS.ritual = {}; for (const id in RITUALS) if (RITUALS[id].needs) NEEDS.ritual[id] = 'faith&' + RITUALS[id].needs; // ритуал без своего модуля в партию не выходит
-  for (const id in COURT) if (COURT[id].faith) NEEDS.court[id] = 'faith';
+  NEEDS.faith = {}; for (const f in FAITHS) if (FAITHS[f].needs) NEEDS.faith[f] = FAITHS[f].needs; // v10.31: веры бед — только с модулем «Беды»
+  for (const id in COURT) if (COURT[id].faith) NEEDS.court[id] = FAITHS[COURT[id].faith] && FAITHS[COURT[id].faith].needs ? 'faith&' + FAITHS[COURT[id].faith].needs : 'faith';
   Object.assign(NEEDS.court, { sin_pride: 'faith', sin_greed: 'faith', sin_wrath: 'faith', sin_envy: 'faith', sin_gluttony: 'faith', sin_sloth: 'faith', sin_lust: 'faith', penance: 'faith', arson: 'bad', denounce: 'bad', slander: 'bad', poisonfeast: 'bad', courtesan: 'spy', agitator: 'spy', torchman: 'spy', trebuchet: 'sieges', dreamer: 'seats', astrologer: 'seats', chronicler: 'seats',
     chamberlain: 'seats', revels: 'seats', augur: 'seats', gatekeeper: 'seats', huntsman: 'seats', cupbearer: 'seats', confessor: 'seats', gossip: 'seats' });
   // убранные карты — убрать и из списка зависимостей

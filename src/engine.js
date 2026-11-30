@@ -111,8 +111,12 @@ const Engine = (() => {
   // Регент Северин: выбранное знамя соперника действует у вас до конца вашего хода (только пока Северин у вас и идёт ваш ход)
   const RSLOTS = ['ritual', 'ritual2']; // p.ritual — первый ритуал, p.ritual2 — второй (только с Гертрудой)
   const ritualSlots = (p) => RSLOTS.filter(k => p && p[k]);
-  const miraclesOn = (p) => (!p || ((p.sins || []).length && !sinSafe(p)) || cursed(p, 'relic') ? [] : miraclesOf(p));
+  const sinOkFaith = (f) => !!(D.FAITHS[f] && D.FAITHS[f].sinOk); // v10.31: Алая Чаша — грехи не мешают её ритуалам и чудесам
+  const miraclesOn = (p) => (!p || cursed(p, 'relic') ? [] : miraclesOf(p).filter(id => !(p.sins || []).length || sinSafe(p) || sinOkFaith((RIT[id] || {}).faith)));
   const miracleOn = (p, key) => miraclesOn(p).some(id => (RIT[id].miracle.mods || {})[key]);
+  // наказание греха действует: грех на вас и нет чуда «Владыка пороков» (v10.31)
+  const pen = (S, p, key) => sinned(p, key) && !miracleOn(p, 'sinFree');
+  const summonAt = (S, p) => Math.min(7, mods(S, p).summonAt || 7); // призыв: все семь, Алая Чаша III — пять
   const miracleName = (key) => { for (const id in RIT) if ((RIT[id].miracle.mods || {})[key]) return `чудо «${RIT[id].miracle.name}»`; return 'чудо'; };
   // сыгранные в этот ход карты — по порядку розыгрыша (карта уже лежит в сбросе, но для свиты и «за каждую сыгранную» считается здесь)
   const playedOf = (p) => (p.turn && p.turn.played) || p.inPlay || [];
@@ -129,7 +133,7 @@ const Engine = (() => {
     const off = p.distracted && p.distracted.id;
     for (const id of allBans(p)) if (id !== off) add(D.BAN[id].mods);
     for (const e of p.estates) if (!e.ruined) add(D.ESTATES[e.id].mods);
-    if (faithsOf(S, p).length && faithActive(S, p)) { const st = faithStage(S, p); for (const f of p.faiths) { const F = D.FAITHS[f]; add(F.mods); if (st >= 2) add(F.mods2); if (st >= 3) add(F.mods3); } }
+    if (faithsOf(S, p).length && faithActive(S, p)) { const st = faithStage(S, p); for (const f of p.faiths) { const F = D.FAITHS[f]; if (!F) continue; add(F.mods); if (st >= 2) add(F.mods2); if (st >= 3) add(F.mods3); } }
     for (const id of miraclesOn(p)) add(RIT[id].miracle.mods); // чудеса ритуалов
     // модуль «Придворные»: свойства карт, которые сидят при дворе
     if (on(S, 'seats')) for (const id of p.seats || []) add((D.COURT[id].seat || {}).mods);
@@ -227,7 +231,10 @@ const Engine = (() => {
     // чудо «Святая земля» (ритуал «Великая жатва»): каждая ваша Земля — ещё и 🕯
     if (on(S, 'faith') && miracleOn(p, 'landFaith')) add('faith', p.estates.filter(e => !e.ruined && ES(e).t === 'land').length, { k: 'miracle', id: 'grain_a' });
     // ступени веры дают и значки (Пламя Предков II: +2⚔️); ступень считаем по свечам без этих значков
+    // v10.31: чудеса со значками («Святое воинство»: +2⚔️)
+    if (on(S, 'faith')) for (const id of miraclesOn(p)) { const pr = (RIT[id] && RIT[id].miracle.prod) || null; for (const x in pr || {}) add(x, pr[x], { k: 'miracle', id }); }
     if (on(S, 'faith') && (p.faiths || []).length && faithActive(S, p)) {
+      for (const f of p.faiths) { const F = D.FAITHS[f]; if (F && F.cleanFaith && !(p.sins || []).length) add('faith', F.cleanFaith, { k: 'faith', id: f, st: 1 }); } // Белый Орден I: 🕯, пока на вас нет грехов
       const c = r.faith + ((p.temp && p.temp.faith) || 0);
       const up = allBans(p).reduce((t, id) => t + ((D.BAN[id].mods || {}).stageUp || 0), 0);
       const st = Math.min(3, 1 + (c >= (R.faithStage2 || 3) ? 1 : 0) + (c >= (R.faithStage3 || 5) ? 1 : 0) + up);
@@ -245,7 +252,7 @@ const Engine = (() => {
     if (p.sanctum) w += p.sanctum === true ? 10 : p.sanctum; // v10.26: Святое перемирие — 🧱 Стены +10 до своего следующего хода (true — из сохранения до 10.26)
     return w;
   }
-  const handSize = (S, p) => R.hand + (mods(S, p).hand || 0) + (R.sciStep ? Math.floor(prod(S, p).sci / R.sciStep) : 0) - (sinned(p, 'gluttony') ? sinMul(S) : 0); // 📜 Знания; грех Чревоугодие — на 1 меньше (с Морвеной — на 2)
+  const handSize = (S, p) => R.hand + (mods(S, p).hand || 0) + (R.sciStep ? Math.floor(prod(S, p).sci / R.sciStep) : 0) - (pen(S, p, 'gluttony') ? sinMul(S) : 0); // 📜 Знания; грех Чревоугодие — на 1 меньше (с Морвеной — на 2)
   const plotSlots = (S, p) => (on(S, 'plots') ? R.plotSlots + (mods(S, p).plotSlots || 0) : 0);
   // мест при дворе: 2 + 1 за каждого лорда + свойства (Изольда, Леонора, Камергер)
   const seatMax = (S, p) => (on(S, 'seats') ? (R.courtSeats || 2) + (p ? p.lords.length + (mods(S, p).seatSlots || 0) : 0) : 0);
@@ -457,6 +464,7 @@ const Engine = (() => {
   async function startOfTurn(S, p) {
     p.turn = freshTurn();
     if (p.sanctum) { p.sanctum = false; log(S, `${nm(p)}: Святое перемирие кончилось`, p.i, 'quiet'); } // v10.22: «до вашего следующего хода»
+    if (p.darkShield) { p.darkShield = false; log(S, `${nm(p)}: Оберег у порога больше не держит`, p.i, 'quiet'); } // v10.31: «до вашего следующего хода»
     if (p.lockNext) { p.turn.curse.lock = 1; p.lockNext = false; log(S, `${nm(p)}: Куртизанка — в этот ход нанимать знамёна нельзя`, p.i, 'envy'); }
     await payUpkeep(S, p);
     // Клара Меняла: долг — после содержания знамён (v10.22, решение владельца: содержание всегда первым); списывают сколько есть, не больше долга
@@ -468,8 +476,8 @@ const Engine = (() => {
     { const gf = faithBan(S, p, 'gift'); if (gf && p.gold > 0) { let poor = null; for (const o of opps(S, p)) if (!poor || o.gold < poor.gold) poor = o; const v = Math.min(p.gold, D.FAITHS[gf].oathN || 1); if (poor && v) { p.gold -= v; poor.gold += v; log(S, `${nm(p)}: щедрость «${D.FAITHS[gf].name}» — ${v}🪙 ${nmD(poor)}`, p.i, 'faith'); } } }
     // грехи (v10.15): платежи — по золоту до дохода начала хода; не хватает — сколько есть
     { const k = sinMul(S), mv = k > 1 ? ' — Морвена: вдвое' : '';
-      if (sinned(p, 'pride')) { const v = Math.min(regCount(p) * k, p.gold); if (v) { p.gold -= v; log(S, `${nm(p)}: Гордыня — −${v}🪙 за знамёна${mv}`, p.i, 'sin'); } }
-      if (sinned(p, 'greed')) { const v = Math.min(Math.floor(p.gold / 5) * k, p.gold); if (v) { p.gold -= v; log(S, `${nm(p)}: Алчность — −${v}🪙 в банк${mv}`, p.i, 'sin'); } } }
+      if (pen(S, p, 'pride')) { const v = Math.min(regCount(p) * k, p.gold); if (v) { p.gold -= v; log(S, `${nm(p)}: Гордыня — −${v}🪙 за знамёна${mv}`, p.i, 'sin'); } }
+      if (pen(S, p, 'greed')) { const v = Math.min(Math.floor(p.gold / 5) * k, p.gold); if (v) { p.gold -= v; log(S, `${nm(p)}: Алчность — −${v}🪙 в банк${mv}`, p.i, 'sin'); } } }
     // Клевета: в этот ход карты двора покупать нельзя
     if (p.slanderNext) { p.turn.curse.slander = 1; p.slanderNext = false; log(S, `${nm(p)}: Клевета — в этот ход карты двора покупать нельзя`, p.i, 'envy'); }
     if (Object.keys(p.turn.curse).length) emit(S, 'curse', { p: p.i, ids: Object.keys(p.turn.curse) });
@@ -493,7 +501,7 @@ const Engine = (() => {
     }
     // догоняющий наём: если в начале круга у лидера R.catchupFrom+ знамён, кто отстаёт от него (на R.catchupGap и больше), в этом круге может нанять ещё одного вассала (R.catchupTier)
     const cuT = R.catchupTier || 'v'; // некого нанимать (ряд пуст) или свои вассалы уже набраны — догоняющего найма нет
-    if (S.catchup && S.catchup[p.i] && !sinned(p, 'envy') && !(R.catchupOnce && p.catchupSpent >= R.catchupOnce) && tierList(p, cuT).length < needOf(S, cuT) && rowOf(S, cuT).length) {
+    if (S.catchup && S.catchup[p.i] && !pen(S, p, 'envy') && !(R.catchupOnce && p.catchupSpent >= R.catchupOnce) && tierList(p, cuT).length < needOf(S, cuT) && rowOf(S, cuT).length) {
       if (R.catchupHireOnly) p.turn.catchupHire = 1; else p.turn.buys += 1;
       p.turn.catchup = true;
       { const ci = S.catchupInfo;
@@ -507,6 +515,7 @@ const Engine = (() => {
     if (m.tithe) for (const o of rivals(S, p, o => o.gold > 0)) take(o, m.tithe, 'Десятина');
     if (m.sinTax) for (const o of opps(S, p)) { const n = (o.sins || []).length; if (n && o.gold > 0) take(o, n * m.sinTax, `Инквизитор Карл — за ${n} ${D.plural(n, 'грех', 'греха', 'грехов')}`); } // v10.21
     if (m.tribute) for (const o of rivals(S, p, o => o.gold > 0 && prod(S, o).war < pr.war)) take(o, m.tribute, 'Дань — у них ⚔️ меньше');
+    if (m.sinnerTax) for (const o of opps(S, p)) if ((o.sins || []).length && o.gold > 0) take(o, m.sinnerTax, 'Белый Орден — с грешника'); // v10.31
     if (on(S, 'faith')) {
       const mine = faithsOf(S, p);
       const same = (o) => mine.some(f => faithsOf(S, o).includes(f));
@@ -584,6 +593,17 @@ const Engine = (() => {
       switch (k) {
         case 'gold': p.gold += a; break;
         case 'goldIfFaith': if (faithsOf(S, p).length) p.gold += a; break;
+        // v10.31: карты и обряды новых вер
+        case 'goldIfSin': if ((p.sins || []).length) p.gold += a; break;
+        case 'goldPerSinAll': { const n = S.players.reduce((t, q) => t + (q.sins || []).length, 0); if (n) { p.gold += n * a; log(S, `   +${n * a}🪙 за ${n} ${D.plural(n, 'грех', 'греха', 'грехов')} за столом`, p.i, 'gold'); } break; }
+        case 'drawIfClean': if (!(p.sins || []).length) drawCards(S, p, a); break;
+        case 'tempPerOppSin': { const n = opps(S, p).reduce((t, o) => t + (o.sins || []).length, 0); if (n) { p.temp[a] += n * b; log(S, `   +${n * b}${D.SYM[a]} за грехи соперников`, p.i, 'info'); } break; }
+        case 'stealSin': await stealSin(S, p); break;
+        case 'exposeSin': await exposeSin(S, p, a); break;
+        case 'purgeFree': await purgeFreeOne(S, p); break;
+        case 'darkShield': p.darkShield = true; log(S, `   Оберег у порога: до хода ${nmG(p)} проклятия и козни против них не проходят`, p.i, 'info'); break;
+        case 'plantRow': await plantFromRow(S, p); break;
+        case 'purgeRow': await purgeFromRow(S, p, a); break;
         case 'draw': drawCards(S, p, a); break;
         case 'temp': p.temp[a] += b; break;
         case 'goldPerCraft': p.gold += Math.min(CAP(b), est('craft') * a); break;
@@ -800,7 +820,7 @@ const Engine = (() => {
     if (v > 0) { a.gold -= v; t.gold += v; log(S, `   ${nm(a)} проиграли нападение — отдают ${v}🪙 ${nmD(t)}`, a.i, 'steal'); }
     defended(S, t);
   }
-  function defended(S, t) { const g = mods(S, t).defendGold || 0; if (g) { t.gold += g; log(S, `   ${modSources(S, t, 'defendGold').join(', ') || 'Хельга'}: ${nm(t)} отбились — +${g}🪙`, t.i, 'gold'); } }
+  function defended(S, t) { ritualEvent(S, t, 'defend'); const g = mods(S, t).defendGold || 0; if (g) { t.gold += g; log(S, `   ${modSources(S, t, 'defendGold').join(', ') || 'Хельга'}: ${nm(t)} отбились — +${g}🪙`, t.i, 'gold'); } }
 
   // ---------- разрушение: осадные орудия; владение уходит из игры навсегда ----------
   function destroyable(S, t, maxCost = 99, flag = null) {
@@ -845,6 +865,85 @@ const Engine = (() => {
     emit(S, 'siege', { a: a.i, t: t.i, A, D: Dv, ar, dr, win, raze: true, gone, gold });
     await pause(S, 'siege');
   }
+  // ---------- v10.31: новые веры — грехи и беды ----------
+  const darkImmune = (S, t) => !!(t && (t.darkShield || mods(S, t).darkImmune)); // Оберег у порога, чудо «Святой порог»
+  const rowCurses = (S) => (S.estateRow || []).filter(id => D.ESTATES[id] && D.ESTATES[id].bad);
+  const sinners = (S, p) => opps(S, p).filter(o => (o.sins || []).length);
+  // грех ушёл, а покаяние шло — каяться больше не в чем
+  function sinGoneFrom(S, t) { if (t.penance && !(t.sins || []).length) { t.penance = null; log(S, `🕯 Покаяние ${nmG(t)} окончено: грехов больше нет`, t.i, 'faith'); emit(S, 'penance', { p: t.i, done: true }); } }
+  // Алая Чаша: «Искушение» — грех соперника (он выбирает какой) переходит к вам, «Сейчас» не срабатывает
+  async function stealSin(S, p) {
+    const os = sinners(S, p);
+    if (!os.length) { log(S, '   Искушение: у соперников нет грехов', p.i, 'quiet'); return; }
+    let t = os[0];
+    if (os.length > 1) { const ti = await ask(S, p, { type: 'target', kind: 'stealSin', options: os.map(o => ({ i: o.i, sins: o.sins.slice() })) }); t = os.find(o => o.i === ti) || os[0]; }
+    const ch = await ask(S, t, { type: 'giveSin', to: p.i, options: t.sins.slice() });
+    const id = t.sins.includes(ch) ? ch : t.sins[0];
+    t.sins.splice(t.sins.indexOf(id), 1);
+    sinGoneFrom(S, t);
+    await takeSin(S, p, id, t);
+  }
+  // Белый Орден: «Обличение» — грешный соперник выбирает: отдать вам n🪙 или замешать один свой грех в колоду двора
+  async function exposeSin(S, p, n) {
+    const os = sinners(S, p);
+    if (!os.length) { log(S, '   Обличение: грешников за столом нет', p.i, 'quiet'); return; }
+    let t = os[0];
+    if (os.length > 1) { const ti = await ask(S, p, { type: 'target', kind: 'exposeSin', options: os.map(o => ({ i: o.i, sins: o.sins.length, gold: o.gold })) }); t = os.find(o => o.i === ti) || os[0]; }
+    const canPay = t.gold >= n;
+    const ch = await ask(S, t, { type: 'exposeSin', from: p.i, cost: n, canPay, options: t.sins.slice() });
+    if (ch === 'pay' && canPay) { t.gold -= n; p.gold += n; log(S, `   Обличение: ${nm(t)} отдали ${n}🪙 ${nmD(p)}`, p.i, 'steal'); emit(S, 'change'); return; }
+    const id = t.sins.includes(ch) ? ch : t.sins[0];
+    t.sins.splice(t.sins.indexOf(id), 1); backToDeck(S, 'court', id);
+    log(S, `   Обличение: ${nm(t)} замешали грех «${D.COURT[id].name}» в колоду двора`, t.i, 'sin');
+    emit(S, 'sin', { p: t.i, id, gone: true });
+    sinGoneFrom(S, t);
+  }
+  // Знахарка: снять с себя одно проклятие — бесплатно (обет Чёрного Ковена не даёт)
+  async function purgeFreeOne(S, p) {
+    const bad = p.estates.filter(e => ES(e).bad);
+    if (!bad.length) { log(S, '   Знахарка: проклятий нет', p.i, 'quiet'); return; }
+    const f = faithBan(S, p, 'no_purge');
+    if (f) { log(S, `   Обет «${D.FAITHS[f].name}»: снимать с себя проклятия нельзя`, p.i, 'info'); return; }
+    const uid = bad.length > 1 ? await ask(S, p, { type: 'purgePick', options: bad.map(e => e.uid) }) : bad[0].uid;
+    const e = bad.find(x => x.uid === uid) || bad[0];
+    p.estates.splice(p.estates.indexOf(e), 1); backToDeck(S, 'estate', e.id);
+    log(S, `   ${nm(p)} сняли проклятие «${ES(e).name}» — бесплатно`, p.i, 'info');
+    emit(S, 'purge', { p: p.i, id: e.id });
+  }
+  // проклятие из ряда владений: выбрать (если их несколько) и убрать из ряда
+  async function takeRowCurse(S, p, kind) {
+    const cs = rowCurses(S);
+    if (!cs.length) return null;
+    const ch = cs.length > 1 ? await ask(S, p, { type: 'pickCurse', kind, options: cs.slice() }) : cs[0];
+    const id = cs.includes(ch) ? ch : cs[0];
+    S.estateRow.splice(S.estateRow.indexOf(id), 1); (S.rowHired = S.rowHired || {}).estate = true; refill(S);
+    return id;
+  }
+  // Чёрный Ковен: «Порча» — проклятие из ряда подбросить без действия (бросок как обычно)
+  async function plantFromRow(S, p) {
+    const id = await takeRowCurse(S, p, 'plant');
+    if (!id) { log(S, '   Порча: в ряду владений нет проклятий', p.i, 'quiet'); return; }
+    log(S, `   Порча: ${nm(p)} берут из ряда «${ES(id).name}»`, p.i, 'info');
+    await doPlantEstate(S, p, id);
+  }
+  // Обережники: «Очищение» — проклятие из ряда уходит из игры, вам +g🪙
+  async function purgeFromRow(S, p, g) {
+    const id = await takeRowCurse(S, p, 'purge');
+    if (!id) { log(S, '   Очищение: в ряду владений нет проклятий', p.i, 'quiet'); return; }
+    S.destroyed.push(id); p.gold += g;
+    log(S, `   Очищение: «${ES(id).name}» из ряда владений — из игры, ${nm(p)} +${g}🪙`, p.i, 'gold');
+  }
+  // проклятие легло: Обережники III — возвращается к тому, кто подбросил (у обоих оберег — в колоду)
+  function landCurse(S, a, t, id) {
+    if (t !== a && mods(S, t).curseReflect) {
+      if (mods(S, a).curseReflect) { backToDeck(S, 'estate', id); log(S, `   Обережники: оберег у обоих — «${ES(id).name}» замешано в колоду владений`, t.i, 'info'); return 'back'; }
+      a.estates.push({ uid: S.uid++, id, by: t.i });
+      log(S, `   ${modSources(S, t, 'curseReflect').join(', ') || 'Обережники'}: проклятие «${ES(id).name}» вернулось к ${nmD(a)}`, t.i, 'info');
+      return 'reflect';
+    }
+    t.estates.push({ uid: S.uid++, id, by: a.i }); ritualEvent(S, a, 'spyWin'); ritualEvent(S, a, 'plant'); darkWin(S, a);
+    return 'ok';
+  }
   // подбросить проклятие (v10.14): шпионаж (+3🔗) против 🔗 и стражи соперника; удача — проклятие у него на столе,
   // провал или откуп — проклятие замешивается обратно в колоду владений
   async function doPlantEstate(S, a, id, bonus = R.plantSpy || 3) {
@@ -852,24 +951,31 @@ const Engine = (() => {
     const os = targetsOf(S, a);
     if (fb || !os.length) { backToDeck(S, 'estate', id); log(S, `   Подбросить некому${fb ? ` — вера «${D.FAITHS[fb].name}» запрещает шпионить` : ''}: «${ES(id).name}» замешано обратно в колоду владений`, a.i, 'info'); return; }
     const sure = !!mods(S, a).curseSure; // Лукреция Отравительница (v10.21): без броска и без откупа
-    const options = os.map(o => Object.assign({ i: o.i, ...spyInfo(S, a, o, bonus, true), gold: o.gold }, sure ? { p: 1, ok: true, sure: true } : {}));
+    const options = os.map(o => Object.assign({ i: o.i, ...spyInfo(S, a, o, bonus, true), gold: o.gold, reflect: !!mods(S, o).curseReflect && !mods(S, a).curseReflect }, sure && !darkImmune(S, o) ? { p: 1, ok: true, sure: true } : {})); // v10.31: оберег и отражение видно в окне
     const ti = await ask(S, a, { type: 'target', kind: 'plantEstate', bonus, estate: id, options });
     const t = S.players[ti] && S.players[ti] !== a ? S.players[ti] : os[0];
     const info = spyInfo(S, a, t, bonus, true);
     (a.turn.did = a.turn.did || {}).attack = true;
     a.stats.spies = (a.stats.spies || 0) + 1;
+    if (darkImmune(S, t)) { // v10.31: Оберег у порога, «Святой порог» — проклятие не проходит
+      log(S, `⬛ Подбросить: ${nm(a)} → ${nmG(t)} «${ES(id).name}» — у них оберег, проклятие не прошло`, a.i, 'fail');
+      backToDeck(S, 'estate', id); defended(S, t);
+      emit(S, 'spy', { a: a.i, t: t.i, ok: false, plantEstate: id, immune: true });
+      return;
+    }
     if (sure) {
       log(S, `⬛ Подбросить: ${nm(a)} → ${nmG(t)} «${ES(id).name}» — ${modSources(S, a, 'curseSure').join(', ') || 'Лукреция'}: без броска, откупиться нельзя`, a.i, 'steal');
-      t.estates.push({ uid: S.uid++, id, by: a.i }); ritualEvent(S, a, 'spyWin'); darkWin(S, a);
-      emit(S, 'spy', { a: a.i, t: t.i, ok: true, plantEstate: id, sure: true });
+      const res = landCurse(S, a, t, id);
+      emit(S, 'spy', { a: a.i, t: t.i, ok: true, plantEstate: id, sure: true, reflect: res === 'reflect' });
       return;
     }
     if (await buyoff(S, a, t, info, { plantEstate: id })) { backToDeck(S, 'estate', id); return; }
     const ar = fightDie(S, a), gr = fightDie(S, t), At = info.A + ar, Gt = info.G + gr;
     const ok = At > Gt;
     log(S, `⬛ Подбросить: ${nm(a)} → ${nmG(t)} «${ES(id).name}», шпион ${info.A}+${ar}🎲 = ${At}, стража ${info.G}+${gr}🎲 = ${Gt}: ${ok ? 'удача — проклятие у них' : 'провал, проклятие замешано обратно в колоду владений'}`, a.i, ok ? 'steal' : 'fail');
-    if (ok) { t.estates.push({ uid: S.uid++, id, by: a.i }); ritualEvent(S, a, 'spyWin'); darkWin(S, a); } else { backToDeck(S, 'estate', id); defended(S, t); }
-    emit(S, 'spy', { a: a.i, t: t.i, ok, plantEstate: id, ar, gr, A: At, G: Gt });
+    const res = ok ? landCurse(S, a, t, id) : null;
+    if (!ok) { backToDeck(S, 'estate', id); defended(S, t); }
+    emit(S, 'spy', { a: a.i, t: t.i, ok, plantEstate: id, ar, gr, A: At, G: Gt, reflect: res === 'reflect' });
   }
   // Морена Шёпот: проклятие легло или козни удались — ещё золото
   function darkWin(S, a) { const g = mods(S, a).darkWinGold || 0; if (g) { a.gold += g; log(S, `   ${modSources(S, a, 'darkWinGold').join(', ') || 'Морена'}: +${g}🪙`, a.i, 'gold'); } }
@@ -884,6 +990,7 @@ const Engine = (() => {
     const ma = mods(S, a), grow = ma.spyGrow ? Math.min(ma.spyGrow, a.spyGrowN || 0) : 0; // Леди Вивьен (v10.22)
     const A = sym(S, a, 'int') + bonus + (ma.spy || 0) + grow + (dark ? (ma.darkSpy || 0) : 0);
     const G = sym(S, t, 'int') + guardOf(S, t) + (dark ? (mods(S, t).darkGuard || 0) : 0);
+    if (dark && darkImmune(S, t)) return { A, G, p: 0, ok: false, immune: true }; // v10.31: оберег — козни и проклятия не проходят
     const p = attackOdds(A, G, !!mods(S, a).fightBest, !!mods(S, t).fightBest);
     return { A, G, p, ok: p >= 0.5 };
   }
@@ -913,6 +1020,7 @@ const Engine = (() => {
     if (!t || t === a) return;
     const info = spyInfo(S, a, t, bonus, dark);
     (a.turn.did = a.turn.did || {}).attack = true;
+    if (dark && darkImmune(S, t)) { log(S, `🗝 Козни ${nmG(a)} против ${nmG(t)}: у них оберег — не прошли`, a.i, 'fail'); defended(S, t); emit(S, 'spy', { a: a.i, t: t.i, ok: false, immune: true }); return; } // v10.31
     if (await buyoff(S, a, t, info, { effect, param, card: ctx && ctx.card || null, src: ctx && ctx.src || null })) return;
     const ar = fightDie(S, a), gr = fightDie(S, t);
     const At = info.A + ar, Gt = info.G + gr;
@@ -1184,6 +1292,10 @@ const Engine = (() => {
     if (c.give && p.gold < c.give) return `Нужно ${c.give}🪙`;
     if ((c.trash || F.rite.fx.some(op => op[0] === 'trashGold')) && !p.hand.length) return 'Нет карт в руке';
     if (F.rite.fx.some(op => op[0] === 'spy') && (faithBan(S, p, 'spy') || !targetsOf(S, p).length)) return 'Шпионить не у кого';
+    // v10.31: обряды новых вер
+    if (F.rite.fx.some(op => op[0] === 'stealSin')) { const fb = faithBan(S, p, 'no_sin'); if (fb) return `Обет «${D.FAITHS[fb].name}»: брать грехи нельзя`; if (!sinners(S, p).length) return 'У соперников нет грехов'; }
+    if (F.rite.fx.some(op => op[0] === 'plantRow')) { const fb = faithBan(S, p, 'no_dark') || faithBan(S, p, 'spy'); if (fb) return `Обет «${D.FAITHS[fb].name}» не даёт подбрасывать проклятия`; if (!rowCurses(S).length) return 'В ряду владений нет проклятий'; if (!targetsOf(S, p).length) return 'Подбросить некому'; }
+    if (F.rite.fx.some(op => op[0] === 'purgeRow') && !rowCurses(S).length) return 'В ряду владений нет проклятий';
     return null;
   }
   async function rite(S, p, f) {
@@ -1321,6 +1433,7 @@ const Engine = (() => {
   function purgeBlock(S, p, e) {
     if (S.winner !== null || S.players[S.cur] !== p) return 'Сейчас не ваш ход';
     if (!e || !ES(e).bad) return 'Это не проклятие';
+    { const f = faithBan(S, p, 'no_purge'); if (f) return `Обет «${D.FAITHS[f].name}»: снимать с себя проклятия нельзя`; } // v10.31: Чёрный Ковен
     if (!p.turn.rolled) return 'Сначала бросьте кубики';
     if (freePurgeOn(S, p)) return null; // Отец Климент (v10.21): раз в ход — без действия и без золота
     if (buysLeft(S, p) <= 0) return 'Действия на этот ход закончились';
@@ -1457,7 +1570,7 @@ const Engine = (() => {
   }
   // Астролябия: ещё один бросок — только для вас (сколько кубиков — решаете вы)
   async function ownRoll(S, p) {
-    const oneOnly = cursed(p, 'evileye') || sinned(p, 'sloth') || faithBan(S, p, 'oneDie');
+    const oneOnly = cursed(p, 'evileye') || pen(S, p, 'sloth') || faithBan(S, p, 'oneDie');
     const n = oneOnly ? 1 : ((await ask(S, p, { type: 'ownRoll' })) === 2 ? 2 : 1);
     const vals = rollVals(S, n), total = sum(vals), dbl = n === 2 && vals[0] === vals[1];
     log(S, `🎲 Астролябия: ${nm(p)} бросили ещё раз — ${n === 2 ? `${vals[0]}+${vals[1]} = ${total}` : vals[0]}; этот бросок только для них`, p.i, 'roll');
@@ -1474,7 +1587,7 @@ const Engine = (() => {
     if (cursed(p, 'bandits')) { log(S, `   Пиратский рейд: Разбойничий стан — Набеги молчат`, p.i, 'quiet'); return; }
     const ev = [];
     for (const o of opps(S, p)) {
-      const wr = sinned(o, 'wrath') ? sinMul(S) : 0; // Гнев: ещё раз (с Морвеной — ещё два)
+      const wr = pen(S, o, 'wrath') ? sinMul(S) : 0; // Гнев: ещё раз (с Морвеной — ещё два)
       for (const e of raids) {
         const d = ES(e);
         for (let x = 0; x < (m.raidDouble ? 2 : 1) + wr; x++) {
@@ -1598,7 +1711,7 @@ const Engine = (() => {
   async function roll(S, p, n) {
     if (p.turn.rolled || S.winner !== null || S.players[S.cur] !== p) return false;
     const m = mods(S, p);
-    const oneOnly = cursed(p, 'evileye') || sinned(p, 'sloth') || faithBan(S, p, 'oneDie'); // проклятие «Сглаз», грех Лень или обет «Собора Единого»: только один кубик
+    const oneOnly = cursed(p, 'evileye') || pen(S, p, 'sloth') || faithBan(S, p, 'oneDie'); // проклятие «Сглаз», грех Лень или обет «Собора Единого»: только один кубик
     if (n !== 2 || oneOnly) n = 1;
     // чудо «Нашёптанная судьба»: сколько кубиков бросать, решил соперник (запреты на второй кубик сильнее)
     let forced = false;
@@ -1676,7 +1789,7 @@ const Engine = (() => {
       if (guess === total) { p.gold += m.predict; log(S, `${nm(p)}: предсказание сбылось (${guess}) — +${m.predict}🪙`, p.i, 'gold'); }
       else log(S, `${nm(p)}: предсказали ${guess} — не сбылось`, p.i, 'quiet');
     }
-    if (total <= (R.lustLow || 2) && sinned(p, 'lust')) for (let k = sinMul(S); k > 0; k--) await lustLoss(S, p, total); // грех Похоть (v10.18); с Морвеной — две карты
+    if (total <= (R.lustLow || 2) && pen(S, p, 'lust')) for (let k = sinMul(S); k > 0; k--) await lustLoss(S, p, total); // грех Похоть (v10.18); с Морвеной — две карты
     await resolveRoll(S, p, total, { dbl });
     emit(S, 'change');
     return true;
@@ -1789,7 +1902,7 @@ const Engine = (() => {
   async function resolveRoll(S, a, r, ro = {}) {
     const N = S.players.length;
     const ev = [], after = [];
-    const wr = sinned(a, 'wrath') ? sinMul(S) : 0; // грех Гнев (v10.18): чужие Набеги срабатывают на грешнике ещё раз (с Морвеной — ещё два)
+    const wr = pen(S, a, 'wrath') ? sinMul(S) : 0; // грех Гнев (v10.18): чужие Набеги срабатывают на грешнике ещё раз (с Морвеной — ещё два)
     for (let k = 1; k < N && !ro.own; k++) {
       const o = S.players[(a.i - k + N) % N];
       if (R.raidNeighbor && prevOf(S, o) !== a) continue; // набег — в ход любого другого игрока (старый вариант: только того, кто ходит перед владельцем)
@@ -1915,7 +2028,7 @@ const Engine = (() => {
       for (const e of o.estates) {
         const d = ES(e);
         if (d.t !== 'raid' || !d.n.includes(r)) continue;
-        for (let x = 0; x < (m.raidDouble ? 2 : 1) + (sinned(a, 'wrath') ? sinMul(S) : 0); x++) { // «Двойная добыча» и Гнев грешника (с Морвеной — вдвое)
+        for (let x = 0; x < (m.raidDouble ? 2 : 1) + (pen(S, a, 'wrath') ? sinMul(S) : 0); x++) { // «Двойная добыча» и Гнев грешника (с Морвеной — вдвое)
           if (fix(e)) continue;
           move(a.i, o.i, a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) + provB(m, d) - (mods(S, a).raidShield || 0)), gold[a.i]));
         }
@@ -1986,8 +2099,9 @@ const Engine = (() => {
   }
   // обет веры запрещает покупку: Набеги, Земли, Твердыни
   function oathBuy(S, p, src, id) {
-    if (src === 'court') return null;
+    if (src === 'court') { const c = D.COURT[id], f = c && c.sin ? faithBan(S, p, 'no_sin') : null; return f ? `Обет «${D.FAITHS[f].name}»: брать грехи нельзя` : null; } // v10.31: Белый Орден
     const d = D.ESTATES[id]; if (!d) return null;
+    if (d.bad) { const f = faithBan(S, p, 'no_dark'); if (f) return `Обет «${D.FAITHS[f].name}»: подбрасывать проклятия нельзя`; } // v10.31: Обережники
     const f = faithBan(S, p, 'no_' + d.t);
     return f ? `Обет «${D.FAITHS[f].name}»: ${D.FAITHS[f].oathText.replace(/\.$/, '').replace(/^./, (x) => x.toLowerCase())}` : null;
   }
@@ -1996,6 +2110,7 @@ const Engine = (() => {
     const c = D.COURT[id];
     if (c && c.faith && !faithActive(S, p)) return 'Проклятая реликвия: пока она у вас, карты веры не действуют';
     if (c && c.role === 'spy') { const f = faithBan(S, p, 'no_role_spy'); if (f) return `Обет «${D.FAITHS[f].name}»: карты Шпионов играть нельзя`; }
+    if (c && c.scheme) { const f = faithBan(S, p, 'no_dark'); if (f) return `Обет «${D.FAITHS[f].name}»: играть козни нельзя`; } // v10.31: Обережники
     return null;
   }
   // «Ярмарка» — покупка на рынке без траты действия (свойства лордов и карт). Возвращает вид или null
@@ -2178,7 +2293,7 @@ const Engine = (() => {
   // грех Зависть: соперник нанял знамя — завистник отдаёт 1🪙 в банк
   function envyHire(S, p) {
     const k = sinMul(S);
-    for (const o of opps(S, p)) if (sinned(o, 'envy') && o.gold > 0) { const v = Math.min(k, o.gold); o.gold -= v; log(S, `   ${nm(o)}: Зависть — −${v}🪙, ${nm(p)} наняли знамя${k > 1 ? ' (Морвена: вдвое)' : ''}`, o.i, 'sin'); }
+    for (const o of opps(S, p)) if (pen(S, o, 'envy') && o.gold > 0) { const v = Math.min(k, o.gold); o.gold -= v; log(S, `   ${nm(o)}: Зависть — −${v}🪙, ${nm(p)} наняли знамя${k > 1 ? ' (Морвена: вдвое)' : ''}`, o.i, 'sin'); }
   }
   // найм без цены и без действия (Гордыня, призыв семи грехов): из ряда, как обычный найм — с наградой знамени и свойствами «за новое знамя»
   async function freeHire(S, p, id, why) {
@@ -2200,17 +2315,21 @@ const Engine = (() => {
 
   // ---------- грехи и покаяние (v10.15, модуль «Вера») ----------
   // купили грех — он ложится перед игроком, «Сейчас» срабатывает тут же; новый грех срывает покаяние; все семь — призыв
-  async function takeSin(S, p, id) {
+  async function takeSin(S, p, id, from) {
     const c = D.COURT[id];
     (p.sins = p.sins || []).push(id);
-    log(S, `😈 ${nm(p)} взяли грех «${c.name}»: ${c.pen}`, p.i, 'sin');
-    if (ritualSlots(p).length && !sinSafe(p)) burnRitual(S, p, 'новый грех'); // Целестин: ритуал идёт дальше
-    emit(S, 'sin', { p: p.i, id });
+    log(S, from ? `😈 ${nm(p)} забрали у ${nmG(from)} грех «${c.name}»: ${c.pen}` : `😈 ${nm(p)} взяли грех «${c.name}»: ${c.pen}`, p.i, 'sin');
+    // грех сжигает ритуалы (Целестин — нет; ритуалы Алой Чаши — тоже нет, v10.31)
+    if (!sinSafe(p)) for (const R0 of RSLOTS.map(k => p[k]).filter(Boolean)) if (!sinOkFaith(RIT[R0.id].faith)) { const k = slotOf(p, R0); if (k) burnRitual(S, p, 'новый грех', k); }
+    emit(S, 'sin', { p: p.i, id, from: from ? from.i : null });
     if (p.penance) { p.penance = null; p.penanceFail = S.turnNo; log(S, `🕯 Покаяние ${nmG(p)} сорвано: новый грех`, p.i, 'fail'); emit(S, 'penance', { p: p.i, fail: true }); }
-    await sinNow(S, p, c.sin);
+    if (!from) await sinNow(S, p, c.sin); // «Искушение»: забранный грех без «Сейчас»
+    { const g = mods(S, p).sinTakeGold || 0; if (g) { p.gold += g; log(S, `   ${modSources(S, p, 'sinTakeGold').join(', ') || 'Алая Чаша'}: +${g}🪙 за грех`, p.i, 'gold'); } } // Алая Чаша I
+    for (const o of opps(S, p)) { const g = mods(S, o).oppSinGold || 0; if (g) { o.gold += g; log(S, `${modSources(S, o, 'oppSinGold').join(', ') || 'Белый Орден'}: ${nm(o)} +${g}🪙 — ${nm(p)} взяли грех`, o.i, 'gold'); } } // Белый Орден II, «Сладкий яд»
+    ritualEvent(S, p, 'sin');
     // Сводня Мелания (v10.21): соперник взял грех — она берёт у него золото (после «Сейчас»)
     for (const o of opps(S, p)) { const f = mods(S, o).sinFee || 0; if (!f || S.winner !== null) continue; const v = Math.min(f, p.gold); if (v) { p.gold -= v; o.gold += v; log(S, `${modSources(S, o, 'sinFee').join(', ') || 'Мелания'}: ${nm(o)} берут ${v}🪙 у ${nmG(p)} за грех`, o.i, 'steal'); } }
-    if (S.winner === null && sinCount(p) >= 7 && !p.summoned) await summon(S, p);
+    if (S.winner === null && sinCount(p) >= summonAt(S, p) && !p.summoned) await summon(S, p);
     emit(S, 'change');
   }
   async function sinNow(S, p, key) {
@@ -2268,7 +2387,8 @@ const Engine = (() => {
   async function summon(S, p) {
     p.summoned = true;
     const n = R.sinSummon || 7;
-    log(S, `😈 ${nm(p)} собрали все семь грехов — призыв: до ${D.banners(n)} бесплатно и без действия`, p.i, 'sin');
+    const have = sinCount(p);
+    log(S, `😈 ${nm(p)} собрали ${have >= 7 ? 'все семь грехов' : `${have} ${D.plural(have, 'грех', 'греха', 'грехов')} (Алая Чаша)`} — призыв: до ${D.banners(n)} бесплатно и без действия`, p.i, 'sin');
     emit(S, 'summon', { p: p.i });
     for (let k = 0; k < n && S.winner === null; k++) {
       const opts = [];
@@ -2285,6 +2405,7 @@ const Engine = (() => {
     if (!on(S, 'faith') || !faithsOf(S, p).length) return 'Каяться может только тот, кто принял веру';
     if (!faithActive(S, p)) return 'Проклятая реликвия: пока она у вас, каяться нельзя';
     if (!(p.sins || []).length) return 'Грехов нет — каяться не в чем';
+    { const f = faithBan(S, p, 'no_penance'); if (f) return `Обет «${D.FAITHS[f].name}»: каяться нельзя`; } // v10.31
     if (p.penance) return `Покаяние уже идёт: сделан шаг ${p.penance.step} из 4`;
     if (p.turn.rolled) return 'Начать покаяние можно только до броска';
     if (p.penanceFail === S.turnNo) return 'Покаяние сорвалось в этот ход — начать заново можно со следующего';
@@ -2368,7 +2489,7 @@ const Engine = (() => {
     if ((p.miracles || []).includes(id)) return 'Ритуал пройден — чудо уже ваше';
     if (faithDone(p, W.faith)) return 'У этой веры ритуал уже пройден';
     if (ritualSlots(p).some(k => p[k].id === id)) return 'Этот ритуал уже идёт';
-    if ((p.sins || []).length && !sinSafe(p)) return 'На вас грех — сначала покаяние';
+    if ((p.sins || []).length && !sinSafe(p) && !sinOkFaith(W.faith)) return 'На вас грех — сначала покаяние';
     if (cursed(p, 'relic')) return 'Проклятая реликвия: вера не действует';
     return null;
   }
@@ -2432,6 +2553,8 @@ const Engine = (() => {
       case 'banDir': return allBans(p).filter(id => D.BAN[id].dir === st.dir).length;
       case 'banners': return regCount(p);
       case 'hand': return p.hand.length;
+      case 'sins': return (p.sins || []).length; // v10.31
+      case 'cursesOut': return opps(S, p).reduce((t, o) => t + o.estates.filter(e => ES(e).bad && e.by === p.i).length, 0);
     }
     return 0;
   }
@@ -2466,6 +2589,7 @@ const Engine = (() => {
     if (!ritualSlots(p).length || cursed(p, 'relic')) return;
     ritualTick(S, p);
     const did = (p.turn && p.turn.did) || {};
+    if (p.estates.some(e => ES(e).bad)) did.cursed = true; // v10.31: «3 хода подряд на вас нет проклятий»
     for (const R0 of [p.ritual, p.ritual2]) {
       if (!R0) continue;
       RIT[R0.id].steps.forEach((st, i) => {
@@ -2849,10 +2973,10 @@ const Engine = (() => {
         if (R.raidNeighbor && prevOf(S, o) !== p) continue;
         if (cursed(o, 'bandits')) continue; // его Набеги молчат
         const mo = mods(S, o);
-        const tm = (mo.raidDouble ? 2 : 1) + (sinned(p, 'wrath') ? sinMul(S) : 0); // «Двойная добыча» соперника и наш Гнев (с Морвеной — вдвое)
+        const tm = (mo.raidDouble ? 2 : 1) + (pen(S, p, 'wrath') ? sinMul(S) : 0); // «Двойная добыча» соперника и наш Гнев (с Морвеной — вдвое)
         for (const e of o.estates) { const d = ES(e); if (d.t === 'raid' && !e.ruined && d.n.includes(r)) for (let k = 0; k < tm; k++) { const x = Math.min(d.inc + (mo.redBonus || 0), g); v -= x; g -= x; } }
       }
-      if (r <= (R.lustLow || 2) && sinned(p, 'lust')) v -= (this.avgPower(S, p) + 1) * sinMul(S); // Похоть: карта уйдёт сопернику (с Морвеной — две)
+      if (r <= (R.lustLow || 2) && pen(S, p, 'lust')) v -= (this.avgPower(S, p) + 1) * sinMul(S); // Похоть: карта уйдёт сопернику (с Морвеной — две)
       for (const pl of p.plots) if (pl.kind === 'dice' && pl.nums && pl.nums.includes(r)) v += 4;
       return v;
     },
@@ -2901,12 +3025,12 @@ const Engine = (() => {
       else if (key === 'gluttony') now = Math.min(5, p.deck.length + p.discard.length) * this.avgPower(S, p) * 0.8;
       else if (key === 'sloth') now = this.incomeEst(S, p) + 8;
       else if (key === 'lust') { const avg = this.avgPower(S, p); for (const o of opps(S, p)) { const vs = o.discard.filter(id => D.COURT[id] && !D.COURT[id].scheme && !D.COURT[id].sin && !D.COURT[id].rule).map(id => this.power(S, p, id, avg)).sort((x, y) => y - x).slice(0, R.lustTake || 3); const good = vs.filter(x => x > avg); now = Math.max(now, good.reduce((t, x) => t + x, 0) * 1.2 + good.length * 0.5); } }
-      let pen = this.sinPen(S, p, key) * (key === 'sloth' ? 1 : sinMul(S)) * T; // Морвена — наказания вдвое
-      if (on(S, 'faith') && faithsOf(S, p).length) pen = Math.min(pen, 16); // с верой штраф снимается покаянием
-      if (!sinSafe(p)) for (const k of ritualSlots(p)) pen += 3 * p[k].marks.filter(Boolean).length + 2; // грех сожжёт отметки ритуала (Целестин — нет)
-      pen += 6 * miraclesOn(p).length; // и заглушит чудеса, пока не покаешься
+      let penV = miracleOn(p, 'sinFree') ? 0 : this.sinPen(S, p, key) * (key === 'sloth' ? 1 : sinMul(S)) * T; // Морвена — наказания вдвое; «Владыка пороков» — без наказаний
+      if (on(S, 'faith') && faithsOf(S, p).length) penV = Math.min(penV, 16); // с верой штраф снимается покаянием
+      if (!sinSafe(p)) for (const k of ritualSlots(p)) penV += 3 * p[k].marks.filter(Boolean).length + 2; // грех сожжёт отметки ритуала (Целестин — нет)
+      penV += 6 * miraclesOn(p).length; // и заглушит чудеса, пока не покаешься
       const have = sinCount(p); if (!p.summoned && have >= 4) now += (have - 3) * 8; // ближе к семи грехам — ближе призыв
-      return now - pen - 3; // запас: парные партии — без запаса грешный бот выигрывал 46 из 100, с запасом 3 — 49 из 100
+      return now - penV - 3; // запас: парные партии — без запаса грешный бот выигрывал 46 из 100, с запасом 3 — 49 из 100
     },
     // вред от проклятия у нас за остаток партии — стоит ли тратить действие и 2🪙, чтобы его снять
     badHarm(S, p, e) { return this.curseRound(S, p, ES(e).bad) * this.horizon(S); },
@@ -2942,7 +3066,7 @@ const Engine = (() => {
     },
     // v10.22: Астролябия — ценность броска «только для вас» (только свои владения)
     ownRollEV(S, p, n) {
-      if (n === 2 && (cursed(p, 'evileye') || sinned(p, 'sloth') || faithBan(S, p, 'oneDie'))) return -1;
+      if (n === 2 && (cursed(p, 'evileye') || pen(S, p, 'sloth') || faithBan(S, p, 'oneDie'))) return -1;
       let ev = 0; const m = mods(S, p);
       for (let r = 1; r <= 12; r++) {
         const pr = pRoll(n, r); if (!pr) continue;
@@ -2982,7 +3106,7 @@ const Engine = (() => {
       return [b, d0];
     },
     diceCount(S, p) {
-      if (cursed(p, 'evileye') || sinned(p, 'sloth') || faithBan(S, p, 'oneDie')) return 1;
+      if (cursed(p, 'evileye') || pen(S, p, 'sloth') || faithBan(S, p, 'oneDie')) return 1;
       if (this.ritualAvoid(S, p, 'twoDice')) return 1; // ритуал: воздержание — один кубик
       if (this.ritualNeeds(S, p).double) return 2;      // ритуал: нужен дубль
       if (p.skill === 'novice' && rnd(S) < 0.35) return rnd(S) < 0.5 ? 1 : 2;
@@ -3474,8 +3598,8 @@ const Engine = (() => {
           case 'cleanCapture': v += on(S, 'sieges') ? 2.5 : 0; break;
           case 'sinDouble': { // Морвена (v10.30): наказания всех грехов — вдвое; выгодно, когда грешат соперники, а не мы
             if (!on(S, 'faith')) break;
-            const pen = (q) => (q.sins || []).reduce((t, id) => { const k = D.COURT[id].sin; return t + (k === 'sloth' ? 0 : this.sinPen(S, q, k)); }, 0);
-            v += Math.max(-3, (opps(S, p).reduce((t, o) => t + pen(o), 0) - 1.5 * pen(p)) * T * 0.5) + 0.5; break;
+            const penOf = (q) => (q.sins || []).reduce((t, id) => { const k = D.COURT[id].sin; return t + (k === 'sloth' ? 0 : this.sinPen(S, q, k)); }, 0);
+            v += Math.max(-3, (opps(S, p).reduce((t, o) => t + penOf(o), 0) - 1.5 * penOf(p)) * T * 0.5) + 0.5; break;
           }
           case 'curseSure': v += on(S, 'bad') ? T * 0.3 + 2 : 0; break;
           case 'curseIncome': v += on(S, 'bad') ? n * T * (opps(S, p).reduce((t, o) => t + o.estates.filter(e => ES(e).bad && e.by === p.i).length, 0) + 0.3) : 0; break;
@@ -4276,13 +4400,47 @@ const Engine = (() => {
   };
 
   const build = (S, p, kind, id) => hire(S, p, id == null ? kind : id); // старое имя
+  // v10.31: веры «Око Провидца» и «Собор Единого» убраны. Партия из сохранения: на их место — вера того же направления
+  // (Око → Алая Чаша, Собор → Чёрный Ковен; без «Бед» — другая вера 🔗); у кого была старая вера — та же замена и карты новой веры.
+  // Чудеса и ритуалы старых вер и их карты уходят. Повторный вызов ничего не меняет.
+  const GONE_FAITH = { seer: { dir: 'sci', to: ['chalice'] }, cathedral: { dir: 'int', to: ['coven', 'shade'] } };
+  function migrate(S) {
+    if (!S || !S.players) return S;
+    const okF = (f) => !!D.FAITHS[f], okR = (id) => !!RIT[id], okC = (id) => !!D.COURT[id];
+    let n = 0; const cut = (arr, ok) => { if (!Array.isArray(arr)) return arr; const r = arr.filter(ok); n += arr.length - r.length; return r; };
+    const swap = {}; // старая вера → новая
+    const row = Array.isArray(S.faithRow) ? S.faithRow : [];
+    for (const f of row) if (!okF(f)) {
+      const g = GONE_FAITH[f], fit = (x) => okF(x) && !row.includes(x) && !Object.values(swap).includes(x) && (!S.mod || cardOn(S, 'faith', x));
+      const to = g ? (g.to.find(fit) || Object.keys(D.FAITHS).find(x => D.FAITHS[x].dir === g.dir && fit(x))) : null;
+      if (to) swap[f] = to;
+    }
+    if (Array.isArray(S.faithRow)) { S.faithRow = S.faithRow.map(f => swap[f] || f); S.faithRow = cut(S.faithRow, okF); }
+    if (S.faithPool) { for (const f in S.faithPool) if (!okF(f)) delete S.faithPool[f]; else S.faithPool[f] = cut(S.faithPool[f], okC); }
+    for (const f in swap) { S.faithPool = S.faithPool || {}; if (!S.faithPool[swap[f]]) S.faithPool[swap[f]] = (D.FAITHS[swap[f]].cards || []).filter(okC); }
+    S.courtDeck = cut(S.courtDeck, okC); S.courtRow = cut(S.courtRow, okC);
+    for (const p of S.players) {
+      const had = (p.faiths || []).filter(f => !okF(f));
+      p.faiths = cut((p.faiths || []).map(f => (swap[f] && !(p.faiths || []).includes(swap[f]) ? swap[f] : f)), okF);
+      for (const f of had) { const to = swap[f]; if (to && p.faiths.includes(to) && S.faithPool && S.faithPool[to] && S.faithPool[to].length) (p.discard = p.discard || []).push(...S.faithPool[to].splice(0)); }
+      p.miracles = cut(p.miracles || [], okR);
+      for (const k of RSLOTS) if (p[k] && !okR(p[k].id)) { p[k] = null; n++; }
+      packRituals(p);
+      for (const k of ['deck', 'hand', 'discard', 'inPlay', 'seats', 'trashed', 'sins']) if (Array.isArray(p[k])) p[k] = cut(p[k], okC);
+      if (Array.isArray(p.plots)) p.plots = cut(p.plots, (x) => !x || !x.id || okC(x.id));
+      if (p.turn && Array.isArray(p.turn.played)) p.turn.played = cut(p.turn.played, okC);
+    }
+    if (n || Object.keys(swap).length) { refill(S); if (Array.isArray(S.log)) log(S, `Обновление 10.31: ${Object.keys(swap).length ? `веры ${Object.keys(swap).map(f => `«${f === 'seer' ? 'Око Провидца' : 'Собор Единого'}» → «${D.FAITHS[swap[f]].name}»`).join(', ')}` : 'карты убранных вер ушли из партии'}`, null, 'info'); }
+    return S;
+  }
   return {
     D, R, on, needOf, goal, goalText, meetsGoal, cardOn, houseOn, setHooks, newGame, runTurn, startOfTurn, play, roll, buy, hire, build, retire, fetchCard, endTurn, adoptFaith, renounceFaith, canAdopt, faithReq, faithMax,
     SKILL, SKILL_NAMES, SCORE_W, mods, prod, sym, walls, upkeepCost, unionsOf, unionNeed, unionCount, regCount, banCost, hireBlock, faithBan, faithsOf, tierList, rowOf, allBans, upkeepOf, marketPrice, buysLeft, basicLeft,
-    _t: { applyFx: (...a) => applyFx(...a), resolveRoll: (...a) => resolveRoll(...a), payUpkeep: (...a) => payUpkeep(...a), doSpy: (...a) => doSpy(...a), refreshRows, startOfTurn: (...a) => startOfTurn(...a), ritualEndTurn: (...a) => ritualEndTurn(...a), ritualTick: (...a) => ritualTick(...a), returnBorrowed: (...a) => returnBorrowed(...a), borrowCard: (...a) => borrowCard(...a), lustLoss: (...a) => lustLoss(...a), envyHire: (...a) => envyHire(...a), markStep: (...a) => markStep(...a) }, // для тестов
+    _t: { applyFx: (...a) => applyFx(...a), resolveRoll: (...a) => resolveRoll(...a), payUpkeep: (...a) => payUpkeep(...a), doSpy: (...a) => doSpy(...a), refreshRows, startOfTurn: (...a) => startOfTurn(...a), ritualEndTurn: (...a) => ritualEndTurn(...a), ritualTick: (...a) => ritualTick(...a), returnBorrowed: (...a) => returnBorrowed(...a), borrowCard: (...a) => borrowCard(...a), lustLoss: (...a) => lustLoss(...a), envyHire: (...a) => envyHire(...a), markStep: (...a) => markStep(...a), doPlantEstate: (...a) => doPlantEstate(...a), defended: (...a) => defended(...a) }, // для тестов
     cuFrom, modParts, incomeParts, dawnParts, guardOf, spyWalls, oathFree, discardOf, playedOf, takeFromDiscard, backToDeck, purgeBad, purgeBlock, prodSources, dawnGold, modSources, fetchLeft,
     nmG, shortG, canOwnEstate, plotSlots, seatMax, fairLimit, fairOf, isCursed, cursed, sinned, sinCount, takeSin, startPenance, penanceBlock,
     rollPreview, RIT, ritualOn, ritualsFor, ritualsOf, ritualBlock, startRitual, ritualAct, ritualActBlock, ritualProgress, ritualSlots, twoRit, sinSafe,
+    migrate, sinHurts: pen, darkImmune, rowCurses, sinners, summonAt, sinOkFaith, // v10.31
     stageOf, hitsRoll, swapOwnOpts, swapRowOpts, swapDiff, // v10.22
     takeLoan, loanBlock, cycleCard, cycleBlock, swapMarket, swapBlock, swapRow, swapHand, freePurgeOn, delistBlock, delistCard, delistOptions, delistLeft, depositBlock, depositGold, haveNow, miraclesOf, miraclesOn, miracleOn, deckTopOf, borrowIdx, handFree, upkeepCost, extraCost, goalShort, attackOdds, rite, riteBlock, faithStage, faithCandles, oathBuy, oathPlay, canSeat, seatFromDiscard, unseatOptions, handSize, siegeOdds, razeOdds, spyInfo, capturable, destroyable, targetsOf, sameFaith, truce, buyAction, canBuyAction, extraOn, behindLeader, hireFree, pRoll, estateIncome, nm, ES, Bot, rnd, PERSONAS, NATURAL,
   };

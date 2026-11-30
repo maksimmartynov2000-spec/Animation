@@ -45,7 +45,8 @@
   const TIERM = { v: { name: 'Вассал', metal: '#b07a43', icon: '🚩' }, l: { name: 'Лорд', metal: '#c8ccd4', icon: '👑' }, g: { name: 'Великий лорд', metal: '#e8c45a', icon: '🧭' } };
   const FAITHC = { grain: ['#b8902a', '#6e5414'], star: ['#3e5fa8', '#22346b'], flame: ['#b5462a', '#6e2412'], shade: ['#4a3f63', '#271f38'],
     bounty: ['#c49a3a', '#7a5a14'], seer: ['#4f7cc0', '#284780'], blade: ['#c0603e', '#7a3018'], circle: ['#6d5a8f', '#3a2c55'],
-    cathedral: ['#2f8c84', '#165550'], ash: ['#5f6a72', '#30383e'], harvest: ['#5f9a5a', '#2f5a2c'], mercy: ['#6aa6a0', '#2f5f5a'] };
+    cathedral: ['#2f8c84', '#165550'], ash: ['#5f6a72', '#30383e'], harvest: ['#5f9a5a', '#2f5a2c'], mercy: ['#6aa6a0', '#2f5f5a'],
+    chalice: ['#a8324e', '#5a1226'], order: ['#7d8fa3', '#3c4b5c'], coven: ['#5b3f7a', '#24163a'], ward: ['#3a86a8', '#174a62'] }; // v10.31: новые веры
   const HOUSE = { deer: ['#4f6b3a', '#2f4422'], owl: ['#b8862a', '#6e4d0c'], wolf: ['#7d2a2a', '#4a1515'], rose: ['#6a3d63', '#3d1f3a'], serpent: ['#2f7f7a', '#17504c'], moon: ['#33406e', '#1f2747'], bear: ['#7a5230', '#4b2e16'], lion: ['#b06a1c', '#6e3c0c'], eagle: ['#56606e', '#343b46'], sun: ['#2f78a6', '#1a4c6e'] };
   const GREAT = ['#b8902a', '#6e5414'], FOREIGN = ['#2f8a80', '#16504a'];
   const RULEC = { envy: ['#8f3a33', '#5a1d19'], support: ['#3f7a4e', '#234a2e'], alms: ['#1f7a74', '#134f4b'], lore: ['#2b5ca3', '#1d3f72'], trade: ['#a8781c', '#6e4d0c'] };
