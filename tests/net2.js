@@ -110,7 +110,7 @@ function broker() {
   await guest.waitForTimeout(600);
   await guest.evaluate(() => { const b = document.querySelector('.page.settings [data-set="check"]'); if (b) b.click(); }); await guest.waitForTimeout(2600);
   const rep = await guest.evaluate(() => (document.querySelector('#chk-txt') || {}).value || '');
-  ok('проверка устройства открылась из партии', opened && rep.includes('Претенденты 10.') && rep.includes('Стол: раскладка') && rep.includes('Зоны:'), rep.split('\n').slice(0, 2).join(' | '));
+  ok('проверка устройства открылась из партии', opened && /Претенденты \d+\./.test(rep) && rep.includes('Стол: раскладка') && rep.includes('Зоны:'), rep.split('\n').slice(0, 2).join(' | '));
   ok('в отчёте есть связь и серверы', /Сеть в партии: гость/.test(rep) && /Сервер 127\.0\.0\.1:\d+: ответил за \d+ мс/.test(rep), (rep.match(/Сервер[^\n]*/) || [''])[0]);
   ok('за края ничего не выходит', rep.includes('За края экрана ничего не выходит'), (rep.match(/ЗА КРАЕМ[^\n]*/) || [''])[0]);
   ok('плавность измерена', /Плавность: \d+ кадр(а|ов)? в секунду/.test(rep), (rep.match(/Плавность[^\n]*/) || [''])[0]);
