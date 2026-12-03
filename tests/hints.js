@@ -86,7 +86,8 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME]; me.seats = ['chronicler']; if (!me.discard.length) me.discard.push('tax'); V.redraw(); });
   await p.waitForTimeout(500);
   const s13 = await p.evaluate(() => ({ ex: [...document.querySelectorAll('.exline [data-act="ex"]')].map(x => x.dataset.k).join(','), disc: (document.querySelector('.handz .pile.disc') || {}).className || '' }));
-  ok('Летописец: «взять из сброса» в строке, сброс светится', /fetch/.test(s13.ex) && /glow/.test(s13.disc), JSON.stringify(s13));
+  const noSeats = await p.evaluate(() => (DATA.RULES.off11 || []).includes('seats')); // 11.0: «Придворных» нет — места при дворе не работают
+  if (!noSeats) ok('Летописец: «взять из сброса» в строке, сброс светится', /fetch/.test(s13.ex) && /glow/.test(s13.disc), JSON.stringify(s13));
   if (/fetch/.test(s13.ex)) {
     await p.click('.exline [data-act="ex"][data-k="fetch"]'); await p.waitForTimeout(700);
     const s14 = await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return s ? { t: /Сброс двора/.test(s.innerText), take: s.querySelectorAll('[data-act="fetch"]').length } : null; });

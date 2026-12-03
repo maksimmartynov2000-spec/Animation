@@ -21,7 +21,7 @@
     tax: () => ({ v: '0', i: 'gold', c: 'доход его 🟩 Ремёсел получает тот, кто подбросил', big: true }),
     blight: () => ({ v: '0', i: 'gold', c: 'его 🟦 Земли не приносят дохода', big: true }),
     quarantine: () => ({ c: 'он не покупает владения', big: true }),
-    bandits: () => ({ v: '✕', i: 'raid', c: 'его 🟥 Набеги и 🟪 Твердыни не срабатывают', big: true }),
+    bandits: () => ({ v: '✕', i: 'raid', c: 'его 🟥 Набеги не срабатывают', big: true }),
     walls: (d) => ({ v: `−${Math.abs(d.walls || 0)}`, i: 'wall', c: 'его 🧱 Стены слабее', big: true }),
     evileye: () => ({ v: '1', i: 'dice', c: 'он бросает только один кубик', big: true }),
     relic: () => ({ v: '✕', i: 'faith', c: 'его вера не действует: ни ступени, ни обряд, ни карты веры', big: true }),
@@ -84,6 +84,7 @@
     if (eff === 'handCard') return 'случайная карта из его руки — вам в руку';
     return '';
   }
+  const RR = () => (typeof DATA !== 'undefined' ? DATA : require('./data.js')).RULES; // 11.0: осада в руины
   function fx(list) {
     return (list || []).map(([k, a, b, c]) => {
       switch (k) {
@@ -102,10 +103,11 @@
         case 'fairCourt': return { i: 'action', c: 'Ярмарка: карта двора без действия' };
         case 'reroll': return { i: 'reroll', c: 'сыграйте до броска: в этот ход можно перебросить кубики' };
         case 'forage': return { v: `+${b}`, i: 'gold', c: `заберите у самого богатого, у кого ${SYM[a]} меньше, чем у вас` };
-        case 'siege': return { pre: 'siege', v: `+${a}`, i: 'war', c: 'победа — возьмите любое его владение до 4🪙 (оно в руинах)' };
+        case 'siege': return { pre: 'siege', v: `+${a}`, i: 'war', c: RR().siegeRuin ? `победа: владение в руинах, +${RR().siegeGold}🪙` : 'победа — возьмите любое его владение до 4🪙 (оно в руинах)' };
         case 'stageGold': return { v: `+${a}`, i: 'gold', c: 'за каждую ступень вашей веры (I–III)' };
         case 'perPlayed': return { v: `+${b}`, i: 'gold', c: `за каждую сыгранную в этот ход «Подать»` };
-        case 'raze': return { pre: 'raze', v: `+${a}`, i: 'war', c: `победа — его владение на ваш выбор${b >= 99 ? '' : ` до ${b}🪙`} ${c === 'wall' ? 'и одна стена разрушаются' : 'разрушается'}${c === 'nowalls' ? '; его стены не в счёт' : ''}` };
+        case 'raze': if (RR().siegeRuin) return { pre: 'siege', v: `+${a}`, i: 'war', c: `победа: владение${c === 'wall' ? ' и стена' : ''} в руинах, +${RR().siegeGold}🪙${c === 'nowalls' ? '; стены не в счёт' : ''}` };
+        return { pre: 'raze', v: `+${a}`, i: 'war', c: `победа — его владение на ваш выбор${b >= 99 ? '' : ` до ${b}🪙`} ${c === 'wall' ? 'и одна стена разрушаются' : 'разрушается'}${c === 'nowalls' ? '; его стены не в счёт' : ''}` };
         case 'plant': return { pre: 'spy', v: `+${a}`, i: 'int', c: 'купили или сыграли — подсуньте сопернику: удача — беда в его сбросе, провал — замешайте в колоду двора' };
         case 'trashGold': return { v: `до ${a}`, i: 'trash', c: `${plural(a, 'карты', 'карт', 'карт')} из руки уберите из игры, +${b}🪙 за каждую` };
         case 'spy': return { pre: 'spy', v: `+${a}`, i: 'int', c: `удача — ${spyCap(b, c)}` };
@@ -117,7 +119,7 @@
         case 'snatch': return { v: '+1', i: 'card', c: 'из сброса соперника — вам в руку' };
         case 'fetchOne': return { v: '+1', i: 'card', c: 'из своего сброса — в руку, кроме сыгранных в этот ход' };
         case 'goldPerBanner': return { v: `+${a}`, i: 'gold', x: 'banner', c: 'за каждое ваше знамя' };
-        case 'shield': return { i: 'raid', c: 'до конца вашего следующего хода чужие Набеги и Твердыни у вас ничего не забирают' };
+        case 'shield': return { i: 'raid', c: 'до конца вашего следующего хода чужие Набеги у вас ничего не забирают' };
         case 'levy': return { v: `+${a}`, i: 'gold', c: 'заберите у самого богатого соперника' };
         case 'unseat': return { i: 'seat', c: 'опала: придворный соперника — в его сброс' };
         // ---------- v10.22: фамильные карты Домов ----------
@@ -125,7 +127,10 @@
         case 'swapEstate': return { v: '⇄', i: 'gold', c: 'своё владение — на владение из ряда рынка; дороже — доплатите разницу' };
         case 'drawPerSym': return { v: '+1', i: 'card', x: a, c: `за каждые ${b} ваших значка` };
         case 'ownRoll': return { v: '+1', i: 'dice', c: 'бросок только для вас: срабатывают ваши владения, у соперников — ничего' };
-        case 'goldPerCapture': return { v: `+${a}`, i: 'gold', x: 'siege', c: `за каждое владение, захваченное вами за партию (пока ни одного — +${b}🪙)` };
+        case 'goldPerCapture': return { v: `+${a}`, i: 'gold', x: 'siege', c: RR().siegeRuin ? `за каждую вашу удачную осаду за партию (пока ни одной — +${b}🪙)` : `за каждое владение, захваченное вами за партию (пока ни одного — +${b}🪙)` };
+        case 'siegeGold': return { v: `+${a}`, i: 'gold', x: 'siege', c: 'к осадам в этот ход' };
+        case 'spyGold': return { v: `+${a}`, i: 'gold', x: 'spy', c: 'к шпионажам в этот ход' };
+        case 'again': return { i: 'card', c: 'ещё раз первый эффект' };
         case 'raidNow': return a ? { v: `+${a}`, i: 'gold', x: 'raid', c: 'за каждый ваш Набег — сразу, с каждого соперника' } : { v: '!', i: 'raid', c: 'ваши Набеги — прямо сейчас, у каждого соперника' };
         case 'landUp': return { pre: 'land', v: `+${a}`, i: 'gold', c: 'одной вашей Земле — до конца партии' };
         case 'sleep': return { pre: 'dice', v: `+${a}`, i: 'gold', x: 'land', c: 'до броска: в этот ход без броска — за каждую вашу Землю' };
@@ -145,12 +150,16 @@
       const [k, a, b, cc] = c.pfx[0], [, a0, b0, c0] = c.fx[0];
       const same = k === 'spy' ? b === b0 : true;
       if (same) {
-        const what = k === 'siege' ? 'захват' : k === 'raze' ? 'разрушение' : 'шпионаж';
+        const what = (k === 'siege' || k === 'raze') && RR().siegeRuin ? 'осада' : k === 'siege' ? 'захват' : k === 'raze' ? 'разрушение' : 'шпионаж';
         const extra = k === 'spy' && cc !== c0 ? ` (ценой до ${cc}🪙)` : k === 'raze' && b !== b0 ? ` (ценой до ${b}🪙)` : '';
         plot = [{ pre: k, v: `+${a}`, i: k === 'spy' ? 'int' : 'war', c: `${what}, как выше${extra}` }];
       }
     }
-    const ally = !c.ally ? null : JSON.stringify(c.ally) === JSON.stringify(c.fx) && c.fx.length === 1 && c.fx[0][0] === 'forage' ? [{ c: 'ещё раз то же' }] : fx(c.ally);
+    // 11.0: свита по ролям — одна на роль (RULES11.ROLE_ALLY), если у карты нет своей
+    const DD = typeof DATA !== 'undefined' ? DATA : require('./data.js');
+    const R11 = typeof RULES11 !== 'undefined' ? RULES11 : require('./rules11.js');
+    const al = c.ally || (DD.RULES.roleAlly && c.role && R11.ROLE_ALLY[c.role]) || null;
+    const ally = !al ? null : JSON.stringify(al) === JSON.stringify(c.fx) && c.fx.length === 1 && c.fx[0][0] === 'forage' ? [{ c: 'ещё раз то же' }] : fx(al);
     return { play: fx(c.fx), ally, plot: c.plot ? { kind: c.plot, n: c.pn || null, chips: plot } : null,
       seat: c.seat ? mods(c.seat.mods, c.seat.prod).map(x => (x.c === 'постоянно' ? Object.assign({}, x, { c: 'значок, пока сидит' }) : x)) : null };
   }
@@ -238,7 +247,7 @@
     walls: (n) => ({ v: `+${n}`, i: 'wall' }),
     siegeWinGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'за каждую вашу победу в захвате или разрушении' }),
     redBonus: (n) => ({ pre: 'raid', v: `+${n}`, i: 'gold', c: 'каждый ваш Набег забирает больше' }),
-    raidShield: (n) => ({ pre: 'raid', v: `−${n}`, i: 'gold', c: 'чужие Набеги и Твердыни берут у вас меньше' }),
+    raidShield: (n) => ({ pre: 'raid', v: `−${n}`, i: 'gold', c: 'чужие Набеги берут у вас меньше' }),
     holdBonus: (n) => ({ pre: 'hold', v: `+${n}`, i: 'gold', c: 'каждая ваша Твердыня забирает больше' }),
     landBuyGold: (n) => ({ pre: 'land', v: `+${n}`, i: 'gold', c: 'вернуть, когда покупаете Землю (но Земля — не дешевле 1🪙)' }),
     lordIncome: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждого вашего лорда и великого лорда' }),

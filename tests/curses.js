@@ -1,5 +1,5 @@
 // v10.14: проклятия и козни на экране партии. Купить проклятие на рынке — выбрать, кому подбросить (шпионаж), — оно у соперника;
-// своё проклятие снять на странице «Двор» (действие и 2🪙); сыграть козни из руки — шпионаж, после карта уходит в колоду двора.
+// своё проклятие снять на странице «Двор» (действие и 2🪙); сыграть козни из руки — шпионаж, после карта уходит из игры (11.0: беды одноразовые).
 // node curses.js [file]
 const { chromium } = require('playwright');
 const SP = require('path').join(__dirname, '..', '.work') + '/';
@@ -52,7 +52,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   await p.evaluate(() => { for (const s of document.querySelectorAll('.page, .scrim')) if (s.close) s.close(); });
   await p.keyboard.press('Escape').catch(() => {}); await p.waitForTimeout(400);
 
-  // 3. сыграть козни «Поджог»: шпионаж, соперник теряет 4🪙, карта уходит в колоду двора
+  // 3. сыграть козни «Поджог»: шпионаж, соперник теряет 4🪙, карта уходит из игры (11.0: беды одноразовые)
   await p.evaluate(() => { const V = window.__VD, S = V.S, me = S.players[V.ME], op = S.players[1 - V.ME]; me.hand.push('arson'); me.temp.int = 60; op.gold = 10; window.__arson0 = S.courtDeck.filter(x => x === 'arson').length; V.redraw(); });
   await p.waitForTimeout(500);
   await p.evaluate(() => { const c = [...document.querySelectorAll('.handz .hcard[data-act="sel"]')].find(x => x.dataset.id === 'arson'); if (c) c.click(); });
@@ -65,9 +65,9 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   await p.evaluate(() => { const o = document.querySelector('.scrim:not(.out) .optlist [data-v]'); if (o) o.click(); });
   await p.waitForTimeout(1800); await idle();
   const st3 = await p.evaluate(() => { const V = window.__VD, S = V.S, me = S.players[V.ME], op = S.players[1 - V.ME]; return { opGold: op.gold, mine: [...me.hand, ...me.inPlay, ...me.discard].includes('arson'), deck: S.courtDeck.filter(x => x === 'arson').length - window.__arson0 }; });
-  ok('Поджог: соперник −4🪙, карта ушла в колоду двора', st3.opGold === 6 && !st3.mine && st3.deck === 1, JSON.stringify(st3));
+  ok('Поджог: соперник −4🪙, карта ушла из игры', st3.opGold === 6 && !st3.mine && st3.deck === 0, JSON.stringify(st3));
 
-  // 4. листы карт: у проклятия — как снять, у козней — что карта уходит в колоду двора
+  // 4. листы карт: у проклятия — как снять, у козней — что карта уходит из игры (11.0: беды одноразовые)
   const sheetOf = (d) => p.evaluate((d) => { const x = document.createElement('div'); const parts = window.__VD.infoParts(d); x.innerHTML = parts.body; return x.innerText.replace(/\s+/g, ' '); }, d);
   const ic = await sheetOf({ act: 'info-estate', id: 'falsetax' }), ik = await sheetOf({ act: 'info-court', id: 'denounce' });
   ok('лист проклятия: «Проклятие», «действует всегда», «Снять», «Как снять»', /Проклятие/i.test(ic) && /действует всегда/.test(ic) && /Снять/.test(ic) && /Как снять/.test(ic), ic.slice(0, 120));

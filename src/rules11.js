@@ -16,6 +16,7 @@ const RULES11 = (() => {
     goldPerBanner: 'n', goldPerEstate: 'n', goldPerPlay: 'n', goldPerCapture: 'n n', perPlayed: 'card n', stageGold: 'n',
     drawPerStage: 'n', drawPerSym: 'sym n', siege: 'n', raze: 'n n? flag?', spy: 'n spyfx n?', ambush: 'n', levy: 'n', forage: 'sym n', board: 'n',
     fire: 'etype', landUp: 'n', sleep: 'n', raidNow: 'n?', truce: 'n?', trash: 'n', trashGold: 'n n',
+    siegeGold: 'n', spyGold: 'n', again: '',
     echo: '', fetchOne: '', snatch: '', shield: '', ownRoll: '', swapEstate: '', swapHand: '', unseat: '',
   };
   const SPYFX = ['steal', 'sabotage', 'estate', 'poach', 'distract', 'lock', 'tax', 'riot', 'arson', 'denounce', 'slander', 'feast', 'handCard', 'grab', 'burn'];
@@ -74,8 +75,14 @@ const RULES11 = (() => {
     return t;
   }
 
-  // свита по ролям (решение владельца: один эффект на роль). Учёные и купцы — его примеры; рыцари, шпионы, жрецы — в очереди 1.
-  const ROLE_ALLY = { scholar: [['draw', 1]], merchant: [['gold', 2]] };
+  // свита по ролям (решение владельца: один эффект на роль; усиленная — дважды)
+  const ROLE_ALLY = {
+    scholar: [['draw', 1]],      // учёные: +1 карта
+    merchant: [['gold', 2]],     // купцы: +2🪙
+    knight: [['siegeGold', 1]],  // рыцари: +1🪙 к каждой удачной осаде в этот ход
+    spy: [['spyGold', 1]],       // шпионы: +1🪙 к каждому удачному шпионажу в этот ход
+    priest: [['again']],         // жрецы: первый эффект карты — ещё раз
+  };
 
   // проверка одного эффекта: ошибки — строками
   function checkOp(op, D) {
