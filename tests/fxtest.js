@@ -1132,6 +1132,56 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // все 8 Домов: колода — Подать ×6, Сборщик и две фамильные; владения и наследник на месте
     let good = true; for (const h of Object.keys(D.HOUSES).filter(x => !/^t[A-C]$/.test(x))) { const H = D.HOUSES[h]; if (H.deck.length !== 3 || H.deck[0] !== 'collector' || H.estates.length !== 3 || !D.BAN[H.heir] || H.estates.some(id => D.ESTATES[id].house !== h)) good = false; }
     ok(good && Object.keys(D.HOUSES).filter(x => !/^t[A-C]$/.test(x)).length === 8, 'все 8 Домов: колода из Сборщика и двух фамильных, 3 своих владения, наследник'); }
+  // ---------- 11.0: каркас — карты данными, триггеры, условия кубиков, свита ролей, куда идут карты ----------
+  { const X = E.R11, bad = X.validate(D);
+    eq(bad.length, 0, `11.0: все карты проходят проверку формата${bad.length ? ' — ' + bad.slice(0, 3).map(b => b.where + ': ' + b.problem).join('; ') : ''}`);
+    const src = require('fs').readFileSync(G + 'engine.js', 'utf8');
+    const used = new Set(); const take = (fx) => { for (const op of fx || []) used.add(op[0]); };
+    for (const c of Object.values(D.COURT)) { take(c.fx); take(c.ally); take(c.pfx); } for (const f of Object.values(D.FAITHS)) take(f.rite.fx);
+    const noEngine = [...used].filter(k => !src.includes(`case '${k}':`)), noText = [...used].filter(k => D.fxLine([k, 1, 1, 1]) === k);
+    ok(!noEngine.length && !noText.length, `11.0: у каждого эффекта на картах есть движок и текст (${noEngine.join(',')}|${noText.join(',')})`);
+    ok(X.checkOp(['gold', 'x']).length && X.checkOp(['spy', 3, 'nope']).length && X.checkOp(['nope']).length && !X.checkOp(['raze', 2]).length, '11.0: проверка ловит неверные эффекты и пропускает необязательные параметры');
+    ok(X.checkTrig({ ev: 'oppBuy', what: 'court' }).length === 0 && X.checkTrig({ ev: 'zzz' }).length && X.checkTrig({ ev: 'roll', dice: 'zzz' }).length, '11.0: проверка триггеров');
+    ok(X.diceOk('dbl', [3, 3]) && !X.diceOk('dbl', [3, 4]) && X.diceOk('even', [2, 6]) && !X.diceOk('even', [2, 5]) && X.diceOk('odd', [1, 5]) && X.diceOk('adj', [4, 3]) && !X.diceOk('adj', [1, 6]) && !X.diceOk('dbl', [3]), '11.0: условия двух кубиков; на одном кубике — нет');
+    eq(X.trigText({ ev: 'oppBuy', what: 'estate' }), 'Соперник купил владение', '11.0: текст триггера');
+    eq(X.trigText({ ev: 'roll', dice: 'adj' }), 'Вы бросили кубики: на кубиках соседние числа', '11.0: текст условия кубиков');
+    eq(X.trigText({ ev: 'turnStart', n: 6 }), 'На 6-м круге, в начале вашего хода', '11.0: текст «на N-м круге»'); }
+  { // триггер соперника: срабатывает раз и уходит (замысел); на свою покупку — нет
+    const S = mk(), [a, b] = S.players; S.trig = [{ pi: 0, on: { ev: 'oppBuy', what: 'court' }, fx: [['gold', 2]], once: true, name: 'Тест' }];
+    a.turn.rolled = true; S.courtRow[0] = 'spicer'; S.cur = 0; const g0 = a.gold; await E.buy(S, a, 'court', 0);
+    eq(a.gold - g0, -D.COURT.spicer.cost, '11.0: на свою покупку триггер «соперник купил» не срабатывает');
+    S.cur = 1; b.turn.rolled = true; b.gold = 20; S.courtRow[0] = 'spicer'; const g1 = a.gold; await E.buy(S, b, 'court', 0);
+    ok(a.gold === g1 + 2 && !S.trig.length, '11.0: соперник купил карту двора — +2🪙, замысел ушёл');
+    S.trig = [{ pi: 0, on: { ev: 'oppBuy', what: 'estate' }, fx: [['gold', 3]] }]; b.turn = fresh(); b.turn.rolled = true; S.courtRow[0] = 'spicer'; const g2 = a.gold; await E.buy(S, b, 'court', 0);
+    eq(a.gold, g2, '11.0: условие «что купили» — карта двора не владение'); }
+  { // события хода подключены: найм, обряд, начало хода (с номером круга), конец хода, бросок с условием кубиков
+    const S = mk(), [a, b] = S.players; S.cur = 0;
+    S.trig = [{ pi: 0, on: { ev: 'hire' }, fx: [['gold', 1]], once: true, name: 'свой' }, { pi: 1, on: { ev: 'oppHire' }, fx: [['gold', 4]], once: true, name: 'чужой' }, { pi: 1, on: { ev: 'hire' }, fx: [['gold', 4]], once: true, name: 'мимо' }];
+    a.turn.rolled = true; a.gold = 30; S.vRow = ['ida']; const gb = b.gold; await E.hire(S, a, 'ida');
+    eq(S.trig.map(t => t.name).join(','), 'мимо', '11.0: найм — сработали свой триггер и «соперник нанял», чужой «вы наняли» — нет');
+    eq(b.gold, gb + 4, '11.0: «соперник нанял» — эффект у владельца триггера');
+    S.trig = [{ pi: 0, on: { ev: 'rite' }, fx: [['draw', 1]] }]; a.faiths = ['blade']; a.turn = fresh(); a.hand = []; await E.rite(S, a, 'blade'); eq(a.hand.length, 1, '11.0: обряд — триггер');
+    S.trig = [{ pi: 0, on: { ev: 'turnStart', n: 6 }, fx: [['gold', 5]] }]; S.round = 5; const g5 = a.gold; await T.startOfTurn(S, a); const d5 = a.gold - g5;
+    S.round = 6; const g6 = a.gold; await T.startOfTurn(S, a); eq((a.gold - g6) - d5, 5, '11.0: «на 6-м круге» — только на шестом');
+    S.trig = [{ pi: 0, on: { ev: 'roll', dice: 'dbl' }, fx: [['gold', 7]] }];
+    const g7 = a.gold; await T.fire(S, 'roll', { p: a, vals: [4, 5] }); const g8 = a.gold; await T.fire(S, 'roll', { p: a, vals: [4, 4] });
+    ok(g8 === g7 && a.gold === g7 + 7, '11.0: дубль — сработало, не дубль — нет');
+    S.trig = [{ pi: 0, on: { ev: 'roll' }, fx: [['gold', 1]] }]; a.turn = fresh(); S.cur = 0; S.trig[0].once = true; await E.roll(S, a, 2); eq(S.trig.length, 0, '11.0: настоящий бросок вызывает триггер'); }
+  { // замысел игрока с триггером уходит после срабатывания
+    const S = mk(), [a, b] = S.players; a.plots = [{ id: 'herald', on: { ev: 'oppHire' }, fx: [['gold', 3]] }]; S.cur = 1; b.turn.rolled = true; b.gold = 30; S.vRow = ['ida'];
+    const g0 = a.gold; await E.hire(S, b, 'ida'); ok(a.gold === g0 + 3 && !a.plots.length, '11.0: замысел «соперник нанял знамя» — сработал и ушёл'); }
+  { // свита по ролям (очередь 1) и «полученные карты — в колоду» — пока выключены, проверяем, что работают
+    const S = mk(), [a] = S.players; S.cur = 0; a.turn.rolled = true; const R = D.RULES;
+    eq(T.allyOf(D.COURT.spicer), D.COURT.spicer.ally, '11.0: без правила roleAlly — своя свита карты');
+    R.roleAlly = true; try { eq(JSON.stringify(T.allyOf(D.COURT.spicer)), JSON.stringify(E.R11.ROLE_ALLY.merchant), '11.0: roleAlly — свита купцов общая');
+      a.deck = Array(10).fill('tax'); const sch = Object.keys(D.COURT).filter(id => D.COURT[id].role === 'scholar' && !D.COURT[id].sig && !D.COURT[id].faith).slice(0, 2);
+      a.hand = sch.slice(); const h0 = a.hand.length; await E.play(S, a, 0); await E.play(S, a, 0);
+      const expect = sch.reduce((t, id) => t + D.COURT[id].fx.filter(op => op[0] === 'draw').reduce((u, op) => u + op[1], 0), 0) + 1;
+      eq(a.hand.length - (h0 - 2), expect, `11.0: roleAlly — второй учёный со свитой берёт +1 карту (${sch.join(',')})`);
+    } finally { delete R.roleAlly; }
+    R.gainTo = 'deck'; try { const S2 = mk(), [c] = S2.players; S2.cur = 0; c.turn.rolled = true; S2.courtRow[0] = 'spicer'; const d0 = c.deck.length; await E.buy(S2, c, 'court', 0);
+      ok(c.deck.length === d0 + 1 && c.deck.includes('spicer') && !c.discard.includes('spicer'), '11.0: gainTo deck — купленная карта замешана в колоду');
+    } finally { delete R.gainTo; } }
   console.log(`\nИТОГ: ${passes} проверок прошли, ${fails} не прошли`);
 })().catch(e => { console.log('CRASH', e.stack); });
 // ===== Ярмарка на ход (карты двора): таких карт в основе больше нет — проверка убрана =====
