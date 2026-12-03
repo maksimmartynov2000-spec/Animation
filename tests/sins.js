@@ -42,7 +42,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   ok('на кнопке «Двор» — 😈1', /😈1/.test(my1.badge), my1.badge);
   await closeAll();
   // 3. покаяние: вера есть, до броска — кнопка работает, шаг 1: 5🪙 самому бедному
-  await p.evaluate(() => { const V = window.__VD, S = V.S, me = S.players[V.ME]; me.faiths = [S.faithRow.find(f => !['oneDie', 'no_sin', 'no_penance'].includes(DATA.FAITHS[f].oath)) || 'grain']; /* вера без обета «один кубик» (иначе подсказка Похоти в шаге 6 другая); v10.31 — и без «нельзя брать грехи» (Белый Орден) и «нельзя каяться» (Алая Чаша) */ me.turn.rolled = false; me.gold = 30; V.redraw(); });
+  await p.evaluate(() => { const V = window.__VD, S = V.S, me = S.players[V.ME]; me.faiths = [S.faithRow.find(f => DATA.FAITHS[f].oath !== 'oneDie') || S.faithRow[0]]; /* вера без обета «один кубик» — иначе подсказка Похоти в шаге 6 другая */ me.turn.rolled = false; me.gold = 30; V.redraw(); });
   await p.waitForTimeout(300); await p.click('.myb[data-act="my"]'); await p.waitForTimeout(600);
   const opGold0 = await p.evaluate(() => window.__VD.S.players[1 - window.__VD.ME].gold);
   const pb = await p.evaluate(() => { const x = document.querySelector('[data-act="penance"]'); return x ? { text: x.innerText, off: x.disabled } : null; });

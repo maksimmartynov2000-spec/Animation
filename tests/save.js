@@ -40,16 +40,6 @@ const SAVE_KEY = 'velikie-doma-save-v1';
     ok(`карта из прошлой версии ${name}: «Продолжить» нет, сохранение убрано`, !(await hasCont()) && !(await saved()));
     ok(`карта из прошлой версии ${name}: сообщение на главном экране`, !!t, t);
   }
-  // v10.31: партия 10.30 с Оком Провидца и Собором Единого — не сбрасывается: их место занимают новые веры того же направления
-  { const g = JSON.parse(s0); const S = JSON.parse(g.S);
-    S.faithRow = ['grain', 'seer', 'flame', 'cathedral']; S.faithPool = { grain: ['reaper', 'miller'], seer: ['fortune', 'dream'], flame: ['wake', 'forge'], cathedral: ['procession', 'relics'] };
-    S.players[0].faiths = ['seer']; S.players[0].miracles = ['seer_a']; S.players[0].hand.push('relics'); S.courtRow.unshift('fortune');
-    g.S = JSON.stringify(S); await openWith(JSON.stringify(g));
-    ok('партия 10.30 с Оком и Собором: «Продолжить» есть, сообщения нет', (await hasCont()) && !(await toastSeen()));
-    await p.click('[data-act="continue"]').catch(() => {}); await p.waitForTimeout(1200);
-    const m = await p.evaluate(() => { const V = window.__VD, S = V && V.S; if (!S) return null; const me = S.players[V.ME]; return { row: S.faithRow.join(), f: me.faiths.join(), mir: (me.miracles || []).join(), hand: me.hand.includes('relics'), court: S.courtRow.includes('fortune'), bad: S.mod.bad !== false }; });
-    ok('партия 10.30 продолжена: Око → Алая Чаша, Собор → Чёрный Ковен (без «Бед» — Тихая Тень), чудо и карты Ока ушли', !!m && m.row === (m.bad ? 'grain,chalice,flame,coven' : 'grain,chalice,flame,shade') && m.f === 'chalice' && !m.mir && !m.hand && !m.court, JSON.stringify(m));
-    await p.goto('about:blank'); await p.goto('file://' + FILE); await home(); }
   // 5. после сброса новая партия начинается как обычно
   await p.click('[data-act="setup"]'); await p.waitForTimeout(300); await p.click('[data-act="start"]'); await p.waitForTimeout(900);
   ok('после сброса новая партия начинается', await p.evaluate(() => !!(window.__VD && window.__VD.S)));

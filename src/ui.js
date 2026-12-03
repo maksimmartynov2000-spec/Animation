@@ -54,7 +54,7 @@
   const LINKS = (typeof window !== 'undefined' && window.PRETENDENTY_LINKS) || { tutorial: 'https://claude.ai/artifact/WNWYKTBRrNXw52Xu4i5yim', catalog: 'https://claude.ai/artifact/CHiCATm6NWdmUw7e3e1rku' };
   // путь к картинке: в отдельной сборке картинки встроены в файл, ASSET_URL отдаёт их адрес
   const IMG = (p) => (typeof ASSET_URL === 'function' ? ASSET_URL(p) : p);
-  const VERSION = '10.31'; // четыре новые веры — Алая Чаша, Белый Орден, Чёрный Ковен, Обережники; Око Провидца и Собор Единого убраны
+  const VERSION = '10.30'; // вера: грехи без действия, у веры один ритуал (оба — с Гертрудой), обряд у каждой веры, карта обряда — в сброс; Морвена — двойная кара
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -335,7 +335,7 @@
         else if (d.t === ME) toast(`😈 Похоть: ${esc(H(S.players[d.a]).short)} забрали из вашего сброса ${names}`, 4800);
         break;
       }
-      case 'summon': toast(`😈 ${d.p === ME ? 'Вы собрали' : `${esc(H(S.players[d.p]).short)} собрали`} ${d.n && d.n < 7 ? `${d.n} ${D.plural(d.n, 'грех', 'греха', 'грехов')} — Алая Чаша:` : 'все семь грехов —'} призыв знамён!`, 4500); break;
+      case 'summon': toast(`😈 ${d.p === ME ? 'Вы собрали' : `${esc(H(S.players[d.p]).short)} собрали`} все семь грехов — призыв знамён!`, 4500); break;
       // ---------- v10.22: фамильные карты Домов — тосты, чтобы соперник видел, что произошло ----------
       case 'raidNow': {
         const got = d.ev.filter(x => x.amt > 0), me = got.filter(x => x.from === ME).reduce((t, x) => t + x.amt, 0), all = got.reduce((t, x) => t + x.amt, 0);
@@ -1121,7 +1121,7 @@
       case 'distract': return askPickBan(p, q, '🗝 Куртизанка: кого отвлечь?', () => 'не действует до конца их следующего хода');
       case 'raze': return askRaze(p, q);
       case 'sinHire': return askPickBan(p, q, '😈 Гордыня: кого нанять?', () => 'бесплатно и без траты действия');
-      case 'summon': return choiceSheet(`😈 Призыв грехов: осталось ${D.banners(q.left)}`, '<p class="note">Знамя из ряда — бесплатно и без действия, ряд пополняется после каждого. Выполните цель — победа в конце круга.</p>',
+      case 'summon': return choiceSheet(`😈 Призыв семи грехов: осталось ${D.banners(q.left)}`, '<p class="note">Знамя из ряда — бесплатно и без действия, ряд пополняется после каждого. Выполните цель — победа в конце круга.</p>',
         [...q.options.map(id => ({ icon: D.SYM[D.BAN[id].dir], value: id, right: D.BAN[id].tier === 'v' ? 'вассал' : D.BAN[id].tier === 'l' ? 'лорд' : 'великий', html: banLine(id) })), { icon: '✋', value: null, html: '<b>Хватит</b>' }]);
       case 'sinBanner': return choiceSheet('😈 Зависть: какое знамя забрать?', '<p class="note">Знамя лидера переходит к вам бесплатно — вассал, лорд или даже великий лорд.</p>',
         q.options.map((o, k) => ({ icon: H(S.players[o.i]).sigil, value: k, right: D.BAN[o.id].tier === 'v' ? 'вассал' : D.BAN[o.id].tier === 'l' ? 'лорд' : 'великий', html: `${banLine(o.id)}<br><span class="muted">сейчас у ${esc(E.shortG(S.players[o.i]))}</span>` })));
@@ -1142,16 +1142,6 @@
         [...q.options.map((o, k) => { const c = D.COURT[o.id]; return { icon: H(S.players[o.i]).sigil, value: k, right: '', html: `<b>${esc(c.name)}</b><br><span class="muted">${D.fxText(c.fx)}</span>` }; }), { icon: '✕', value: null, right: '', html: '<b>Не брать</b>' }]);
       case 'dictate': return choiceSheet('🌑 Нашёптанная судьба', '<p class="note">Решите, сколько кубиков бросит соперник в свой следующий ход. Один кубик — его владения на 7–12 молчат; два — молчат владения на 1.</p>',
         [...q.options.flatMap(i => [1, 2].map(n => ({ icon: H(S.players[i]).sigil, value: { i, n }, right: n === 2 ? '🎲🎲' : '🎲', html: `<b>${esc(H(S.players[i]).short)}</b> бросают ${n === 2 ? 'два кубика' : 'один кубик'}` }))), { icon: '✕', value: null, right: '', html: '<b>Не решать</b> — бросят, как захотят' }]);
-      // v10.31: новые веры
-      case 'giveSin': return choiceSheet(`🍷 Искушение: какой грех отдать?`, `<p class="note">${esc(H(S.players[q.to]).short)} забирают у вас один грех — какой, решаете вы. Его наказание уходит вместе с ним.</p>`,
-        q.options.map(id => ({ icon: '😈', value: id, right: '', html: `<b>${esc(D.COURT[id].name)}</b><br><span class="muted">наказание: ${esc(D.COURT[id].pen)}</span>` })));
-      case 'exposeSin': return choiceSheet('🕊 Обличение', `<p class="note">${esc(H(S.players[q.from]).short)} обличают ваши грехи. ${q.canPay ? `Отдайте им ${q.cost}🪙 — или замешайте один грех в колоду двора: его наказание уйдёт.` : `У вас нет ${q.cost}🪙 — один грех уходит в колоду двора, его наказание уйдёт.`}</p>`,
-        [...(q.canPay ? [{ icon: '🪙', value: 'pay', right: `${q.cost}🪙`, html: `<b>Отдать ${q.cost}🪙</b><br><span class="muted">грехи остаются при вас</span>` }] : []),
-          ...q.options.map(id => ({ icon: '😈', value: id, right: '', html: `<b>Замешать «${esc(D.COURT[id].name)}»</b><br><span class="muted">наказание: ${esc(D.COURT[id].pen)}</span>` }))]);
-      case 'pickCurse': return choiceSheet(q.kind === 'plant' ? '🦇 Порча: какое проклятие подбросить?' : '🧿 Очищение: какое проклятие убрать из игры?', `<p class="note">${q.kind === 'plant' ? 'Проклятие из ряда владений подбрасываете без действия: бросок шпиона против стражи — как обычно.' : 'Проклятие из ряда владений уходит из игры, вам +2🪙.'}</p>`,
-        q.options.map(id => ({ icon: '⬛', value: id, right: '', html: `<b>${esc(D.ESTATES[id].name)}</b><br><span class="muted">${esc(D.ESTATES[id].badText)}</span>` })));
-      case 'purgePick': return choiceSheet('🧿 Знахарка: какое проклятие снять?', '<p class="note">Проклятие уходит с вашего стола и замешивается в колоду владений — бесплатно.</p>',
-        q.options.map(uid => { const e = p.estates.find(x => x.uid === uid); const d = D.ESTATES[e ? e.id : 'blight']; return { icon: '⬛', value: uid, right: '', html: `<b>${esc(d.name)}</b><br><span class="muted">${esc(d.badText)}</span>` }; }));
       case 'faithKeep': return choiceSheet('🕯 Какую веру оставить?', '<p class="note">Архиепископ Григорий ушёл — две веры сразу больше нельзя. От второй вы отрекаетесь без платы, её карты возвращаются к вере.</p>', q.options.map(f => ({ icon: D.FAITHS[f].icon, value: f, right: '', html: `<b>${esc(D.FAITHS[f].name)}</b><br><span class="muted">${esc(D.FAITHS[f].text)}</span>` })));
     }
     return Promise.resolve(null);
@@ -1284,14 +1274,9 @@
     if (q.kind === 'lust') return choiceSheet('😈 Похоть: из чьего сброса взять карты?', '<p class="note">До трёх карт из его сброса — вам в руку, сколько захотите. Козни не берутся.</p>', q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: '', html: `<b>${esc(H(t).short)}</b><br><span class="muted">в сбросе ${D.cards(o.n)}</span>` }; }));
     if (q.kind === 'wrath') return choiceSheet('😈 Гнев: у кого забрать владение?', '<p class="note">Владение до 6🪙 — без нападения, оно придёт к вам в руинах.</p>', q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: '', html: `<b>${esc(H(t).short)}</b><br><span class="muted">можно забрать: ${o.loot}</span>` }; }));
     if (q.kind === 'penancePoor' || q.kind === 'ritualPoor') return choiceSheet(q.kind === 'ritualPoor' ? '✨ Милостыня: кому отдать?' : '🕯 Покаяние, шаг 1: кому отдать 5🪙?', '<p class="note">Самых бедных несколько — выберите любого.</p>', q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `${o.gold}🪙`, html: `<b>${esc(H(t).short)}</b>` }; }));
-    // v10.31: «Искушение» и «Обличение» — у кого из грешников
-    if (q.kind === 'stealSin') return choiceSheet('🍷 Искушение: чей грех забрать?', '<p class="note">Соперник сам выбирает, какой из своих грехов отдать. Грех ложится перед вами, его «Сейчас» не срабатывает; наказание уходит от соперника к вам.</p>',
-      q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `😈 ${o.sins.length}`, html: `<b>${esc(H(t).short)}</b><br><span class="muted">${o.sins.map(id => `«${esc(D.COURT[id].name)}»`).join(', ')}</span>` }; }));
-    if (q.kind === 'exposeSin') return choiceSheet('🕊 Обличение: кого обличить?', `<p class="note">Соперник выбирает: отдать вам ${q.cost || 2}🪙 или замешать один свой грех в колоду двора.</p>`,
-      q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `😈 ${o.sins}`, html: `<b>${esc(H(t).short)}</b><br><span class="muted">${D.plural(o.sins, 'грех', 'греха', 'грехов')}: ${o.sins} · золото ${o.gold}🪙${o.gold < (q.cost || 2) ? ' — заплатить не смогут' : ''}</span>` }; }));
     if (q.kind === 'plantEstate') {
       const bad = D.ESTATES[q.estate];
-      const opts = q.options.map(o => { const t = S.players[o.i]; const why = o.immune ? '<br>у них оберег — проклятие не пройдёт' : o.reflect ? '<br>Обережники: проклятие вернётся к вам' : ''; return { icon: H(t).sigil, value: o.i, right: '', bad: !!(o.immune || o.reflect), html: `<b>${esc(H(t).short)}</b><br><span class="muted">шпион ${o.A} + 🎲 против стражи ${o.G} + 🎲 · шанс ${pct(o.p)}${why}</span>` }; });
+      const opts = q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: '', html: `<b>${esc(H(t).short)}</b><br><span class="muted">шпион ${o.A} + 🎲 против стражи ${o.G} + 🎲 · шанс ${pct(o.p)}</span>` }; });
       return choiceSheet(`⬛ Кому подбросить «${esc(bad.name)}»?`, `<p class="note">${ATTACK_RULE('int')} Удача — проклятие ложится к нему на стол: ${esc(bad.badText.replace(/^(.)/, (x) => x.toLowerCase()).replace(/\.$/, ''))}. Провал — оно замешивается в колоду владений.</p>`, opts);
     }
     if (q.kind === 'raze') {
@@ -1337,8 +1322,7 @@
       else if (q.effect === 'feast') gain = [t.hand.length ? 'карта из их руки — в сброс, наугад' : '', g ? `−${Math.min(q.param, g)}🪙` : ''].filter(Boolean).join(' и ') || 'ни карт, ни золота — взять нечего';
       else if (q.effect === 'tax') { const v = Math.min(g, E.regCount(t) * q.param); gain = v ? `они отдают в банк ${v}🪙 (${q.param}🪙 × ${E.regCount(t)} знамён)` : 'у них нет знамён или золота'; }
       else { const loot = (o.lootIds || []).map(id => D.ESTATES[id]); const im = immuneTxt(t, 'отнять'); gain = loot.length ? `одно владение на выбор: ${listEst(loot)}` : im ? `ничего: ${im}` : 'забрать нечего'; }
-      if (o.immune) gain = 'ничего: у них оберег — козни не пройдут'; // v10.31
-      return { icon: H(t).sigil, value: o.i, right: '', bad: !!o.immune,
+      return { icon: H(t).sigil, value: o.i, right: '',
         html: `<b>${esc(H(t).short)}</b><br><span class="muted">шпион ${o.A} + 🎲 против стражи ${o.G} + 🎲 · шанс ${pct(o.p)}<br>успех — ${gain}</span>` };
     });
     opts.push({ icon: '✋', value: null, html: '<b>Отказаться</b>' });
@@ -2728,8 +2712,8 @@
       if (selCard) { const w = attackOf(selCard.id) ? attackWaste(p, selCard.id) : null; if (w) { t = w; warn = true; } else t = 'ещё раз по карте — крупно · смахните вверх — сыграть'; }
       else if (!p.turn.rolled) {
         const od = E.faithBan(S, p, 'oneDie');
-        t = E.cursed(p, 'evileye') ? 'Сглаз: пока он у вас — только один кубик' : E.sinHurts(S, p, 'sloth') ? 'Лень: до конца игры — только один кубик' : od ? `обет «${esc(D.FAITHS[od].name)}»: только один кубик` : (E.mods(S, p).peek || 0) > 0 ? 'добросок: увидите первый кубик — решите, бросать ли второй' : p.hand.length ? 'сыграйте карты, потом бросьте кубики' : 'бросьте кубики: один или два';
-        if (E.sinHurts(S, p, 'lust')) t = E.cursed(p, 'evileye') || E.sinHurts(S, p, 'sloth') || od ? 'один кубик — 😈 Похоть: итог 1–2 отдаст карту сопернику' : '😈 Похоть: итог 1–2 — карта уйдёт сопернику'; // важнее общей подсказки: с одним кубиком — каждый третий бросок, с двумя — только 1+1
+        t = E.cursed(p, 'evileye') ? 'Сглаз: пока он у вас — только один кубик' : E.sinned(p, 'sloth') ? 'Лень: до конца игры — только один кубик' : od ? `обет «${esc(D.FAITHS[od].name)}»: только один кубик` : (E.mods(S, p).peek || 0) > 0 ? 'добросок: увидите первый кубик — решите, бросать ли второй' : p.hand.length ? 'сыграйте карты, потом бросьте кубики' : 'бросьте кубики: один или два';
+        if (E.sinned(p, 'lust')) t = E.cursed(p, 'evileye') || E.sinned(p, 'sloth') || od ? 'один кубик — 😈 Похоть: итог 1–2 отдаст карту сопернику' : '😈 Похоть: итог 1–2 — карта уйдёт сопернику'; // важнее общей подсказки: с одним кубиком — каждый третий бросок, с двумя — только 1+1
       } else {
         const left = E.buysLeft(S, p), cu = cuOn(p);
         const fair = (S.courtRow.length && E.fairOf(S, p, 'court', S.courtRow[0])) || (S.estateRow.length && E.fairOf(S, p, 'estate', S.estateRow[0]));
@@ -2891,7 +2875,7 @@
     // чудо «Перст судьбы»: повернуть один кубик на любую грань — варианты в отдельном листе
     const setB = q.sets > 0 ? (() => { const best = setChoices(p, q)[0]; return `<button class="adjb${best && best.g > gold(q.total) && !better ? ' best' : ''}" data-act="adj-setsheet"><b>Перст судьбы</b><small>${best ? `лучше: ${best.t} · ${fmt(best.g)}` : 'любая грань'}</small></button>`; })() : '';
     const others = pvLine(p, q.total, 'others');
-    return `<div class="adjp"><button class="adjmin" data-act="adj-min" aria-label="Свернуть окно броска">Свернуть ▾</button><div class="adj-h">Выпало <b>${vs}${q.n > 1 ? ` = ${q.total}` : ''}</b> — вам <b>${fmt(gold(q.total))}</b>${plotsOn(q.total) ? ' и замысел' : ''}. Оставить или изменить?${others ? `<span class="adj-o">${others}</span>` : ''}${E.sinHurts(S, p, 'lust') && q.total <= 2 ? '<span class="adj-o">😈 Похоть: итог 1–2 — карта уйдёт сопернику</span>' : ''}${shOpts.length ? ` ${esc(E.modSources(S, p, 'shift').join(', ') || 'Гадатель')}: сдвиг на 1 за ${shC}${gico('gold')}.` : ''}</div><div class="adj">${rr}${ones}${shifts}${setB}</div></div>`;
+    return `<div class="adjp"><button class="adjmin" data-act="adj-min" aria-label="Свернуть окно броска">Свернуть ▾</button><div class="adj-h">Выпало <b>${vs}${q.n > 1 ? ` = ${q.total}` : ''}</b> — вам <b>${fmt(gold(q.total))}</b>${plotsOn(q.total) ? ' и замысел' : ''}. Оставить или изменить?${others ? `<span class="adj-o">${others}</span>` : ''}${E.sinned(p, 'lust') && q.total <= 2 ? '<span class="adj-o">😈 Похоть: итог 1–2 — карта уйдёт сопернику</span>' : ''}${shOpts.length ? ` ${esc(E.modSources(S, p, 'shift').join(', ') || 'Гадатель')}: сдвиг на 1 за ${shC}${gico('gold')}.` : ''}</div><div class="adj">${rr}${ones}${shifts}${setB}</div></div>`;
   }
   function handHtml(p) {
     const my = isMyTurn() && !WATCH;
@@ -3088,8 +3072,8 @@
       } else if (!p.turn.rolled) {
         const all = p.hand.length > 1 ? `<button class="second all" data-act="play-all" ${busy ? 'disabled' : ''}>Сыграть<small>все карты</small></button>` : '';
         const tray = (n) => `<button class="tdie-w${all ? ' cmp' : ''}" data-act="roll" data-n="${n}" ${busy ? 'disabled' : ''} aria-label="Бросить ${n === 2 ? 'два кубика' : 'кубик'}">${kbd(n)}<span class="dd">${Array.from({ length: n }, (_, k) => `<span class="tdie">${pipsHtml(k ? 3 : 5)}</span>`).join('')}</span><small>${n === 2 ? '2 кубика' : '1 кубик'}</small></button>`;
-        const one = E.cursed(p, 'evileye') || E.sinHurts(S, p, 'sloth') || E.faithBan(S, p, 'oneDie') || (E.mods(S, p).peek || 0) > 0;
-        const fd = p.forceDice ? (p.forceDice.n === 2 && !(E.cursed(p, 'evileye') || E.sinHurts(S, p, 'sloth') || E.faithBan(S, p, 'oneDie')) ? 2 : 1) : 0; // чудо соперника «Нашёптанная судьба»
+        const one = E.cursed(p, 'evileye') || E.sinned(p, 'sloth') || E.faithBan(S, p, 'oneDie') || (E.mods(S, p).peek || 0) > 0;
+        const fd = p.forceDice ? (p.forceDice.n === 2 && !(E.cursed(p, 'evileye') || E.sinned(p, 'sloth') || E.faithBan(S, p, 'oneDie')) ? 2 : 1) : 0; // чудо соперника «Нашёптанная судьба»
         pa = all + (fd ? tray(fd) : one ? tray(1) : tray(1) + tray(2));
       } else {
         const lf = E.buysLeft(S, p);
@@ -3272,7 +3256,7 @@
       const why = my ? E.penanceBlock(S, p) : null;
       const pen = p.penance ? `<p class="note">🕯 Покаяние идёт: сделан шаг ${p.penance.step} из 4. Следующий — в начале вашего хода, до броска.</p>` : '';
       const btn = my && !p.penance ? `<p class="note"><button class="btn small ${why ? '' : 'primary'}" data-act="penance" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : '🕯 Начать покаяние'}</button></p>` : '';
-      h += `<div class="sec-h"><h3>😈 Грехи</h3><span>снять — покаянием</span></div>${pen}<div class="pgrid mini">${(p.sins || []).map(id => pcard('court', id, { o: p.i })).join('')}${pcard('court', 'penance')}</div>${btn}`;
+      h += `<div class="sec-h"><h3>😈 Грехи</h3><span>снять — только покаянием</span></div>${pen}<div class="pgrid mini">${(p.sins || []).map(id => pcard('court', id, { o: p.i })).join('')}${pcard('court', 'penance')}</div>${btn}`;
     }
     if (modOn('unions')) {
       const u = E.unionsOf(p);
@@ -3282,10 +3266,7 @@
     if (modOn('balance')) h += `<div class="sec-h"><h3>Общий стол</h3><span>Зависть и поддержка</span></div><div class="pgrid mini">${balanceCards().join('')}</div>`;
     const m = E.mods(S, p), sg = modOn('sieges'), sp = spyModOn();
     const truceTxt = p.sanctum ? ` (Святое перемирие +${p.sanctum === true ? 10 : p.sanctum} до хода)` : ''; // v10.26
-    // v10.31: защита от бед — Оберег у порога, «Святой порог», стража Обережников, отражение
-    const imm = E.darkImmune(S, p), bd = modOn('bad') && (imm || m.darkGuard || m.curseReflect);
-    const badTxt = bd ? `<dt>Против бед</dt><dd>${imm ? (p.darkShield ? 'Оберег у порога: до своего хода проклятия и козни не проходят' : 'проклятия и козни не проходят') : `стража +${m.darkGuard || 0} против проклятий и козней`}${m.curseReflect ? '. Подброшенное проклятие ложится к тому, кто подбросил' : ''}</dd>` : '';
-    if (sg || sp || bd) h += `<div class="sec-h"><h3>Оборона</h3><span>${sg && sp ? 'против нападений и шпионов' : sg ? 'против нападений' : sp ? 'против шпионов' : 'против бед'}</span></div><dl class="kv">${sg ? `<dt>Против захвата и разрушения</dt><dd>⚔️ ${pr.war} + 🧱 ${E.walls(S, p)}${truceTxt}${(m.defense || 0) + (m.shield || 0) ? ` + ${(m.defense || 0) + (m.shield || 0)} (свойства)` : ''} + кубик${m.captureImmune ? '. Ваши владения нельзя захватить и разрушить' : ''}</dd>` : ''}${sp ? `<dt>Против шпиона</dt><dd>🔗 ${pr.int} + 🧱 ${E.spyWalls(S, p)}${E.spyWalls(S, p) < E.walls(S, p) ? ' (замок — вполовину)' : ''}${truceTxt}${(m.guard || 0) + (m.shield || 0) ? ` + ${(m.guard || 0) + (m.shield || 0)} (свойства)` : ''} + кубик</dd>` : ''}${badTxt}</dl>`;
+    if (sg || sp) h += `<div class="sec-h"><h3>Оборона</h3><span>${sg && sp ? 'против нападений и шпионов' : sg ? 'против нападений' : 'против шпионов'}</span></div><dl class="kv">${sg ? `<dt>Против захвата и разрушения</dt><dd>⚔️ ${pr.war} + 🧱 ${E.walls(S, p)}${truceTxt}${(m.defense || 0) + (m.shield || 0) ? ` + ${(m.defense || 0) + (m.shield || 0)} (свойства)` : ''} + кубик${m.captureImmune ? '. Ваши владения нельзя захватить и разрушить' : ''}</dd>` : ''}${sp ? `<dt>Против шпиона</dt><dd>🔗 ${pr.int} + 🧱 ${E.spyWalls(S, p)}${E.spyWalls(S, p) < E.walls(S, p) ? ' (замок — вполовину)' : ''}${truceTxt}${(m.guard || 0) + (m.shield || 0) ? ` + ${(m.guard || 0) + (m.shield || 0)} (свойства)` : ''} + кубик</dd>` : ''}</dl>`;
     openSheet({ title: `${H(p).sigil} ${esc(H(p).name)}`, body: `<div class="oppbody">${h}</div>` });
   }
   // итог броска подробно: кто что получил и почему
@@ -3497,7 +3478,6 @@
     if (S.mod && !('seats' in S.mod)) S.mod.seats = false; // партия начата до модуля «Придворные»
     if (S.mod && !('bad' in S.mod)) S.mod.bad = S.mod.spy !== false; // v10.25: партия начата до разделения «Вражды» — беды шли со шпионажем
     if (S.mod && !('holds' in S.mod)) S.mod.holds = S.mod.sieges !== false || S.mod.spy !== false; // твердыни — с осадами или шпионажем
-    E.migrate(S); // v10.31: Око Провидца и Собор Единого убраны — их места занимают новые веры
     for (const q of S.players) if (!q.seats) q.seats = [];
     // игрок по сети, за которого играл бот, снова сам по себе — вернётся, когда подключится
     for (const q of S.players) if (q.away) { q.isBot = false; q.away = false; }
@@ -3847,13 +3827,6 @@
     const dn = q.discard.length + (q.inPlay || []).length, tr = (q.trashed || []).length, dh = q.deck.length + q.hand.length;
     return `<div class="sec-h"><h3>Колода и сброс</h3><span>сброс открыт, рука — нет</span></div><div class="piles"><button class="pile-b" data-act="pile" data-w="discard" data-i="${q.i}">${deckHtml('court', dn, 'Сброс')}<span class="pl"><b>Сброс</b> ${dn}</span></button><button class="pile-b" data-act="pile" data-w="deckhand" data-i="${q.i}">${deckHtml('court', dh, 'Колода и рука')}<span class="pl"><b>Колода и рука</b> ${dh}</span></button>${tr ? `<button class="pile-b" data-act="pile" data-w="trashed" data-i="${q.i}">${deckHtml('court', tr, 'Убраны')}<span class="pl"><b>Убраны</b> ${tr}</span></button>` : ''}</div>`;
   }
-  // v10.31: оберег игрока — Оберег у порога, «Святой порог», Обережники III (отражение)
-  function oathLine(q) {
-    if (!modOn('bad')) return '';
-    const imm = E.darkImmune(S, q), refl = !!E.mods(S, q).curseReflect;
-    if (!imm && !refl) return '';
-    return `<dt>Оберег</dt><dd>${imm ? (q.darkShield ? '🧿 Оберег у порога: до их хода проклятия и козни не проходят' : '🧿 проклятия и козни против них не проходят') : ''}${refl ? `${imm ? '; ' : ''}подброшенное им проклятие вернётся к тому, кто подбросил` : ''}</dd>`;
-  }
   function infoOpp(i) {
     const q = S.players[i];
     const pr = E.prod(S, q);
@@ -3867,7 +3840,7 @@
     if (modOn('seats') && qm.seatGuard) prot.push(`их придворных нельзя прогнать — «${E.modSources(S, q, 'seatGuard').map(esc).join('», «')}»`);
     if (modOn('plots') && qm.plotProtect) prot.push(`их замыслы нельзя сорвать — «${E.modSources(S, q, 'plotProtect').map(esc).join('», «')}»`);
     const body = `${lastRec && lastRec.p === i && i !== ME ? recHtml(true) : ''}<p class="muted" style="margin:0">${H(q).about}</p><p class="note">${H(q).ability}</p>${prot.length && q.i !== ME ? `<p class="note warn">🛡 Защита: ${prot.join('; ')}.</p>` : ''}
-      <dl class="kv"><dt>Золото</dt><dd>${shownGold(q)}🪙${E.upkeepOf(q) ? ` · содержание ${E.upkeepOf(q)}🪙 в ход` : ''}</dd><dt>Значки</dt><dd>${SYMS5.map(s => `<button class="rsb" data-act="res" data-s="${s}" data-i="${q.i}">${D.SYM[s]} ${pr[s]}</button>`).join(' ')}${modOn('sieges') ? ` <button class="rsb" data-act="res" data-s="walls" data-i="${q.i}">🧱 ${E.walls(S, q)}</button>` : ''}</dd>${modOn('faith') ? `<dt>Вера</dt><dd>${(q.faiths || []).map(f => `${D.FAITHS[f].icon} ${esc(D.FAITHS[f].name)}`).join(', ') || 'нет'}</dd>` : ''}${oathLine(q)}<dt>Карты</dt><dd>в руке ${q.hand.length}, всего ${q.deck.length + q.discard.length + q.hand.length + q.inPlay.length}</dd>${modOn('plots') ? `<dt>Замыслы</dt><dd>${q.plots.length ? (q.i === ME && !WATCH ? q.plots.map(pl => pl.kind === 'dice' ? `🎲 на ${pl.nums.join(', ')}` : '⏳').join(', ') : `${q.plots.length} рубашкой вверх — какие, не видно`) : 'нет'}</dd>` : ''}${modOn('unions') ? `<dt>Союзы</dt><dd>${['N', 'S', 'E', 'W'].filter(k => u[k]).map(k => `${D.PROV[k].icon} ${D.PROV[k].name}${u[k] > 1 ? ' ×' + u[k] : ''}`).join(', ') || 'нет'}</dd>` : ''}</dl>
+      <dl class="kv"><dt>Золото</dt><dd>${shownGold(q)}🪙${E.upkeepOf(q) ? ` · содержание ${E.upkeepOf(q)}🪙 в ход` : ''}</dd><dt>Значки</dt><dd>${SYMS5.map(s => `<button class="rsb" data-act="res" data-s="${s}" data-i="${q.i}">${D.SYM[s]} ${pr[s]}</button>`).join(' ')}${modOn('sieges') ? ` <button class="rsb" data-act="res" data-s="walls" data-i="${q.i}">🧱 ${E.walls(S, q)}</button>` : ''}</dd>${modOn('faith') ? `<dt>Вера</dt><dd>${(q.faiths || []).map(f => `${D.FAITHS[f].icon} ${esc(D.FAITHS[f].name)}`).join(', ') || 'нет'}</dd>` : ''}<dt>Карты</dt><dd>в руке ${q.hand.length}, всего ${q.deck.length + q.discard.length + q.hand.length + q.inPlay.length}</dd>${modOn('plots') ? `<dt>Замыслы</dt><dd>${q.plots.length ? (q.i === ME && !WATCH ? q.plots.map(pl => pl.kind === 'dice' ? `🎲 на ${pl.nums.join(', ')}` : '⏳').join(', ') : `${q.plots.length} рубашкой вверх — какие, не видно`) : 'нет'}</dd>` : ''}${modOn('unions') ? `<dt>Союзы</dt><dd>${['N', 'S', 'E', 'W'].filter(k => u[k]).map(k => `${D.PROV[k].icon} ${D.PROV[k].name}${u[k] > 1 ? ' ×' + u[k] : ''}`).join(', ') || 'нет'}</dd>` : ''}</dl>
       <div class="sec-h"><h3>Знамёна ${E.regCount(q)}/${E.goal(S)}</h3><span>вассалов ${q.vassals.length}${needL() ? `, лордов ${q.lords.length}` : ''}${needF() ? `, великих ${q.greats.length}` : ''}</span></div><div class="pgrid mini">${E.allBans(q).map(id => pcard('ban', id, { o: q.i, st: 'built', cls: 'built', badge: q.distracted && q.distracted.id === id ? '<span class="pcb tag">отвлечён</span>' : '<span class="pcb own">🚩</span>' })).join('')}${q.heir ? pcard('ban', q.heir, { o: q.i, cls: 'dim', badge: '<span class="pcb tag">Наследник ждёт</span>' }) : ''}</div>
       <div class="sec-h"><h3>Владения</h3><span>${q.estates.length}</span></div><div class="pgrid mini">${estStacks(q.estates, hit).map(g => stackCard(g, q.i)).join('')}</div>
       ${seatsHtml(q, false)}
@@ -5136,7 +5109,7 @@
         e.stopPropagation();
         const q = adjustReq.q, fmtG = (v) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0') + '🪙';
         choiceSheet('🌟 Перст судьбы: какой кубик повернуть?', `<p class="note">Один кубик — на любую грань, раз в ход.${q.n > 1 ? ' Дубль от поворота не считается.' : ''} Справа — ваш доход по броску.</p>`,
-          [...setChoices(S.players[ME], q).map(c => { const pl = S.players[ME].plots.filter(x => x.kind === 'dice' && x.nums && x.nums.includes(c.t)).length; const o = pvLine(S.players[ME], c.t, false) + (pl ? ` · + ${pl > 1 ? `${pl} замысла` : 'замысел'}` : '') + (c.t <= 2 && E.sinHurts(S, S.players[ME], 'lust') ? ' · 😈 карта сопернику' : ''); return { icon: '🎲', value: c, right: fmtG(c.g), html: `${q.n > 1 ? `<b>${c.from} → ${c.v}</b> · сумма ${c.t}` : `<b>${c.from} → ${c.v}</b>`}${o ? `<br><span class="muted">${o}</span>` : ''}` }; }), { icon: '▾', value: null, right: '', html: '<b>Свернуть — посмотреть стол</b><br><span class="muted">вернуться — кнопка «Перст судьбы»</span>' }])
+          [...setChoices(S.players[ME], q).map(c => { const pl = S.players[ME].plots.filter(x => x.kind === 'dice' && x.nums && x.nums.includes(c.t)).length; const o = pvLine(S.players[ME], c.t, false) + (pl ? ` · + ${pl > 1 ? `${pl} замысла` : 'замысел'}` : '') + (c.t <= 2 && E.sinned(S.players[ME], 'lust') ? ' · 😈 карта сопернику' : ''); return { icon: '🎲', value: c, right: fmtG(c.g), html: `${q.n > 1 ? `<b>${c.from} → ${c.v}</b> · сумма ${c.t}` : `<b>${c.from} → ${c.v}</b>`}${o ? `<br><span class="muted">${o}</span>` : ''}` }; }), { icon: '▾', value: null, right: '', html: '<b>Свернуть — посмотреть стол</b><br><span class="muted">вернуться — кнопка «Перст судьбы»</span>' }])
           .then(c => { if (c && adjustReq) { const r = adjustReq; adjustReq = null; r.res({ a: 'set', k: c.k, v: c.v }); schedule(); } });
       } break;
       case 'play': if (isMyTurn()) { e.stopPropagation(); playCard(+el.dataset.i); } break;
@@ -5210,7 +5183,6 @@
   // (v10.11: шесть бед двора убраны; беда на рынке или в колоде двора раньше проходила проверку и могла сломать партию)
   function saveFits(x) {
     try {
-      E.migrate(x); // v10.31: сохранение с убранными верами и их картами не выбрасываем — переносим (x — копия для проверки)
       // v10.14: карту проверяем и по виду — беды двора «Сглаз», «Проклятая реликвия» и «Заговор» стали проклятиями-владениями,
       // и такая карта в руке или колоде двора из прошлой версии сломала бы партию
       const of = (src) => (v) => { const id = v && typeof v === 'object' ? v.id : v; return !!src[id]; };

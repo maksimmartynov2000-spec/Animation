@@ -1,6 +1,5 @@
 // v10.19: новые окна по сети — хозяин и гость в двух страницах, брокер MQTT здесь же. Гость проходит окна ритуалов и грехов,
-// покаяние: окно приходит на устройство гостя, ответ доходит до хозяина, стол у обоих сходится.
-// v10.31: «Искушение» Алой Чаши с устройства гостя — хозяин выбирает, какой грех отдать (вместо убранного «Перста судьбы»).
+// «Перст судьбы» и покаяние: окно приходит на устройство гостя, ответ доходит до хозяина, стол у обоих сходится.
 // v10.21: долг Клары, «сбросить и взять» Евстафия и обмен Ортензии — с устройства гостя.
 // node netwin.js
 const { chromium } = require('playwright');
@@ -84,8 +83,6 @@ function broker() {
   const hostSet = async (fn, arg) => { await host.evaluate(([f, gi, a]) => { const V = window.__VD; (0, eval)('(' + f + ')')(V.S, V.S.players[gi], V.S.players[V.ME], a); V.netSync(); V.redraw(); }, [fn.toString(), GI, arg]); await guest.waitForTimeout(700); };
   const hostQ = (fn, arg) => host.evaluate(([f, gi, a]) => { const V = window.__VD; return (0, eval)('(' + f + ')')(V.S, V.S.players[gi], V.S.players[V.ME], a); }, [fn.toString(), GI, arg]);
   const gSheet = async (re, ms = 6000) => { for (let t = 0; t < ms; t += 150) { const x = await guest.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return s ? s.innerText.replace(/\s+/g, ' ') : ''; }); if (re.test(x)) return x; await guest.waitForTimeout(150); } return ''; };
-  // дождаться, пока правка хозяина дошла до гостя (под нагрузкой синхронизация бывает дольше 0,7 с)
-  const gSync = async (fn, ms = 6000) => { for (let t = 0; t < ms; t += 150) { if (await guest.evaluate(([f]) => { const V = window.__VD; return !!(V && V.S && (0, eval)('(' + f + ')')(V.S, V.S.players[V.ME])); }, [fn.toString()])) return true; await guest.waitForTimeout(150); } return false; };
   const gClick = (sel) => guest.evaluate((sel) => { const el = [...document.querySelectorAll(sel)].pop(); if (el) { el.click(); return true; } return false; }, sel);
   const gCloseAll = async () => { await guest.evaluate(() => { for (const s of document.querySelectorAll('.page, .scrim')) if (s.close) s.close(); }); await guest.waitForTimeout(400); };
   const until = async (fn, arg, ms = 6000) => { for (let t = 0; t < ms; t += 150) { if (await hostQ(fn, arg)) return true; await host.waitForTimeout(150); } return false; };
@@ -114,7 +111,6 @@ function broker() {
 
   // 2. Гордыня: окно «кого нанять» у гостя; Похоть: «какие карты забрать»
   await hostSet((S, g) => { g.turn.rolled = true; g.turn.buysUsed = 0; g.gold = 30; S.courtRow[0] = 'sin_pride'; });
-  await gSync((S, me) => me.turn.rolled && S.courtRow[0] === 'sin_pride');
   const v0 = await hostQ((S, g) => g.vassals.length);
   await gClick('.abar [data-act="drawer"][data-d="market"]'); await guest.waitForTimeout(500);
   await guest.evaluate(() => { const c = document.querySelector('.drawer .mcard[data-id="sin_pride"]'); if (c) c.click(); }); await guest.waitForTimeout(500);
@@ -125,7 +121,6 @@ function broker() {
   ok('Гордыня по сети: вассал нанят у хозяина', await until((S, g, h, v0) => g.vassals.length === v0 + 1, v0), `было ${v0}`);
   await gCloseAll();
   await hostSet((S, g, h) => { g.turn.buysUsed = 0; S.courtRow[0] = 'sin_lust'; h.discard = ['spicer', 'collector', 'tax', 'arson']; });
-  await gSync((S, me) => S.courtRow[0] === 'sin_lust');
   const h0 = await hostQ((S, g) => g.hand.length);
   await gClick('.abar [data-act="drawer"][data-d="market"]'); await guest.waitForTimeout(500);
   await guest.evaluate(() => { const c = document.querySelector('.drawer .mcard[data-id="sin_lust"]'); if (c) c.click(); }); await guest.waitForTimeout(500);
@@ -150,26 +145,25 @@ function broker() {
   await guest.evaluate(() => { const o = [...document.querySelectorAll('.scrim:not(.out) .optlist [data-v]')].find(x => /Из сброса/.test(x.innerText)); if (o) o.click(); });
   ok('выбрали «из сброса» — у хозяина ушла карта из сброса гостя, рука цела', await until((S, g, h, b) => g.discard.length + g.inPlay.length === b.disc - 1 && g.hand.length === b.hand && h.discard.length === b.hd + 1, b3), JSON.stringify([b3, await hostQ((S, g, h) => ({ hand: g.hand.length, disc: g.discard.length + g.inPlay.length, hd: h.discard.length }))]));
   await gCloseAll();
-  // 4. v10.31: «Искушение» Алой Чаши с устройства гостя: хозяин выбирает, какой грех отдать, грех переходит к гостю
+  // 4. «Перст судьбы»: в окне броска гостя — кнопка, лист вариантов, кубик повёрнут
   ok('гость завершил ход', await gEnd());
   ok('ещё ход гостя', await guestTurn());
-  await hostSet((S, g, h) => { if (!S.faithRow.includes('chalice')) S.faithRow[Math.max(0, S.faithRow.findIndex(f => DATA.FAITHS[f].dir === 'sci'))] = 'chalice';
-    g.faiths = ['chalice']; g.miracles = []; g.sins = []; g.ritual = null; h.sins = ['sin_greed', 'sin_gluttony']; h.penance = null; });
-  await gClick('.tiles.own .tile.t-faith');
-  const fsh = await gSheet(/Искушение/);
-  ok('гость: лист Алой Чаши с обрядом «Искушение»', /Провести обряд/.test(fsh), fsh.slice(0, 80));
-  await gClick('.scrim:not(.out) [data-act="rite-go"]');
-  let hs = ''; for (let t = 0; t < 60 && !hs; t++) { hs = await host.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return s ? s.innerText.replace(/\s+/g, ' ') : ''; }); if (!/какой грех отдать/.test(hs)) { hs = ''; await host.waitForTimeout(150); } }
-  ok('Искушение с устройства гостя: у хозяина окно «какой грех отдать»', /Чревоугодие/.test(hs) && /Алчность/.test(hs), hs.slice(0, 80));
-  await host.evaluate(() => { const o = [...document.querySelectorAll('.scrim:not(.out) .optlist [data-v]')].find(x => /Чревоугодие/.test(x.innerText)); if (o) o.click(); });
-  ok('Искушение по сети: Чревоугодие — у гостя, у хозяина осталась Алчность', await until((S, g, h) => (g.sins || []).join() === 'sin_gluttony' && h.sins.join() === 'sin_greed'), JSON.stringify(await hostQ((S, g, h) => [g.sins, h.sins])));
-  let gs = false; for (let t = 0; t < 30 && !gs; t++) { gs = await guest.evaluate(() => { const V = window.__VD; return (V.S.players[V.ME].sins || []).join() === 'sin_gluttony'; }); if (!gs) await guest.waitForTimeout(150); }
-  ok('у гостя на экране тот же грех', gs);
+  await hostSet((S, g) => { g.faiths = ['seer']; g.miracles = ['seer_a']; g.sins = []; g.ritual = null; g.turn.setUsed = false; });
+  await seedDie([1, 3]);
+  await gClick('.abar [data-act="roll"][data-n="2"]');
+  let hasSet = false; for (let t = 0; t < 40 && !hasSet; t++) { hasSet = await guest.evaluate(() => !!document.querySelector('[data-act="adj-setsheet"]')); if (!hasSet) await guest.waitForTimeout(150); }
+  ok('Перст судьбы: кнопка в окне броска гостя', hasSet);
+  if (hasSet) {
+    await gClick('[data-act="adj-setsheet"]');
+    const ps = await gSheet(/Перст судьбы/);
+    ok('Перст судьбы: лист вариантов с доходом у гостя', /вам [+−0]/.test(ps), ps.slice(0, 80));
+    await guest.evaluate(() => { const o = document.querySelector('.scrim:not(.out) .optlist [data-v="0"]'); if (o) o.click(); });
+    ok('Перст судьбы по сети: кубик повёрнут у хозяина', await until((S, g) => g.turn.setUsed));
+    // после поворота окно броска открывается снова (можно ещё перебросить) — «Оставить»
+    for (let k = 0; k < 40; k++) { if (await hostQ((S, g) => g.turn.rolled)) break; await gClick('[data-act="adj-ok"]'); await guest.waitForTimeout(200); }
+    ok('бросок с повёрнутым кубиком принят', await until((S, g) => g.turn.rolled), JSON.stringify(await hostQ((S) => S.lastRoll)));
+  }
   await gCloseAll();
-  await hostSet((S, g, h) => { h.sins = []; g.sins = []; }); // дальше — покаяние: грехи раздаём заново
-  // обряд был до броска — бросаем, чтобы ход можно было завершить
-  for (let k = 0; k < 60 && !(await hostQ((S, g) => g.turn.rolled)); k++) { await gCloseAll(); await gClick('.abar [data-act="roll"][data-n="1"]'); await guest.waitForTimeout(250); await gClick('[data-act="adj-ok"]'); }
-  ok('гость бросил кубики после обряда', await until((S, g) => g.turn.rolled));
   // 5. покаяние: гость с верой и грехом начинает с «Двора»; шаг 1 — 5🪙 сопернику
   ok('гость завершил ход', await gEnd());
   ok('ход гостя для покаяния', await guestTurn());
