@@ -3503,6 +3503,7 @@
     if (S.mod && !('seats' in S.mod)) S.mod.seats = false; // партия начата до модуля «Придворные»
     if (S.mod && !('bad' in S.mod)) S.mod.bad = S.mod.spy !== false; // v10.25: партия начата до разделения «Вражды» — беды шли со шпионажем
     if (S.mod && !('holds' in S.mod)) S.mod.holds = S.mod.sieges !== false || S.mod.spy !== false; // твердыни — с осадами или шпионажем
+    if (S.mod && !('wand' in S.mod)) S.mod.wand = false; // 11.2: партия начата до «Странников»
     for (const q of S.players) if (!q.seats) q.seats = [];
     // игрок по сети, за которого играл бот, снова сам по себе — вернётся, когда подключится
     for (const q of S.players) if (q.away) { q.isBot = false; q.away = false; }
