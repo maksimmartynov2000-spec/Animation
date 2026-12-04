@@ -42,8 +42,8 @@
   };
   const ROLE_ICO = { merchant: 'trade', scholar: 'sci', knight: 'war', spy: 'int', priest: 'faith' };
   // направления знамён: цвет полосы; ярусы: металл рамки
-  const DIRC = { trade: ['#a8781c', '#6e4d0c'], sci: ['#2b5ca3', '#1d3f72'], war: ['#ab3434', '#7a2222'], int: ['#683c88', '#48295f'], faith: ['#1f7a74', '#134f4b'] };
-  const TIERM = { v: { name: 'Вассал', metal: '#b07a43', icon: '🚩' }, l: { name: 'Барон', metal: '#c8ccd4', icon: '👑' }, g: { name: 'Герцог', metal: '#e8c45a', icon: '🧭' } };
+  const DIRC = { trade: ['#a8781c', '#6e4d0c'], sci: ['#2b5ca3', '#1d3f72'], war: ['#ab3434', '#7a2222'], int: ['#683c88', '#48295f'], faith: ['#1f7a74', '#134f4b'], wand: ['#857c6b', '#2e2a23'] }; // wand — странники (11.2)
+  const TIERM = { v: { name: 'Вассал', metal: '#b07a43', icon: '🚩' }, l: { name: 'Барон', metal: '#c8ccd4', icon: '👑' }, g: { name: 'Герцог', metal: '#e8c45a', icon: '🧭' }, w: { name: 'Странник', metal: '#9a9183', icon: '🥾' } };
   const FAITHC = { grain: ['#b8902a', '#6e5414'], star: ['#3e5fa8', '#22346b'], flame: ['#b5462a', '#6e2412'], shade: ['#4a3f63', '#271f38'],
     bounty: ['#c49a3a', '#7a5a14'], seer: ['#4f7cc0', '#284780'], blade: ['#c0603e', '#7a3018'], circle: ['#6d5a8f', '#3a2c55'],
     cathedral: ['#2f8c84', '#165550'], ash: ['#5f6a72', '#30383e'], harvest: ['#5f9a5a', '#2f5a2c'], mercy: ['#6aa6a0', '#2f5f5a'] };
@@ -58,7 +58,7 @@
   const MOD_CARDS = ['sets', ...(D.MODULE_PICK || D.MODULE_KEYS)]; // бароны — в основе, «Баланс» убран
   const PROV = { N: 'Север', S: 'Юг', E: 'Восток', W: 'Запад' };
   // плотные карты: мелкий текст эффектов ужат, чтобы влезло с запасом 3% (считает cards/fit.js)
-  const FIT = {"h:rose":10.82,"h:sun":10.88,"e:throneroom":0.86,"e:belltower":0.95,"b:heir_rose":0.82,"b:heir_sun":0.82,"r:grain_a":10.96,"r:grain_b":10.9,"r:harvest_a":10.9,"r:harvest_b":10.96,"r:seer_a":10.9,"r:seer_b":10.87,"r:star_a":10.96,"r:star_b":10.9,"r:flame_a":10.9,"r:flame_b":10.9,"r:blade_a":10.96,"r:blade_b":10.9,"r:shade_a":10.9,"r:shade_b":10.9,"r:cathedral_a":10.96,"r:cathedral_b":10.96,"e:shrine":0.86,"e:citadel":10.99,"e:harvesttemple":0.86,"e:granary":0.89,"e:runestone":0.86,"e:chancery":11,"e:port":0.86,"e:thieves":0.89,"e:embassy":0.89,"e:falsetax":10.82,"e:blight":10.82,"e:plaguehouse":10.93,"e:banditpost":10.8,"e:ashes":10.82,"c:trebuchet":11,"c:firebugs":11,"c:eavesdrop":11,"c:tallyman":11,"c:ambushers":11,"c:wolfpack":11,"c:reliquary":11,"c:ordershield":11,"c:sappers":11,"c:siegeband":11,"c:blackmailer":10.97,"c:ram":11,"c:recruiter":11,"c:dreamer":0.91,"c:astrologer":0.99,"c:chronicler":10.9,"c:augur":0.99,"c:huntsman":0.97,"c:cupbearer":0.93,"c:bearhoard":0.98,"h:deer":10.76,"h:owl":11,"h:wolf":0.82,"h:serpent":10.85,"h:bear":11,"h:lion":11,"b:martin":11,"b:anselm":0.91,"b:alberich":11,"b:albin":0.9,"b:theodor":11,"b:gottfried":10.85,"b:bertrand":0.9,"b:robert":0.9,"b:hagen":11,"b:maurice":0.9,"b:isolde":11,"b:guillaume":0.9,"b:rowena":11,"b:irmina":0.9,"b:bruno":11,"b:warden":0.9,"b:gregory":11,"b:sebastian":11,"b:heir_deer":0.9,"b:heir_owl":0.91,"b:heir_wolf":11,"b:heir_serpent":0.9,"b:heir_bear":11,"b:heir_lion":11,"b:aldo":10.99,"b:edward":10.93,"b:otto":10.99,"b:oberon":0.93,"f:grain":10.84,"f:harvest":10.84,"f:seer":10.8,"f:star":10.8,"f:flame":10.96,"f:blade":10.8,"f:shade":10.84,"f:cathedral":10.87,"p:N":10.9,"p:S":10.84,"p:E":10.9,"p:W":10.9,"m:sets":0.89,"m:faith":10.87,"m:sieges":0.84,"m:bad":0.84,"m:court":0.84,"e:evileye":10.82,"e:cursedrelic":10.82,"e:schemer":10.82,"c:sin_pride":10.95,"c:sin_wrath":10.95,"c:sin_envy":10.95,"c:sin_sloth":10.95,"c:sin_lust":10.95,"c:penance":10.9,"b:beatrice":11,"b:eustace":11,"b:morena":11,"b:clement":11,"b:gautier":10.86,"b:valdemar":11,"b:gertrude":11,"b:dietrich":11,"b:morvena":11,"b:hieronymus":11,"b:lucrezia":10.8,"b:ortensia":11,"b:wolfrada":11,"b:celestin":11};
+  const FIT = {"b:corvin":10.84,"b:ambroise":10.87,"b:anno":10.87,"b:sigurd":11,"b:wilhelm":11,"b:euphrosyne":11,"h:rose":10.82,"h:sun":10.88,"e:throneroom":0.86,"e:belltower":0.95,"b:heir_rose":0.82,"b:heir_sun":0.82,"r:grain_a":10.96,"r:grain_b":10.9,"r:harvest_a":10.9,"r:harvest_b":10.96,"r:seer_a":10.9,"r:seer_b":10.87,"r:star_a":10.96,"r:star_b":10.9,"r:flame_a":10.9,"r:flame_b":10.9,"r:blade_a":10.96,"r:blade_b":10.9,"r:shade_a":10.9,"r:shade_b":10.9,"r:cathedral_a":10.96,"r:cathedral_b":10.96,"e:shrine":0.86,"e:citadel":10.99,"e:harvesttemple":0.86,"e:granary":0.89,"e:runestone":0.86,"e:chancery":11,"e:port":0.86,"e:thieves":0.89,"e:embassy":0.89,"e:falsetax":10.82,"e:blight":10.82,"e:plaguehouse":10.93,"e:banditpost":10.8,"e:ashes":10.82,"c:trebuchet":11,"c:firebugs":11,"c:eavesdrop":11,"c:tallyman":11,"c:ambushers":11,"c:wolfpack":11,"c:reliquary":11,"c:ordershield":11,"c:sappers":11,"c:siegeband":11,"c:blackmailer":10.97,"c:ram":11,"c:recruiter":11,"c:dreamer":0.91,"c:astrologer":0.99,"c:chronicler":10.9,"c:augur":0.99,"c:huntsman":0.97,"c:cupbearer":0.93,"c:bearhoard":0.98,"h:deer":10.76,"h:owl":11,"h:wolf":0.82,"h:serpent":10.85,"h:bear":11,"h:lion":11,"b:martin":11,"b:anselm":0.91,"b:alberich":11,"b:albin":0.9,"b:theodor":11,"b:gottfried":10.85,"b:bertrand":0.9,"b:robert":0.9,"b:hagen":11,"b:maurice":0.9,"b:isolde":11,"b:guillaume":0.9,"b:rowena":11,"b:irmina":0.9,"b:bruno":11,"b:warden":0.9,"b:gregory":11,"b:sebastian":11,"b:heir_deer":0.9,"b:heir_owl":0.91,"b:heir_wolf":11,"b:heir_serpent":0.9,"b:heir_bear":11,"b:heir_lion":11,"b:aldo":10.99,"b:edward":10.93,"b:otto":10.99,"b:oberon":0.93,"f:grain":10.84,"f:harvest":10.84,"f:seer":10.8,"f:star":10.8,"f:flame":10.96,"f:blade":10.8,"f:shade":10.84,"f:cathedral":10.87,"p:N":10.9,"p:S":10.84,"p:E":10.9,"p:W":10.9,"m:sets":0.89,"m:faith":10.87,"m:sieges":0.84,"m:bad":0.84,"m:court":0.84,"e:evileye":10.82,"e:cursedrelic":10.82,"e:schemer":10.82,"c:sin_pride":10.95,"c:sin_wrath":10.95,"c:sin_envy":10.95,"c:sin_sloth":10.95,"c:sin_lust":10.95,"c:penance":10.9,"b:beatrice":11,"b:eustace":11,"b:morena":11,"b:clement":11,"b:gautier":10.86,"b:valdemar":11,"b:gertrude":11,"b:dietrich":11,"b:morvena":11,"b:hieronymus":11,"b:lucrezia":10.8,"b:ortensia":11,"b:wolfrada":11,"b:celestin":11};
   // FIT[key]: k — ужать текст эффектов; k + 10 — плотная карта: рисунок ниже, текст ужат на k
   const fitK = (key) => { const v = FIT[key]; return v ? (v >= 10 ? +(v - 10).toFixed(2) : v) : 0; };
   const fit = (key) => (fitK(key) ? ` style="--k:${fitK(key)}"` : '');
@@ -168,7 +168,10 @@
     }
     if (kind === 'ban') {
       const b = D.BAN[id], T = TIERM[b.tier];
-      const pr = Object.assign({}, b.prod); pr[b.dir] = (pr[b.dir] || 0) + 1;
+      const pr = Object.assign({}, b.prod); if (b.tier !== 'w') pr[b.dir] = (pr[b.dir] || 0) + 1; // странник значка не даёт
+      // 11.2: срабатывание знамени — условие словами и что даёт (как у замысла)
+      const R11 = typeof RULES11 !== 'undefined' ? RULES11 : require('./rules11.js');
+      const trg = b.on && b.fx ? `<div class="pc-blk pc-trig"><span class="pc-lbl">${ico(b.on.dice || b.on.sum ? 'dice' : b.on.ev === 'rite' ? 'faith' : /Hire/i.test(b.on.ev) ? 'banner' : 'tag')}</span><span class="pc-bx"><span class="pc-cond">${R11.trigShort(b.on).replace(/^./, (x) => x.toUpperCase())}</span>${chips(FX.fx(b.fx).map((x, k) => (b.fx[k] && b.fx[k][0] === 'ambush' ? Object.assign({}, x, { c: /Buy/.test(b.on.ev) ? 'у купившего' : 'у бросившего' }) : x)))}</span></div>` : '';
       // условия найма — одной строкой: награда, содержание, надбавка (пояснения — в памятке и правилах)
       // условия найма — строками: скидка за значки, награда, содержание, надбавка
       const TW = { v: 'вассалы', l: 'бароны', g: 'герцоги' };
@@ -182,8 +185,8 @@
       const take = terms.length ? `<div class="pc-terms2">${terms.join('')}</div>` : '', upk = '', tax = '';
       const seat = b.tier === 'l' && on(o, 'seats') ? chips([{ v: '+1', i: 'seat', c: 'место при дворе' }]) : '';
       const need = D.NEEDS.ban[id];
-      const left = b.heir ? startTag(b.heir, 'Наследник') : (need && String(need).includes('|') && !oneMod(need) && b.tier === 'v' ? mtagOf(need) : mtag(b.tier === 'l' ? 'lords' : b.tier === 'g' ? 'great' : null, oneMod(need))) || BASE_TAG;
-      return { key: `b_${id}`, c: b.black ? [TYPE.bad.c, TYPE.bad.dark] : DIRC[b.dir], icon: D.SYM[b.dir], tier: b.tier, /* black — чёрная рамка у знамён про проклятия и козни (v10.21) */ tag: T.icon, name: b.name, type: `${T.name} · ${b.title}`.length > 30 ? b.title : `${T.name} · ${b.title}`, fx: modChips(b.mods, pr, o) + seat + take + upk + tax, left, cost: b.cost };
+      const left = b.heir ? startTag(b.heir, 'Наследник') : b.tier === 'w' ? mtagOf(need) : (need && String(need).includes('|') && !oneMod(need) && b.tier === 'v' ? mtagOf(need) : mtag(b.tier === 'l' ? 'lords' : b.tier === 'g' ? 'great' : null, oneMod(need))) || BASE_TAG;
+      return { key: `b_${id}`, c: b.black ? [TYPE.bad.c, TYPE.bad.dark] : DIRC[b.dir], icon: D.SYM[b.dir] || TIERM[b.tier].icon, tier: b.tier, /* black — чёрная рамка у знамён про проклятия и козни (v10.21) */ tag: T.icon, name: b.name, type: `${T.name} · ${b.title}`.length > 30 ? b.title : `${T.name} · ${b.title}`, fx: modChips(b.mods, pr, o) + trg + seat + take + upk + tax, left, cost: b.cost };
     }
     if (kind === 'ritual') {
       // ритуал (v10.16): 5 условий в любом порядке → постоянное чудо; карта лежит у веры, отметки у каждого свои
@@ -237,7 +240,7 @@
       const mem = D.modMembers ? D.modMembers(id) : [id];
       const ids = (g) => Object.keys(N[g] || {}).filter(x => String(N[g][x]).split(/[|&]/).some(y => mem.includes(y)));
       const hs = ids('house').map(h => D.HOUSES[h].name), ct = ids('court').filter(x => !D.COURT[x].sig).map(x => q(D.COURT[x].name)), hl = ids('estate').filter(x => D.ESTATES[x].t === 'hold'), cu = ids('estate').filter(x => D.ESTATES[x].t === 'bad'), es = ids('estate').filter(x => D.ESTATES[x].t !== 'hold' && (cu.length <= 2 || D.ESTATES[x].t !== 'bad')).map(x => q(D.ESTATES[x].name)).concat(cu.length > 2 ? [`${cu.length} проклятий в колоду владений`] : []).concat(hl.length ? [`ряд 🟪 Твердынь (${hl.length} видов)`] : []); // v10.25: длинный список проклятий — числом
-      const nT = (t) => Object.keys(D.BAN).filter(b => D.BAN[b].tier === t && !D.BAN[b].heir).length;
+      const nT = (t) => Object.keys(D.BAN).filter(b => D.BAN[b].tier === t && !D.BAN[b].heir && !D.BAN[b].off).length;
       const OWN = { lords: `колоду баронов (${nT('l')}), в ряду открыто ${R.lRow}; Наследников Домов`, great: `колоду герцогов (${nT('g')}), в ряду открыто ${R.gRow}`, faith: `${Object.keys(D.FAITHS).length} карт вер, в партии ${R.faithInGame} — по одной каждого направления; по 3 карты каждой веры (лежат у веры)`,
         balance: 'карты «Зависть» и «Народная поддержка»', unions: `${Object.keys(D.PROV).length} карты провинций`,
         seats: `${ids('court').filter(x => !D.COURT[x].sig).length} видов карт двора с меткой ${M.icon}, по 2 фамильных придворных на Дом`,
@@ -442,6 +445,8 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
 .pcard.pc-tv .pc-corner { background: #8a5a2e; }
 .pcard.pc-tl .pc-corner { background: #6b717d; }
 .pcard.pc-tg .pc-corner { background: #a77b18; }
+.pcard.pc-tw { box-shadow: inset 0 0 0 1.1mm #9a9183, inset 0 0 0 1.4mm rgba(0,0,0,.25); } /* 11.2: странник — серая рамка */
+.pcard.pc-tw .pc-corner { background: #5e574b; }
 .pc-take.pc-ban .pc-lbl { color: #8f2a2a; }
 .pc-blk.pc-bad { border-color: #8f2a2a; }
 .pc-misc .pc-mod .pc-mk { display: inline-block; margin-right: 1.1mm; font-size: 2mm; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cd); }

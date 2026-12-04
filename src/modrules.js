@@ -41,7 +41,7 @@
     }
     return out;
   }
-  const bansOf = (D, tier) => Object.keys(D.BAN).filter(id => D.BAN[id].tier === tier && !D.BAN[id].heir);
+  const bansOf = (D, tier) => Object.keys(D.BAN).filter(id => D.BAN[id].tier === tier && !D.BAN[id].heir && !D.BAN[id].off);
 
   // объединённый модуль: общее правило и разделы прежних модулей
   const GROUP_GIST = {

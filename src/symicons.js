@@ -7,7 +7,7 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   const MAP = {
     '🪙': 'gold', '⚔️': 'war', '⚔': 'war', '📜': 'sci', '🔗': 'int',
-    '🧱': 'wall', '🎲': 'dice', '🗝️': 'spy', '🗝': 'spy', '⏳': 'plot', '🚩': 'banner',
+    '🧱': 'wall', '🎲': 'dice', '🗝️': 'spy', '🗝': 'spy', '⏳': 'plot', '🚩': 'banner', '🥾': 'wand',
     '🟦': 'land', '🟩': 'craft', '🟥': 'raid', '🟪': 'hold', '⬛': 'bad', // v10.25: ⬛ — беды (проклятия и козни)
     '🏔️': 'provN', '🏔': 'provN', '🌾': 'provS', '🔮': 'provE', '🌲': 'provW',
     '🐻': 'bear', '🦁': 'lion', '🦅': 'eagle', '🌞': 'sun',
@@ -16,7 +16,7 @@
     '💰': 'treasurer', '🎓': 'magister', '🎖️': 'marshal', '🎖': 'marshal', '🕯️': 'faith', '🕯': 'faith', '💥': 'raze',
     '🌳': 'landlord', '🤝': 'unifier', '🃏': 'courtier', '🏰': 'seigneur', '🪑': 'seat', '🛡️': 'guard', '🛡': 'guard', '🌅': 'dawn',
   };
-  const NAME = { trade: 'весы', faith: 'свечи', raze: 'разрушение', gold: 'золото', war: 'мечи', sci: 'свитки', int: 'связи', wall: 'стены', dice: 'кубик', spy: 'шпионаж', plot: 'замысел', banner: 'знамя',
+  const NAME = { trade: 'весы', faith: 'свечи', raze: 'разрушение', gold: 'золото', war: 'мечи', sci: 'свитки', int: 'связи', wall: 'стены', dice: 'кубик', spy: 'шпионаж', plot: 'замысел', banner: 'знамя', wand: 'странник',
     land: 'Земля', craft: 'Ремесло', raid: 'Набег', hold: 'Твердыня', bad: 'беда', provN: 'Север', provS: 'Юг', provE: 'Восток', provW: 'Запад', none: 'без роли',
     deer: 'Олени', owl: 'Совы', wolf: 'Волки', rose: 'Розы', serpent: 'Змеи', moon: 'Лунные', bear: 'Медведи', lion: 'Львы', eagle: 'Орлы', sun: 'Солнечные', econ: 'экономика',
     seat: 'место при дворе', guard: 'стража', card: 'карта', action: 'действие', siege: 'осада', trash: 'убрать из игры', reroll: 'переброс', shift: 'сдвиг броска', tag: 'скидка', dawn: 'в начале хода',

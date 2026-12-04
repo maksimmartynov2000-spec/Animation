@@ -23,7 +23,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   await p.evaluate(() => { window.__keep = null; window.__VD.ask({ type: 'upkeep', options: ['ida', 'gunnar', 'anselm'], gold: 3, extra: 0, costs: { ida: 1, gunnar: 1, anselm: 2 } }).then(k => { window.__keep = k; }); });
   await p.waitForTimeout(500);
   const t2 = await sheet();
-  ok('окно «Содержание знамён»: вассал 1🪙, лорд 2🪙, великий 4🪙 — в пояснении', /Содержание знамён/.test(t2) && /вассал 1/.test(t2) && /лорд 2/.test(t2) && /великий лорд 4/.test(t2) && /замешают в свои колоды/.test(t2), t2.slice(0, 200));
+  ok('окно «Содержание знамён»: вассал 1🪙, барон 2🪙, герцог 4🪙 — в пояснении', /Содержание знамён/.test(t2) && /вассал 1/.test(t2) && /барон 2/.test(t2) && /герцог 4/.test(t2) && /замешают в свои колоды/.test(t2), t2.slice(0, 200));
   const opts = await p.evaluate(() => [...document.querySelectorAll('.scrim:not(.out) .optlist [data-id]')].map(x => `${x.dataset.id}:${((x.querySelector('.r') || {}).innerText || '').replace(/\D/g, '')}`)); // монета 🪙 — картинкой, в тексте только число
   ok('в списке два вассала по 1🪙 и лорд за 2🪙', opts.join(',') === 'ida:1,gunnar:1,anselm:2', opts.join(','));
   await p.click('.scrim:not(.out) .optlist [data-id="ida"]'); await p.click('.scrim:not(.out) .optlist [data-id="gunnar"]'); await p.waitForTimeout(200);
@@ -34,7 +34,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   // 3. ряд вассалов: «содержание 1🪙 в ход»
   await p.click('.abar [data-act="drawer"][data-d="regalia"]'); await p.waitForTimeout(500);
   const rows = await p.evaluate(() => [...document.querySelectorAll('.drawer .drow .dlab')].map(x => x.innerText.replace(/\s+/g, ' ')));
-  ok('ряд вассалов: «содержание 1🪙 в ход», лордов — 2🪙, великих — 4🪙', rows.some(x => /Вассал/.test(x) && /содержание 1/.test(x)) && rows.some(x => /Лорд/.test(x) && /содержание 2/.test(x)) && rows.some(x => /Велик/.test(x) && /содержание 4/.test(x)), rows.join(' | '));
+  ok('ряд вассалов: «содержание 1🪙 в ход», баронов — 2🪙, герцогов — 4🪙', rows.some(x => /Вассал/.test(x) && /содержание 1/.test(x)) && rows.some(x => /Барон/.test(x) && /содержание 2/.test(x)) && rows.some(x => /Герцог/.test(x) && /содержание 4/.test(x)), rows.join(' | '));
   await p.evaluate(() => { const c = document.querySelector('.drawer [data-act="drawer-close"]'); if (c) c.click(); }); await p.waitForTimeout(300);
   // 4. правила игры: содержание всех знамён и замешивание при обновлении ряда
   await p.waitForTimeout(400);
@@ -42,7 +42,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   await p.evaluate(() => { const r = [...document.querySelectorAll('[data-m="rules"]')].find(x => x.offsetParent !== null); if (r) r.click(); }); await p.waitForTimeout(800);
   // подробности правил свёрнуты в <details> — раскрываем все, потом читаем
   const rules = await p.evaluate(() => { const pg = [...document.querySelectorAll('.page')].pop(); if (!pg) return ''; pg.querySelectorAll('details').forEach(d => { d.open = true; }); return pg.innerText.replace(/\s+/g, ' '); });
-  ok('правила: «вассал 1🪙, лорд 2🪙, великий лорд 4🪙»', /Содержание: первым делом заплатите за знамёна — вассал 1/.test(rules) && /лорд 2/.test(rules) && /великий лорд 4/.test(rules), (rules.match(/Содержание:[^.]*\./) || [''])[0]);
+  ok('правила: «вассал 1🪙, барон 2🪙, герцог 4🪙»', /Содержание: первым делом заплатите за знамёна — вассал 1/.test(rules) && /барон 2/.test(rules) && /герцог 4/.test(rules), (rules.match(/Содержание:[^.]*\./) || [''])[0]);
   ok('правила: крайнюю карту ряда замешивают в колоду', /крайнюю карту замешивают в колоду/.test(rules), (rules.match(/обновляется:[^.]*\./) || [''])[0]);
   ok('ошибок страницы нет', !errs.length, errs.join(' | '));
   console.log(res.join('\n'));

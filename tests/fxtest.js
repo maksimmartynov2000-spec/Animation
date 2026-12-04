@@ -1184,6 +1184,64 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
       ok(!(await E.retire(S, a, 0)), 'Отставка — раз в ход'); a.turn = fresh(); await E.retire(S, a, a.hand.indexOf('arson')); ok(a.trashed.includes('arson') && !a.discard.includes('arson'), 'Отставка беды — уходит из игры'); }
     { const S = mk(), [c] = S.players; S.cur = 0; c.turn.rolled = true; S.courtRow[0] = 'spicer'; const d0 = c.deck.length; await E.buy(S, c, 'court', 0);
       ok(c.deck.length === d0 + 1 && c.deck.includes('spicer') && !c.discard.includes('spicer'), 'купленная карта замешана в колоду'); } }
+  // ================= 11.2: знамёна и странники =================
+  { // Интриги: золото — у соперника (пошлина с покупки, наём, удачный шпионаж), не больше, чем у него есть
+    { const spent = async (bel) => { const S = mk(), [a, b] = S.players; if (bel) b.vassals = ['belladonna']; S.cur = 0; a.turn.rolled = true; S.courtRow[0] = 'spicer'; const ga = a.gold, gb = b.gold; await E.buy(S, a, 'court', 0); return [ga - a.gold, b.gold - gb]; };
+      const [p0] = await spent(false), [p1, gb1] = await spent(true); eq(p1 - p0, 1, 'Белладонна: покупатель платит +1🪙'); eq(gb1, 1, 'Белладонна: 1🪙 — владельцу, от покупателя'); }
+    { const S = mk(), [a, b] = S.players; b.lords = ['guillaume']; S.cur = 0; a.turn.rolled = true; S.vRow = ['fuller']; const c = E.banCost(S, a, 'fuller').total; a.gold = c + 1; const gb = b.gold;
+      await E.hire(S, a, 'fuller'); eq(a.gold, 0, 'Гильом: нанявший отдаёт сколько есть (1 из 3)'); eq(b.gold - gb, 1, 'Гильом: золото — от нанявшего, не из банка'); }
+    { const S = mk(), [a, b] = S.players; a.lords = ['maurice']; a.temp.int = 60; b.gold = 20; ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? false : null); await fx(S, a, [['spy', 1, 'steal', 2]]); ans = null;
+      eq(b.gold, 16, 'Морис: удачный шпионаж — ещё 2🪙 с цели (2 кражи + 2)'); }
+  }
+  { // триггеры знамён
+    const roll = (S, p, vals) => T.fire(S, 'roll', { p, vals, total: vals[0] + vals[1] });
+    { const S = mk(), [a, b] = S.players; a.vassals = ['tibo']; const g0 = a.gold; await roll(S, a, [3, 4]); eq(a.gold, g0, 'Тибо: не дубль — ничего'); await roll(S, b, [5, 5]); eq(a.gold, g0, 'Тибо: дубль соперника не в счёт');
+      await roll(S, a, [3, 3]); eq(a.gold - g0, 4, 'Тибо: свой дубль — +4🪙'); }
+    { const S = mk(), [a, b] = S.players; a.vassals = ['lys']; b.gold = 1; const g0 = a.gold; await roll(S, b, [2, 2]); eq(a.gold - g0, 1, 'Лис: дубль соперника — берёт у бросившего, сколько есть'); eq(b.gold, 0, 'Лис: у бросившего −1🪙');
+      const g1 = a.gold; await roll(S, a, [4, 4]); eq(a.gold, g1, 'Лис: свой дубль — ничего'); }
+    { const S = mk(), [a] = S.players; a.lords = ['oswin']; const g0 = a.gold; await T.fire(S, 'buy', { p: a, what: 'estate', etype: 'craft' }); eq(a.gold, g0, 'Освин: Ремесло — ничего');
+      await T.fire(S, 'buy', { p: a, what: 'estate', etype: 'land' }); eq(a.gold - g0, 3, 'Освин: купили Землю — +3🪙'); }
+    { const S = mk(), [a, b] = S.players; a.wand = ['w_oracle']; const g0 = a.gold; await roll(S, b, [2, 4]); await roll(S, a, [3, 5]); eq(a.gold - g0, 4, 'Прорицательница: оба чётные или оба нечётные, любой бросок — +2🪙'); await roll(S, a, [2, 5]); eq(a.gold - g0, 4, 'Прорицательница: разной чётности — ничего'); }
+    { const S = mk(), [a] = S.players; a.vassals = ['tibo']; a.distracted = { id: 'tibo', left: 1 }; const g0 = a.gold; await roll(S, a, [6, 6]); eq(a.gold, g0, 'отвлечённое знамя не срабатывает'); }
+  }
+  { // Сестра Беата: до 2 карт из сброса — из игры
+    const S = mk(), [a] = S.players; a.discard = ['tax', 'tax', 'scribe']; ans = (q) => (q.type === 'trash' ? [0, 1, 2] : null); await fx(S, a, D.BAN.beata.take); ans = null;
+    eq(a.discard.length, 1, 'Беата: убрали не больше 2'); eq(a.trashed.filter(x => x === 'tax').length, 2, 'Беата: Подати — из игры');
+    const S2 = mk(), [c] = S2.players; c.discard = []; await fx(S2, c, D.BAN.beata.take); eq(c.trashed.length, 0, 'Беата: пустой сброс — ничего'); }
+  { // Кардинал Амбруаз: замысел срабатывает дважды
+    const S = mk(), [a, b] = S.players; a.greats = ['ambroise']; a.plots = [{ id: 'herald', on: { ev: 'oppHire' }, fx: [['gold', 3]] }]; S.cur = 1; b.turn.rolled = true; b.gold = 30; S.vRow = ['fuller'];
+    const g0 = a.gold; await E.hire(S, b, 'fuller'); eq(a.gold - g0, 6, 'Амбруаз: замысел дважды (3+3)'); ok(!a.plots.length, 'Амбруаз: замысел ушёл один раз'); }
+  { // Епископ Анно: разрушили владение — хозяину золото из банка
+    const S = mk(), [a, b] = S.players; big(a); b.lords = ['anno']; est(S, b, 'shop', 'mine'); b.gold = 10; ans = (q) => (q.type === 'target' ? 1 : q.type === 'capture' ? q.options[0] : null);
+    const ga = a.gold; await fx(S, a, D.COURT.siegeband.fx); ans = null;
+    ok(b.estates.some(e => e.ruined), 'Анно: осада прошла (защита +2 не спасла от 60⚔️)'); eq(b.gold, 10 - 2 + 3, 'Анно: −2🪙 нападающему, +3🪙 из банка'); eq(a.gold - ga, 2, 'Анно: нападающий получает как обычно'); }
+  { // Святая Евфросиния: Отставка дважды за ход, и +2🪙 за каждую
+    const S = mk(), [a] = S.players; S.cur = 0; a.turn = fresh(); a.greats = ['euphrosyne']; a.hand = ['scribe', 'tax', 'tax']; a.deck = Array(8).fill('tax'); const g0 = a.gold;
+    ok(await E.retire(S, a, 0), 'Евфросиния: первая Отставка'); ok(await E.retire(S, a, 0), 'Евфросиния: вторая Отставка'); ok(!(await E.retire(S, a, 0)), 'Евфросиния: третьей нет');
+    eq(a.gold - g0, 4, 'Евфросиния: +2🪙 за каждую Отставку'); }
+  { // Беглый монах: первая замена за ход убирает карту из игры
+    const S = mk(), [a] = S.players; S.cur = 0; a.wand = ['w_monk']; a.hand = ['tax', 'scribe']; a.deck = Array(5).fill('scribe'); a.discard = [];
+    ok((await E.cycleCard(S, a, 0)).ok, 'монах: замена'); ok(a.trashed.includes('tax') && !a.discard.includes('tax') && a.hand.length === 2, 'монах: заменённая Подать — из игры, новая карта в руке');
+    ok(!(await E.cycleCard(S, a, 0)).ok, 'монах: одна замена за ход');
+    const S2 = mk(), [c] = S2.players; c.wand = ['w_scribe']; c.hand = ['tax']; c.deck = ['scribe', 'scribe']; c.discard = []; await E.cycleCard(S2, c, 0); ok(c.discard.includes('tax') && !c.trashed.includes('tax'), 'книжник: замена — в сброс, не из игры'); }
+  { // Пилигрим: ход без покупок и найма — +4🪙 и ещё карта в руку
+    const hand = async (pil, did) => { const S = mk(), [a] = S.players; S.cur = 0; a.turn.rolled = true; a.turn.did = did; a.wand = pil ? ['w_pilgrim'] : []; a.deck = Array(15).fill('tax'); const g0 = a.gold; await T.afterTurn(S, a); return [a.gold - g0, a.hand.length]; };
+    const [g0, h0] = await hand(false, {}), [g1, h1] = await hand(true, {}), [g2, h2] = await hand(true, { market: true }), [g3, h3] = await hand(true, { hire: true });
+    eq(g1 - g0, 4, 'Пилигрим: +4🪙'); eq(h1 - h0, 1, 'Пилигрим: +1 карта'); ok(g2 === g0 && h2 === h0, 'Пилигрим: купили — ничего'); ok(g3 === g0 && h3 === h0, 'Пилигрим: наняли — ничего'); }
+  { // Странники: ряд из 3, наём за действие и по цене на карте, не больше 2, не в счёт цели; содержание — каждый своё
+    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.turn.buys = 5; b.lords = ['guillaume'];
+    ok(Array.isArray(S.wRow) && S.wDeck.length > 0, 'странники: колода и ряд есть'); S.wRow = ['w_scribe', 'w_monk', 'w_jester'];
+    a.temp.trade = 10; a.temp.faith = 10; const ga = a.gold, gb = b.gold, r0 = E.regCount(a), u0 = a.turn.buysUsed;
+    ok((await E.hire(S, a, 'w_scribe')).ok, 'странник: наём'); eq(ga - a.gold, D.BAN.w_scribe.cost, 'странник: цена — напечатанная, без скидок'); eq(b.gold, gb, 'странник: Гильом за него не берёт');
+    eq(E.regCount(a), r0, 'странник: не в счёт цели'); eq(a.turn.buysUsed - u0, 1, 'странник: тратит действие'); ok(a.wand.includes('w_scribe') && S.wRow.length === 3 && !S.wRow.includes('w_scribe'), 'странник: ряд пополнился');
+    ok((await E.hire(S, a, 'w_monk')).ok, 'второй странник'); const why = E.hireBlock(S, a, 'w_jester'); ok(/больше нельзя/.test(why || ''), 'третьего странника — нельзя');
+    a.gold = 1; const d0 = S.wDeck.length; ans = (q) => (q.type === 'upkeep' ? [] : null); await T.payUpkeep(S, a); ans = null;
+    ok(!a.wand.length && S.wDeck.length === d0 + 2, 'странники: нет денег на содержание — уходят в колоду странников'); eq(a.gold, 1, 'странники: ничего не заплачено');
+    const S2 = mk(['tA', 'tB'], FULL.filter(k => k !== 'wand')); ok(!S2.wRow && !E.cardOn(S2, 'ban', 'w_scribe'), 'без модуля странников нет');
+    const S3 = mk(); delete S3.wDeck; ok(!E.cardOn(S3, 'ban', 'w_scribe'), 'старая партия без колоды странников — странников нет'); }
+  { // убранные и отложенные знамёна в игру не идут
+    const S = mk(); const offs = Object.keys(D.BAN).filter(id => D.BAN[id].off); ok(offs.length > 0, 'есть убранные знамёна');
+    ok(offs.every(id => !E.cardOn(S, 'ban', id)) && ![...S.vDeck, ...S.lDeck, ...S.gDeck, ...S.vRow, ...S.lRow, ...S.gRow].some(id => D.BAN[id].off), 'убранных нет ни в колодах, ни в рядах'); }
   console.log(`\nИТОГ: ${passes} проверок прошли, ${fails} не прошли`);
 })().catch(e => { console.log('CRASH', e.stack); });
 // ===== Ярмарка на ход (карты двора): таких карт в основе больше нет — проверка убрана =====
