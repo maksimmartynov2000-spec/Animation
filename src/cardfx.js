@@ -17,18 +17,19 @@
   // ---------- владения ----------
   const WHO = { land: ['any', 'в ход любого игрока'], craft: ['own', 'в свой ход'], raid: ['other', 'в ход другого игрока'], hold: ['own', 'в свой ход'], bad: ['other', 'в ход другого игрока'] };
   // v10.14: проклятия — что делают, пока лежат у того, кому их подбросили (крупно на карте)
+  // 11.3: беда — открылась на рынке, один раз бьёт того, чей ход
   const CURSE = {
-    tax: () => ({ v: '0', i: 'gold', c: 'доход его 🟩 Ремёсел получает тот, кто подбросил', big: true }),
-    blight: () => ({ v: '0', i: 'gold', c: 'его 🟦 Земли не приносят дохода', big: true }),
-    quarantine: () => ({ c: 'он не покупает владения', big: true }),
-    bandits: () => ({ v: '✕', i: 'raid', c: 'его 🟥 Набеги не срабатывают', big: true }),
-    walls: (d) => ({ v: `−${Math.abs(d.walls || 0)}`, i: 'wall', c: 'его 🧱 Стены слабее', big: true }),
-    evileye: () => ({ v: '1', i: 'dice', c: 'он бросает только один кубик', big: true }),
-    relic: () => ({ v: '✕', i: 'faith', c: 'его вера не действует: ни ступени, ни обряд, ни карты веры', big: true }),
-    schemer: () => ({ v: '✕', i: 'banner', c: 'он не нанимает знамёна', big: true }),
+    tax: () => ({ v: '−1', i: 'gold', x: 'craft', c: 'в банк — за каждое ваше 🟩 Ремесло', big: true }),
+    blight: () => ({ v: '✕', i: 'land', c: 'ваша самая дорогая 🟦 Земля — в руинах', big: true }),
+    quarantine: () => ({ v: '✕', i: 'none', c: 'в следующий ход вы не покупаете владения', big: true }),
+    bandits: () => ({ v: '−2', i: 'gold', c: 'каждому сопернику — у вас, сколько есть', big: true }),
+    walls: () => ({ v: '✕2', i: 'raze', c: 'два ваших самых дешёвых владения — в руинах', big: true }),
+    evileye: () => ({ v: '1', i: 'dice', c: 'в следующий ход — только один кубик', big: true }),
+    relic: () => ({ v: '✕', i: 'faith', c: 'в следующий ход ваша вера не действует: ни ступени, ни обряд, ни карты веры', big: true }),
+    schemer: () => ({ v: '✕', i: 'banner', c: 'в следующий ход вы не нанимаете знамёна', big: true }),
   };
   function estate(d) {
-    const trig = d.t === 'wall' || d.bad ? { who: 'none', label: d.t === 'wall' ? 'от кубика не срабатывает' : 'действует всегда', nums: [] }
+    const trig = d.t === 'wall' || d.bad ? { who: 'none', label: d.t === 'wall' ? 'от кубика не срабатывает' : 'открылась на рынке — бьёт того, чей ход', nums: [] }
       : d.dbl ? { who: 'any', label: 'на любом дубле — у кого угодно', nums: [] } : { who: WHO[d.t][0], label: WHO[d.t][1], nums: d.n };
     let main;
     if (d.t === 'wall') main = [{ v: `+${d.walls}`, i: 'wall', big: true }];
@@ -59,7 +60,7 @@
     if (d.guard) perm.push({ v: `+${d.guard}`, i: 'guard' });
     if (d.mods) perm.push(...mods(d.mods));
     if (d.fixed) perm.push({ c: 'захватить нельзя; разрушить — только Тараном' });
-    if (d.bad) perm.push({ v: '+3', i: 'int', c: 'купили — сразу подбросьте сопернику, шпионаж: удача — проклятие у него, провал — замешайте в колоду владений', buy: true });
+    if (d.bad) perm.push({ c: 'не покупается · сработала — уходит из игры' }); // 11.3
     return { trig, main, perm, note: '' };
   }
 
@@ -89,6 +90,7 @@
     return (list || []).map(([k, a, b, c]) => {
       switch (k) {
         case 'gold': return { v: `+${a}`, i: 'gold' };
+        case 'envyGold': return { v: `+${a}`, i: 'gold', c: 'за каждое знамя отставания от лидера' };
         case 'draw': return { v: `+${a}`, i: 'card', c: plural(a, 'карта', 'карты', 'карт') };
         case 'temp': return { v: `+${b}`, i: a, c: 'до конца хода' };
         case 'goldPerCraft': return { v: `+${a}`, i: 'gold', x: 'craft', c: 'за каждое ваше Ремесло' };
@@ -336,6 +338,12 @@
     deposit: () => [{ v: '−1', i: 'gold', c: 'раз в ход — во вклад' }, { dawn: 1, v: '+N', i: 'gold', c: 'N — сколько во вкладе; уйдёт Эльвира — вклад пропадёт' }],
     delist: (n) => ({ v: `−${n}`, i: 'tag', c: 'раз в ход — снять с торгов до двух карт рынка: владения или двор; выйдут новые' }),
     sinSafe: () => ({ i: 'faith', c: 'грехи не мешают вашим ритуалам: начинать можно, отметки не сгорают, чудеса не молчат' }),
+    bedaWard: () => ({ v: '✕', i: 'none', c: 'раз в ход: беда от вашей покупки вас не трогает — уходит из игры' }),
+    bedaPeek: () => ({ i: 'spy', c: 'вы видите верхние карты колод владений и двора' }),
+    bedaGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'покупка соперника открыла беду — и ещё карта' }),
+    bedaDraw: () => null,
+    sinPurge: () => ({ v: '✕', i: 'card', c: 'раз в ход, без действия: грех из руки — из игры, он снова лежит открыто' }),
+    bedaRedirect: (n) => ({ v: `+${n}`, i: 'gold', c: 'беда от вашей покупки бьёт соперника на ваш выбор' }),
     fairCourt: () => null,
     seasonDouble: () => ({ i: 'spring', c: 'хорошее от сезона ×2, плохое — нет' }),
   };
@@ -348,7 +356,7 @@
     faithGold: 'faith', faithEase: 'faith', faithAdoptGold: 'faith', freeRenounce: 'faith', infidelTithe: 'faith', faithTithe: 'faith', twoFaiths: 'faith', plotThird: 'plots', lordCheap: 'lords',
     spy: 'spy', guard: 'spy|bad', stealBonus: 'spy', plotSlots: 'plots', plotGold: 'plots', plotIncome: 'plots', timedPlotBonus: 'plots', plotProtect: 'plots', plotSpread: 'plots',
     unionGold: 'unions', envyImmune: 'balance', unionSize: 'unions', unionFast: 'unions', greatCheap: 'great', unionNoSym: 'unions', unionBounty: 'unions', seatSlots: 'seats', lordIncome: 'lords', seatGuard: 'seats', seatIncome: 'seats', seatGold: 'seats', seatFromDiscard: 'seats',
-    riteGold: 'faith', riteExtra: 'faith', darkGuard: 'bad', darkSpy: 'bad', darkWinGold: 'bad', defendGold: 'sieges|spy|bad', sinFee: 'faith', markGold: 'faith', schemeKeep: 'bad', freePurge: 'bad',
+    riteGold: 'faith', riteExtra: 'faith', darkGuard: 'bad', darkSpy: 'bad', darkWinGold: 'bad', defendGold: 'sieges|spy|bad', sinFee: 'faith', markGold: 'faith', schemeKeep: 'bad', freePurge: 'bad', bedaWard: 'bad', bedaPeek: 'bad', bedaGold: 'bad', bedaDraw: 'bad', sinPurge: 'faith', bedaRedirect: 'bad',
     siegeLossFee: 'sieges', sinGold: 'faith', twoRituals: 'faith', cleanCapture: 'sieges', sinDouble: 'faith', curseSure: 'bad', curseIncome: 'bad', freeSiege: 'sieges', sinTax: 'faith', sinSafe: 'faith' };
   // разделить способности на действующие и выключенные модулями: on(k) — включён ли модуль k
   function splitMods(m, on) {

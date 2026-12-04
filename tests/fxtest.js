@@ -62,178 +62,179 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   }
   /* убрано: карта или правило изменены */
   { const S = mk(), [a, b] = S.players; est(S, b, 'wall', 'wall'); const w = E.razeOdds(S, a, b, 3, 'nowalls'), w2 = E.razeOdds(S, a, b, 3, null); eq(w.D, w2.D - E.walls(S, b), 'Осадная башня: стены цели не в счёт'); }
-  // ---------- v10.15: грехи и покаяние ----------
+  // ---------- 11.3: грехи — открытые, условия, в колоду двора, обычная карта ----------
+  const SIN = (k) => Object.keys(D.COURT).find(id => D.COURT[id].sin === k);
+  const logHas = (S, re) => S.log.some(x => re.test(x.t || x.text || ''));
   { const sins = Object.keys(D.COURT).filter(id => D.COURT[id].sin).sort();
     eq(sins.length, 7, 'грехов семь');
-    ok(sins.every(id => D.COURT[id].cost === 0 && D.COURT[id].copies === 1 && /faith/.test(D.NEEDS.court[id])), 'грех: 0🪙, одна копия, модуль «Вера»');
-    const S = mk(); ok(![...S.courtDeck, ...S.courtRow].includes('penance'), 'покаяния на рынке нет');
-    eq([...S.courtDeck, ...S.courtRow].filter(id => D.COURT[id].sin).length, 7, 'в колоде и ряду двора 7 грехов');
-    const S2 = mk(['tA', 'tB'], FULL.filter(k => k !== 'faith')); eq([...S2.courtDeck, ...S2.courtRow].filter(id => D.COURT[id].sin).length, 0, 'без «Веры» грехов нет'); }
-  { // v10.30: грех — без действия и сколько угодно за ход; ложится перед игроком, не в колоду
-    const S = mk(), [a] = S.players; a.turn.rolled = true; a.gold = 10; S.courtRow = ['sin_greed', 'sin_gluttony']; const b0 = E.buysLeft(S, a);
-    const r = await E.buy(S, a, 'court', 0);
-    ok(r.ok && a.sins.includes('sin_greed') && !a.discard.includes('sin_greed') && a.gold === 20 && E.buysLeft(S, a) === b0, 'Алчность: грех перед игроком, золото удвоено, действие не потрачено');
-    ok((await E.buy(S, a, 'court', 0)).ok && a.sins.includes('sin_gluttony') && E.buysLeft(S, a) === b0, 'второй грех в тот же ход — тоже без действия');
-    const S2 = mk(), [c] = S2.players; c.turn.rolled = true; c.turn.buysUsed = 9; S2.courtRow = ['sin_envy'];
-    ok((await E.buy(S2, c, 'court', 0)).ok && c.sins.includes('sin_envy'), 'грех можно взять, когда действий уже нет');
-    ok(!E.fairOf(S2, c, 'court', 'sin_envy'), 'грех — не «Ярмарка»'); }
-  { // штрафы в начале хода: Алчность — 1🪙 за каждые 5🪙; Гордыня — 1🪙 за знамя, не хватает — сколько есть
-    const S = mk(), [a] = S.players; a.sins = ['sin_greed']; a.gold = 23; S.cur = 0; await E.startOfTurn(S, a);
-    ok(S.log.some(x => /Алчность — −4🪙/.test(x.t || x.text || '')), 'Алчность: при 23🪙 — 4🪙 в банк');
-    const S2 = mk(), [b] = S2.players; b.vassals = ['fuller', 'grain', 'baltazar']; b.sins = ['sin_pride']; b.gold = 2 + 3 * D.RULES.vassalUpkeep; /* v10.24: сначала содержание вассалов */ S2.cur = 0; await E.startOfTurn(S2, b);
-    ok(S2.log.some(x => /Гордыня — −2🪙/.test(x.t || x.text || '')), 'Гордыня: 3 знамени, а после содержания золота 2 — платите сколько есть'); }
-  { // Гордыня сейчас: вассал из ряда бесплатно и без действия; Заговор не пускает
-    const S = mk(), [a] = S.players; a.turn.rolled = true; a.gold = 5; S.courtRow = ['sin_pride']; S.vRow = ['fuller', 'grain']; S.lRow = []; S.lDeck = []; // лордов нет: при раздаче с новыми знамёнами (10.21) бот выбирал лорда из пополненного ряда
-    await E.buy(S, a, 'court', 0); ok(a.vassals.length === 1 && a.gold === 5, 'Гордыня: вассал бесплатно');
-    const S2 = mk(), [b] = S2.players; b.turn.rolled = true; addEst(S2, b, 'schemer', { by: 1 }); S2.courtRow = ['sin_pride']; S2.vRow = ['fuller'];
-    await E.buy(S2, b, 'court', 0); ok(!b.vassals.length && b.sins.length === 1, 'Гордыня при Заговоре: грех есть, найма нет'); }
-  { // Гнев (v10.18): владение до 6🪙 без нападения, в руинах; потом — чужие Набеги на грешнике срабатывают ещё раз
-    const S = mk(), [a, b] = S.players; a.turn.rolled = true; addEst(S, b, 'shop'); S.courtRow = ['sin_wrath'];
-    await E.buy(S, a, 'court', 0); ok(a.estates.some(e => e.id === 'shop' && e.ruined) && !b.estates.length, 'Гнев: Лавка соперника — ваша, в руинах');
-    const S2 = mk(), [c, d] = S2.players; est(S2, d, 'barracks'); c.gold = 10; await T.resolveRoll(S2, c, 4); eq(c.gold, 8, 'без Гнева: Казармы соперника взяли 2🪙');
-    c.sins = ['sin_wrath']; c.gold = 10; const pv = E.rollPreview(S2, c, 4); await T.resolveRoll(S2, c, 4);
-    eq(c.gold, 6, 'Гнев: Казармы соперника сработали ещё раз — 4🪙'); ok(pv[c.i].loss === 4 && pv[d.i].gain === 4, 'Гнев: итог броска заранее — те же 4🪙');
-    d.estates[0].ruined = true; c.gold = 10; await T.resolveRoll(S2, c, 4); ok(c.gold === 8 && !d.estates[0].ruined, 'Гнев: Казармы в руинах — первое срабатывание ремонт, второе берёт 2🪙');
-    c.gold = 1; await T.resolveRoll(S2, c, 4); eq(c.gold, 0, 'Гнев: второй раз берёт, сколько осталось');
-    const S3 = mk(), [e1, f1] = S3.players; e1.faiths = ['grain']; f1.faiths = ['grain']; const before = E.targetsOf(S3, e1).length; f1.sins = ['sin_wrath'];
-    eq(E.targetsOf(S3, e1).length, before, 'Гнев: перемирие единоверцев действует и на грешника (старого «+3» больше нет)'); }
-  { // все 7 грехов — в любой партии с «Верой» (v10.18)
-    eq(D.NEEDS.court.sin_wrath + ' ' + D.NEEDS.court.sin_lust, 'faith faith', 'Гнев и Похоть нужна только «Вера»');
-    const S = mk(['tA', 'tB'], ['faith']); eq(new Set([...S.courtDeck, ...S.courtRow].filter(id => D.COURT[id].sin)).size, 7, 'с одной «Верой» в колоде двора — все 7 грехов'); }
-  { // Зависть: любое знамя лидера — ваше (даже лорд, когда вассалов хватает); потом: соперник нанял — 1🪙 в банк
-    const S = mk(), [a, b] = S.players; a.turn.rolled = true; b.vassals = ['fuller', 'grain']; S.courtRow = ['sin_envy'];
-    await E.buy(S, a, 'court', 0); ok(a.vassals.length === 1 && b.vassals.length === 1, 'Зависть: вассал лидера — ваш');
-    { const S2 = mk(), [c, d] = S2.players; c.turn.rolled = true; const vs = Object.keys(D.BAN).filter(id => D.BAN[id].tier === 'v' && !D.BAN[id].heir); c.vassals = vs.slice(0, E.needOf(S2, 'v'));
-      const ls = Object.keys(D.BAN).filter(id => D.BAN[id].tier === 'l' && !D.BAN[id].heir); d.vassals = vs.slice(-2); d.lords = ls.slice(0, 2); S2.courtRow = ['sin_envy'];
-      await E.buy(S2, c, 'court', 0); ok(c.lords.length === 1 && d.lords.length === 1 && d.vassals.length === 2, 'Зависть: вассалов хватает — забирает лорда'); }
-    S.cur = 1; b.turn.rolled = true; b.gold = 50; S.vRow = ['baltazar']; const ga = a.gold; await E.hire(S, b, 'baltazar'); eq(ga - a.gold, 1, 'Зависть: соперник нанял — 1🪙 в банк'); }
-  { // Чревоугодие: 5 карт сейчас, рука на 1 меньше
-    const S = mk(), [a] = S.players; const h0 = E.handSize(S, a); a.turn.rolled = true; S.courtRow = ['sin_gluttony']; const n0 = a.hand.length;
-    await E.buy(S, a, 'court', 0); eq(a.hand.length - n0, 5, 'Чревоугодие: 5 карт'); eq(E.handSize(S, a), h0 - 1, 'Чревоугодие: рука на 1 меньше'); }
-  { // Лень: один кубик; ещё ход — после хода за дубль; дубль в ходе Лени снова даёт ход
-    const S = mk(), [a] = S.players; a.turn.rolled = true; S.courtRow = ['sin_sloth']; S.cur = 0;
+    ok(sins.every(id => D.COURT[id].cost === 0 && D.COURT[id].copies === 1 && /faith/.test(D.NEEDS.court[id]) && D.COURT[id].cond && D.COURT[id].now && D.COURT[id].pen), 'грех: 0🪙, одна копия, модуль «Вера», есть «Взять / Сейчас / Пока ваш»');
+    const S = mk(); ok(![...S.courtDeck, ...S.courtRow].includes('penance'), 'покаяния нет');
+    eq(S.sinPool.length, 7, 'в начале партии все 7 грехов лежат открыто');
+    eq([...S.courtDeck, ...S.courtRow].filter(id => D.COURT[id].sin).length, 0, 'в колоде и ряду двора грехов нет');
+    const S2 = mk(['tA', 'tB'], FULL.filter(k => k !== 'faith')); eq(S2.sinPool.length, 0, 'без «Веры» грехов нет'); }
+  { // условия
+    const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a);
+    const c = (k, p = a) => E.sinCond(S, p, k);
+    ok(!c('pride'), 'Гордыня: знамён поровну — условия нет'); b.vassals = ['fuller', 'grain', 'baltazar']; ok(c('pride') && !c('pride', b), 'Гордыня: у соперника на 3 знамени больше');
+    b.vassals = ['fuller', 'grain']; ok(!c('pride'), 'Гордыня: на 2 больше — мало'); b.vassals = [];
+    await fx(S, a, [['gold', 9]]); ok(!c('greed'), 'Алчность: за ход +9🪙 — мало'); await fx(S, a, [['gold', 1]]); ok(c('greed'), 'Алчность: за ход +10🪙');
+    ok(!c('greed', b), 'Алчность: только в свой ход');
+    a.gold -= 5; ok(c('greed'), 'Алчность: потраченное не отнимается от полученного');
+    a.turn.played = Array(5).fill('tax'); ok(!c('gluttony'), 'Чревоугодие: 5 сыгранных — мало'); a.turn.played.push('tax'); ok(c('gluttony') && !c('gluttony', b), 'Чревоугодие: 6 сыгранных, только в свой ход');
+    b.discard = Array(5).fill('tax'); ok(!c('lust'), 'Похоть: в сбросе соперника 5'); b.discard.push('tax'); ok(c('lust') && !c('lust', b), 'Похоть: в сбросе соперника 6');
+    ok(!c('wrath') && !c('envy') && !c('sloth'), 'Гнев, Зависть, Лень: по умолчанию условий нет'); }
+  { // Лень: прошлый ход без покупок и найма; Гнев и Зависть сбрасываются в конце своего хода
+    const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.wronged = true; a.envied = true;
+    E.endTurn(S, a); ok(a.idleLast && E.sinCond(S, a, 'sloth'), 'Лень: ход без покупок — условие'); ok(!a.wronged && !a.envied, 'Гнев и Зависть: отметки сброшены в конце своего хода');
+    S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; S.estateRow = ['field']; await E.buy(S, a, 'estate', 0); E.endTurn(S, a); ok(!a.idleLast, 'Лень: была покупка — условия нет'); }
+  { // Зависть: соперник нанял барона — условие; вассала — нет
+    const S = mk(), [a, b] = S.players; S.cur = 1; b.turn.rolled = true; b.turn.buys = 3; b.gold = 100; S.vRow = ['fuller']; await E.hire(S, b, 'fuller'); ok(!a.envied, 'Зависть: наняли вассала — условия нет');
+    b.vassals = ['grain', 'baltazar', 'eirik', 'olaf', 'fuller'].slice(0, E.needOf(S, 'v')); S.lRow = ['martin']; const r = await E.hire(S, b, 'martin');
+    ok(r !== false && b.lords.includes('martin') && a.envied && E.sinCond(S, a, 'envy'), 'Зависть: соперник нанял барона'); }
+  { // Гнев: соперник забрал золото или разрушил владение
+    const S = mk(), [a, b] = S.players; est(S, b, 'barracks'); S.cur = 0; a.gold = 10; await T.resolveRoll(S, a, 4); ok(a.wronged, 'Гнев: Набег соперника забрал золото');
+    const S2 = mk(), [c, d] = S2.players; big(c); est(S2, d, 'shop'); ans = (q) => (q.type === 'target' ? 1 : q.type === 'capture' ? q.options[0] : null); await fx(S2, c, D.COURT.siegeband.fx); ans = null; ok(d.wronged && !c.wronged, 'Гнев: осада соперника'); }
+  { // условие выполнено — открытый грех замешивается в колоду двора; убран из игры — снова открыт
+    const S = mk(), [a, b] = S.players; S.cur = 0; const id = SIN('lust'); b.discard = Array(6).fill('tax'); E.sinCheck(S);
+    ok(!S.sinPool.includes(id) && S.courtDeck.includes(id) && S.sinPool.length === 6, 'Похоть: условие у Тест А — грех в колоде двора');
+    S.courtDeck.splice(S.courtDeck.indexOf(id), 1); a.trashed.push(id); b.discard = []; E.sinCheck(S); ok(S.sinPool.includes(id) && !a.trashed.includes(id), 'грех убран из игры — снова лежит открыто'); }
+  { // взять: только из ряда двора и при условии; 0🪙, без действия; «Сейчас», потом — в колоду
+    const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.gold = 10; const id = SIN('greed'); S.courtRow = [id]; S.sinPool = S.sinPool.filter(x => x !== id);
+    const r0 = await E.buy(S, a, 'court', 0); ok(!r0.ok && /условие/.test(r0.why), 'грех без условия не взять');
+    ok(!E.marketOk(S, a, { src: 'court', id }), 'бот: грех без условия не в списке');
+    await fx(S, a, [['gold', 10]]); const b0 = E.buysLeft(S, a), g0 = a.gold;
+    const r = await E.buy(S, a, 'court', 0); ok(r.ok && a.deck.includes(id) && E.buysLeft(S, a) === b0 && a.gold === 2 * g0, 'Алчность: взяли — золото удвоено, грех в колоде, действие не потрачено');
+    ok(E.sinned(a, 'greed') && E.sinsOf(a).length === 1, 'грех ваш, пока в колоде'); a.deck = a.deck.filter(x => x !== id); a.hand.push(id); ok(E.sinned(a, 'greed'), 'и в руке'); }
+  { // «Сейчас»: Гордыня — любое знамя из рядов бесплатно и без действия
+    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; b.vassals = ['grain', 'baltazar', 'eirik']; S.vRow = ['fuller']; S.lRow = ['martin']; S.courtRow = [SIN('pride')]; a.gold = 5;
+    ans = (q) => (q.type === 'sinHire' ? 'martin' : null); await E.buy(S, a, 'court', 0); ans = null;
+    ok(a.lords.includes('martin') && a.gold === 5, 'Гордыня: барон бесплатно'); }
+  { // Гнев: владение соперника до 8🪙 — целым
+    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.wronged = true; addEst(S, b, 'mine'); addEst(S, b, 'citadel', { ruined: true }); S.courtRow = [SIN('wrath')];
+    await E.buy(S, a, 'court', 0); ok(a.estates.some(e => e.id === 'mine' && !e.ruined) && b.estates.length === 1, 'Гнев: Рудник соперника — ваш, целый; в руинах не берётся'); }
+  { // Зависть: знамя лидера — ваше
+    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.envied = true; b.vassals = ['fuller', 'grain']; S.courtRow = [SIN('envy')];
+    await E.buy(S, a, 'court', 0); ok(a.vassals.length === 1 && b.vassals.length === 1, 'Зависть: вассал лидера — ваш'); }
+  { // Чревоугодие: вся колода в руку
+    const S = mk(), [a] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.turn.played = Array(6).fill('tax'); a.deck = Array(9).fill('tax'); a.discard = ['tax']; S.courtRow = [SIN('gluttony')]; const h0 = a.hand.length;
+    await E.buy(S, a, 'court', 0); ok(a.hand.length === h0 + 9 && a.deck.length === 1 && a.deck[0] === SIN('gluttony') && a.discard.length === 1, 'Чревоугодие: 9 карт колоды в руке, сброс на месте, грех — в колоде'); }
+  { // Лень: ещё один ход, в нём +1 действие
+    const S = mk(), [a] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.idleLast = true; S.courtRow = [SIN('sloth')];
     await E.buy(S, a, 'court', 0); eq(a.slothNext, 1, 'Лень: ещё один ход впереди');
-    a.turn.extraTurn = true; E.endTurn(S, a); ok(S.cur === 0 && S.extraTaken, 'ход за дубль — первым');
-    a.turn = E._t.startOfTurn ? a.turn : a.turn; a.turn.extraTurn = true; E.endTurn(S, a); ok(S.cur === 0 && a.slothNext === 0 && !S.extraTaken, 'потом ход Лени');
-    a.turn.extraTurn = true; E.endTurn(S, a); ok(S.cur === 0 && S.extraTaken, 'дубль в ходе Лени — ещё ход');
-    a.turn.extraTurn = true; E.endTurn(S, a); eq(S.cur, 1, 'больше ходов нет — ход соперника');
-    const S2 = mk(), [b] = S2.players; b.sins = ['sin_sloth']; S2.cur = 0; await E.roll(S2, b, 2); eq(S2.lastRoll.n, 1, 'Лень: только один кубик'); }
-  { // Похоть (v10.18): 3 карты из сброса соперника — в руку (козни не берутся); итог броска 1–2 — случайная карта уходит в его сброс
-    const S = mk(), [a, b] = S.players; a.turn.rolled = true; b.discard = ['spicer', 'arson', 'collector', 'tax', 'tax']; S.courtRow = ['sin_lust']; const h0 = a.hand.length;
-    ans = (q) => (q.type === 'lustTake' ? [0, 1, 2] : null); await E.buy(S, a, 'court', 0); ans = null;
-    ok(a.hand.length === h0 + 3 && a.hand.includes('spicer') && a.hand.includes('collector') && !a.hand.includes('arson') && b.discard.includes('arson'), `Похоть: 3 карты из сброса соперника — ваши, козни не берутся (${a.hand.join(',')})`);
-    for (const [pick, n] of [[[], 0], [[1], 1]]) { // v10.19: до 3 карт — сколько захотите, хоть ни одной; не добираем за игрока
-      const S9 = mk(), [c9, d9] = S9.players; c9.turn.rolled = true; d9.discard = ['tax', 'spicer', 'tax']; S9.courtRow = ['sin_lust']; const g0 = c9.hand.length;
-      ans = (q) => (q.type === 'lustTake' ? pick : null); await E.buy(S9, c9, 'court', 0); ans = null;
-      ok(c9.hand.length === g0 + n && d9.discard.length === 3 - n && c9.sins.includes('sin_lust'), `Похоть: выбрали ${n} — взяли ${c9.hand.length - g0}`); }
-    const S2 = mk(), [c, d] = S2.players; c.sins = ['sin_lust']; c.hand = ['spicer']; c.discard = []; c.inPlay = []; d.discard = [];
-    await T.resolveRoll(S2, c, 5); eq(c.hand.length, 1, 'Похоть: итог 5 — ничего не уходит');
-    S2.cur = 0; c.turn = fresh(); ans = (q) => (q.type === 'adjust' ? { a: 'accept' } : null);
-    for (let k = 0; k < 40 && c.hand.length; k++) { c.turn = fresh(); await E.roll(S2, c, 1); }
-    ans = null; ok(!c.hand.length && d.discard.includes('spicer'), 'Похоть: на итоге 1–2 карта из руки ушла в сброс соперника');
-    const S3 = mk(), [e1] = S3.players; e1.sins = ['sin_lust']; e1.hand = ['tax']; let lost = 0, rolls = 0;
-    let ones = 0; for (let k = 0; k < 60; k++) { e1.turn = fresh(); e1.hand = ['tax']; e1.discard = []; await E.roll(S3, e1, 2); rolls++; if (!e1.hand.length) lost++; if (S3.lastRoll.vals.join() === '1,1') ones++; }
-    ok(lost === S3.log.filter(x => /Похоть — итог 2/.test(x.t || x.text || '')).length && lost === ones && lost < rolls / 6, `Похоть: на двух кубиках карта уходит только на 1+1 (ушла ${lost} раз из ${rolls})`);
-    // по проверке владельца: откуда — решает грешник (рука или сброс), какая карта — вслепую; одна стопка пуста — без вопроса
+    E.endTurn(S, a); ok(S.cur === 0 && a.slothBonus, 'Лень: ход снова ваш'); await E.startOfTurn(S, a); eq(a.turn.buys, 1, 'Лень: в этом ходе +1 действие'); ok(!a.slothBonus, 'Лень: бонус один раз'); }
+  { // Похоть: до 4 карт из сброса соперника, грехи и козни не берутся
+    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; b.discard = ['spicer', 'arson', 'collector', 'tax', 'scribe', 'tax', SIN('envy')]; S.courtRow = [SIN('lust')]; const h0 = a.hand.length;
+    let seen = null; ans = (q) => (q.type === 'lustTake' ? (seen = q, [0, 1, 2, 3, 4]) : null); await E.buy(S, a, 'court', 0); ans = null;
+    ok(seen && seen.max === 4 && !seen.options.includes('arson') && !seen.options.includes(SIN('envy')), 'Похоть: на выбор — без козней и грехов, не больше 4');
+    eq(a.hand.length - h0, 4, 'Похоть: взяли 4'); }
+  { // наказания в начале хода: Гордыня — 1🪙 за каждые 2 знамени; Алчность — 1🪙 за каждые 5🪙
+    const S = mk(), [a] = S.players; a.deck.push(SIN('greed')); a.gold = 23; S.cur = 0; await E.startOfTurn(S, a); ok(logHas(S, /Алчность — −4🪙/), 'Алчность: при 23🪙 — 4🪙 в банк');
+    const S2 = mk(), [b] = S2.players; b.vassals = ['fuller', 'grain', 'baltazar', 'eirik']; b.discard.push(SIN('pride')); b.gold = 50; S2.cur = 0; await E.startOfTurn(S2, b);
+    ok(logHas(S2, /Гордыня — −2🪙/), 'Гордыня: 4 знамени — 2🪙');
+    const S3 = mk(), [c] = S3.players; c.vassals = ['fuller', 'grain', 'baltazar']; c.discard.push(SIN('pride')); c.gold = 50; S3.cur = 0; await E.startOfTurn(S3, c);
+    ok(logHas(S3, /Гордыня — −1🪙/), 'Гордыня: 3 знамени — 1🪙'); }
+  { // Чревоугодие: рука на 2 меньше; Зависть: соперник нанял — 2🪙; Лень: один кубик
+    const S = mk(), [a, b] = S.players; const h0 = E.handSize(S, a); a.discard.push(SIN('gluttony')); eq(E.handSize(S, a), h0 - 2, 'Чревоугодие: рука на 2 меньше');
+    a.discard.push(SIN('envy')); S.cur = 1; b.turn.rolled = true; b.gold = 50; S.vRow = ['baltazar']; const ga = a.gold; await E.hire(S, b, 'baltazar'); eq(ga - a.gold, 2, 'Зависть: соперник нанял — 2🪙 в банк');
+    const S2 = mk(), [c] = S2.players; c.deck.push(SIN('sloth')); S2.cur = 0; await E.roll(S2, c, 2); eq(S2.lastRoll.n, 1, 'Лень: только один кубик'); }
+  { // Гнев: чужие Набеги на грешнике — ещё раз
+    const S2 = mk(), [c, d] = S2.players; est(S2, d, 'barracks'); c.gold = 10; await T.resolveRoll(S2, c, 4); eq(c.gold, 8, 'без Гнева: Казармы соперника взяли 2🪙');
+    c.discard.push(SIN('wrath')); c.gold = 10; const pv = E.rollPreview(S2, c, 4); await T.resolveRoll(S2, c, 4);
+    eq(c.gold, 6, 'Гнев: Казармы соперника сработали ещё раз — 4🪙'); ok(pv[c.i].loss === 4 && pv[d.i].gain === 4, 'Гнев: итог броска заранее — те же 4🪙'); }
+  { // Похоть: итог 1–2 — соперник вслепую берёт карту себе в колоду; откуда — решает грешник
     for (const pick of ['discard', 'hand']) {
-      const S4 = mk(), [g1, h1] = S4.players; g1.sins = ['sin_lust']; g1.hand = ['spicer', 'collector']; g1.discard = ['tax', 'tax']; g1.inPlay = ['augur']; h1.discard = []; let asked = null;
+      const S4 = mk(), [g1, h1] = S4.players; g1.discard = ['tax', 'tax', SIN('lust')]; g1.hand = ['spicer', 'collector']; g1.inPlay = ['augur']; h1.discard = []; const d0 = h1.deck.length; let asked = null;
       ans = (q) => (q.type === 'lustFrom' ? (asked = q, pick) : null); await E._t.lustLoss(S4, g1, 2); ans = null;
-      const fromHand = g1.hand.length === 1, fromDisc = g1.discard.length + g1.inPlay.length === 2;
-      ok(asked && asked.hand === 2 && asked.discard === 3 && h1.discard.length === 1 && (pick === 'hand' ? fromHand && !fromDisc : fromDisc && !fromHand), `Похоть: выбрали «${pick === 'hand' ? 'из руки' : 'из сброса'}» — оттуда одна карта ушла сопернику (${h1.discard.join(',')})`);
+      const fromHand = g1.hand.length === 1, fromDisc = g1.discard.length + g1.inPlay.length === 3;
+      ok(asked && asked.hand === 2 && h1.deck.length === d0 + 1 && !h1.discard.length && (pick === 'hand' ? fromHand && !fromDisc : fromDisc && !fromHand), `Похоть: «${pick === 'hand' ? 'из руки' : 'из сброса'}» — карта ушла сопернику в колоду`);
     }
-    { const S5 = mk(), [g2, h2] = S5.players; g2.sins = ['sin_lust']; g2.hand = []; g2.discard = ['tax']; g2.inPlay = []; let asked = false; ans = (q) => (q.type === 'lustFrom' ? (asked = true, 'hand') : null);
-      await E._t.lustLoss(S5, g2, 1); ans = null; ok(!asked && !g2.discard.length && h2.discard.includes('tax'), 'Похоть: рука пуста — карта из сброса без вопроса'); } }
-  { // покаяние: 4 шага подряд, потом грех снят
-    const S = mk(), [a, b] = S.players; a.faiths = ['grain']; a.sins = ['sin_greed']; S.cur = 0; a.gold = 20; b.gold = 3; addEst(S, a, 'field'); addEst(S, a, 'bakery');
-    a.faiths = []; ok(/веру/.test(E.penanceBlock(S, a) || ''), 'без веры каяться нельзя'); a.faiths = ['grain'];
-    const r = await E.startPenance(S, a); ok(r.ok && a.penance.step === 1 && b.gold === 8 && a.gold === 15, 'шаг 1: 5🪙 самому бедному');
-    ok(!!E.penanceBlock(S, a), 'второе покаяние не начать');
-    a.hand = ['tax', 'tax', 'spicer']; E.endTurn(S, a); S.cur = 0; await E.startOfTurn(S, a); ok(a.penance.step === 2 && a.trashed.length === 2, 'шаг 2: 2 карты из руки — из игры');
-    E.endTurn(S, a); S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; ok(a.penance.step === 3 && E.buysLeft(S, a) === 0, 'шаг 3: на одно действие меньше');
-    const e0 = a.estates.length; E.endTurn(S, a); S.cur = 0; await E.startOfTurn(S, a);
-    ok(!a.penance && !a.sins.length && a.estates.length === e0 - 1 && S.courtDeck.includes('sin_greed'), 'шаг 4: владение из игры, грех снят и в колоде двора'); }
-  { // покаяние сорвано: нечем выполнить шаг; новый грех; начать заново — со следующего хода
-    const S = mk(), [a] = S.players; a.faiths = ['grain']; a.sins = ['sin_greed']; S.cur = 0; a.gold = 3;
-    await E.startPenance(S, a); ok(!a.penance && /следующего/.test(E.penanceBlock(S, a) || ''), 'нет 5🪙 — сорвано, заново со следующего хода');
-    const S2 = mk(), [b] = S2.players; b.faiths = ['grain']; b.sins = ['sin_greed']; S2.cur = 0; b.gold = 20; await E.startPenance(S2, b);
-    b.turn.rolled = true; S2.courtRow = ['sin_gluttony']; await E.buy(S2, b, 'court', 0); ok(!b.penance, 'новый грех срывает покаяние');
-    const S3 = mk(), [c] = S3.players; c.faiths = ['grain']; c.sins = ['sin_greed']; S3.cur = 0; addEst(S3, c, 'cursedrelic', { by: 1 }); ok(/реликвия/i.test(E.penanceBlock(S3, c) || ''), 'Проклятая реликвия: каяться нельзя'); }
-  { // все семь грехов — призыв: до 7 знамён бесплатно; Заговор не мешает; один раз
-    const S = mk(), [a] = S.players; a.turn.rolled = true; a.sins = ['sin_pride', 'sin_wrath', 'sin_envy', 'sin_gluttony', 'sin_sloth', 'sin_lust']; addEst(S, a, 'schemer', { by: 1 }); S.courtRow = ['sin_greed'];
-    const r0 = E.regCount(a); await E.buy(S, a, 'court', 0); ok(a.summoned && E.regCount(a) - r0 >= 5, `призыв: +${E.regCount(a) - r0} знамён бесплатно, Заговор не мешает`); }
+    const S2 = mk(), [c, d] = S2.players; c.discard = [SIN('lust')]; c.hand = ['spicer']; c.inPlay = []; await T.resolveRoll(S2, c, 5); eq(c.hand.length, 1, 'Похоть: итог 5 — ничего не уходит'); }
+  { // Отец Климент: раз в ход, без действия — грех из руки уходит из игры и снова открыт
+    const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); const id = SIN('greed'), id2 = SIN('sloth'); S.sinPool = S.sinPool.filter(x => x !== id && x !== id2); a.hand = [id, 'tax', id2];
+    ok(/Климент/.test(E.sinPurgeBlock(S, a) || ''), 'без Климента — нельзя'); a.lords = ['clement'];
+    ok(/не грех/.test(E.sinPurgeBlock(S, a, 1) || ''), 'не грех — нельзя');
+    const r = E.sinPurge(S, a, 0); ok(r.ok && !E.sinned(a, 'greed') && S.sinPool.includes(id), 'Климент: грех из игры — снова открыт');
+    ok(/Уже/.test(E.sinPurgeBlock(S, a) || ''), 'Климент: раз в ход');
+    S.cur = 1; ok(!!E.sinPurgeBlock(S, a), 'Климент: только в свой ход'); }
+  { // Сводня Мелания: соперник взял грех — 4🪙 ей
+    const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; b.vassals = ['melania']; b.discard = Array(6).fill('tax'); S.courtRow = [SIN('lust')]; const gb = b.gold;
+    ans = (q) => (q.type === 'lustTake' ? [] : null); await E.buy(S, a, 'court', 0); ans = null; eq(b.gold - gb, 4, 'Мелания: +4🪙'); }
+  { // все семь грехов — призыв: до 7 знамён бесплатно; один раз
+    const S = mk(), [a] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.discard = ['pride', 'wrath', 'envy', 'gluttony', 'sloth', 'lust'].map(SIN); S.courtRow = [SIN('greed')]; a.turn.gain = 10;
+    const r0 = E.regCount(a); await E.buy(S, a, 'court', 0); ok(a.summoned && E.regCount(a) - r0 >= 5, `призыв: +${E.regCount(a) - r0} знамён бесплатно`); }
   { // правила модулей открываются все (v10.14: «Вражда» падала — раздел о шпионаже ссылался на убранную в v10.11 беду «Долг»)
     const M = require(G + 'modrules.js'), bad = [];
     for (const k of (M.ORDER || D.MODULE_KEYS)) { try { M.page(D, k, () => true); } catch (e) { bad.push(`${k}: ${e.message}`); } }
     ok(!bad.length, `правила модулей: ${bad.join('; ') || 'все открываются'}`);
   }
-  { // v10.14: беды двора убраны, их место заняли козни; 8 проклятий — владения по одной копии, действуют всегда
-    const curses = Object.keys(D.ESTATES).filter(id => D.ESTATES[id].t === 'bad').sort();
+  // ---------- 11.3: беды — проклятия и козни открылись на рынке: бьют один раз и уходят из игры ----------
+  { const curses = Object.keys(D.ESTATES).filter(id => D.ESTATES[id].t === 'bad').sort();
     eq(curses.join(','), 'ashes,banditpost,blight,cursedrelic,evileye,falsetax,plaguehouse,schemer', 'проклятия: 8 видов');
-    ok(curses.every(id => D.ESTATES[id].copies === 1 && !D.ESTATES[id].n.length), 'проклятия: по одной копии, без чисел кубика');
-    ok(!Object.keys(D.COURT).some(id => D.COURT[id].bad || (D.COURT[id].fx || []).some(o => o[0] === 'plant')), 'бед двора больше нет');
+    ok(curses.every(id => D.ESTATES[id].copies === 1 && D.ESTATES[id].badText), 'проклятия: по одной копии, есть текст беды');
     const schemes = Object.keys(D.COURT).filter(id => D.COURT[id].scheme).sort();
     eq(schemes.join(','), 'arson,denounce,poisonfeast,slander', 'козни: Поджог, Донос, Клевета, Отравленный пир');
-    ok(schemes.every(id => (D.COURT[id].copies || 2) === 2 && D.NEEDS.court[id] === 'bad'), 'козни: по 2 копии, модуль «Беды» (v10.25)');
-    const S = mk(); eq([...S.estateDeck, ...S.estateRow].filter(x => D.ESTATES[x].t === 'bad').length, 8, 'в колоде и ряду владений 8 проклятий');
-    const S2 = mk(['tA', 'tB'], FULL.filter(k => k !== 'bad')); eq([...S2.estateDeck, ...S2.estateRow].filter(x => D.ESTATES[x].t === 'bad').length, 0, 'без «Бед» проклятий нет (v10.25)');
-  }
-  { // купленное проклятие сразу подбрасывают шпионажем (+3🔗): удача — у соперника на столе, by — кто подбросил
-    const S = mk(), [a, b] = S.players; a.turn.rolled = true; a.temp.int = 60; S.estateRow = ['plaguehouse']; let seen = null; ans = (q) => (q.type === 'target' ? (seen = q, 1) : q.type === 'buyoff' ? false : null);
-    const r = await E.buy(S, a, 'estate', 0); ans = null;
-    ok(r.ok && seen && seen.kind === 'plantEstate' && seen.bonus === 3, 'проклятие: подбрасывают шпионажем +3');
-    ok(b.estates.some(e => e.id === 'plaguehouse' && e.by === 0) && !a.estates.length, 'проклятие у соперника, у покупателя его нет');
-  }
-  { // провал или откуп — проклятие замешивается в колоду владений
-    const S = mk(), [a, b] = S.players; a.turn.rolled = true; b.temp.int = 60; S.estateRow = ['blight']; const n0 = S.estateDeck.filter(x => x === 'blight').length; ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? false : null);
-    await E.buy(S, a, 'estate', 0); ok(!b.estates.length && S.estateDeck.filter(x => x === 'blight').length === n0 && S.destroyed.includes('blight'), '11.0 провал: проклятие уходит из игры');
-    const S2 = mk(), [c, d] = S2.players; c.turn.rolled = true; c.temp.int = 3; d.gold = 60; S2.estateRow = ['blight']; const m0 = S2.estateDeck.filter(x => x === 'blight').length, gd = d.gold; ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? true : null);
-    await E.buy(S2, c, 'estate', 0); ans = null;
-    ok(!d.estates.length && d.gold < gd && S2.estateDeck.filter(x => x === 'blight').length === m0 && S2.destroyed.includes('blight'), '11.0 откуп от проклятия: оно уходит из игры');
-  }
-  { // Неурожай: Земли молчат в любой ход, Ремёсла приносят
-    const S = mk(), [a, b] = S.players; addEst(S, b, 'field'); addEst(S, b, 'bakery'); addEst(S, b, 'blight', { by: 0 }); const gb = b.gold;
-    await T.resolveRoll(S, a, 1); eq(b.gold, gb, 'Неурожай: Пашня в чужой ход не приносит');
-    await T.resolveRoll(S, b, 1); eq(b.gold, gb, 'Неурожай: Пашня в свой ход не приносит');
-    await T.resolveRoll(S, b, 2); eq(b.gold, gb + 1, 'Неурожай: Пекарня приносит как обычно');
-  }
-  { // Самозваный мытарь: доход Ремёсел — тому, кто подбросил; Земли приносят
-    const S = mk(), [a, b] = S.players; addEst(S, b, 'bakery'); addEst(S, b, 'field'); addEst(S, b, 'falsetax', { by: 0 }); const ga = a.gold; let gb = b.gold;
-    await T.resolveRoll(S, b, 2); ok(b.gold === gb && a.gold === ga + 1, 'Самозваный мытарь: доход Пекарни — подбросившему');
-    gb = b.gold; await T.resolveRoll(S, b, 1); eq(b.gold, gb + 1, 'Самозваный мытарь: Пашня приносит как обычно');
-  }
-  { // Разбойничий стан: Набеги и Твердыни не срабатывают
-    const S = mk(), [a, b] = S.players; addEst(S, b, 'barracks'); addEst(S, b, 'citadel'); addEst(S, b, 'banditpost', { by: 0 }); const ga = a.gold, gb = b.gold;
-    await T.resolveRoll(S, a, 4); ok(a.gold === ga && b.gold === gb, 'Разбойничий стан: Набег на чужом броске ничего не забирает');
-    await T.resolveRoll(S, b, 4); ok(a.gold === ga && b.gold === gb, 'Разбойничий стан: Твердыня на своём броске ничего не забирает');
-    b.estates = b.estates.filter(e => e.id !== 'banditpost'); await T.resolveRoll(S, a, 4); ok(b.gold > gb && a.gold < ga, 'без Стана Набег снова забирает');
-  }
-  { // Разбойничий стан: Набеги и Твердыни не срабатывают совсем — и руины не отстраиваются
-    const S = mk(), [a, b] = S.players; const r = addEst(S, b, 'outpost', { ruined: true }); const h = addEst(S, b, 'citadel', { ruined: true }); addEst(S, b, 'banditpost', { by: 0 });
-    await T.resolveRoll(S, a, 9); await T.resolveRoll(S, b, 4); ok(r.ruined && h.ruined, 'Разбойничий стан: руины Набега и Твердыни не отстраиваются');
-  }
-  { const B = E.Bot; ok(B.PRANK && B.PRANK.curse === 2.5 && B.PRANK.scheme === 3, 'боты охотнее на пакости: проклятия ×2,5, козни +3'); }
-  { // Чумная слобода: владения не покупает (и проклятия тоже), карты двора — можно
-    const S = mk(), [a, b] = S.players; a.turn.rolled = true; addEst(S, a, 'plaguehouse', { by: 1 }); S.estateRow = ['field', 'blight']; S.courtRow = ['scribe'];
-    const r1 = await E.buy(S, a, 'estate', 0), r2 = await E.buy(S, a, 'estate', 1);
-    ok(!r1.ok && /Чумная/.test(r1.why) && !r2.ok, 'Чумная слобода: владения и проклятия купить нельзя');
-    ok((await E.buy(S, a, 'court', 0)).ok, 'Чумная слобода: карты двора — можно');
-  }
-  { const S = mk(), [a] = S.players; addEst(S, a, 'schemer', { by: 1 }); ok(/Заговор/.test(E.hireBlock(S, a, 'eirik') || ''), 'Заговор: нанимать нельзя, пока лежит'); a.estates = []; ok(!/Заговор/.test(E.hireBlock(S, a, 'eirik') || ''), 'Заговор снят — запрета нет'); }
-  { const S = mk(), [a] = S.players; addEst(S, a, 'evileye', { by: 1 }); S.cur = 0; await E.roll(S, a, 2); eq(S.lastRoll.n, 1, 'Сглаз: только один кубик, пока лежит'); }
-  { const S = mk(), [a, b] = S.players; const w0 = E.walls(S, b); addEst(S, b, 'ashes', { by: 0 }); eq(E.walls(S, b), w0 - 2, 'Пепелище: стены −2'); }
-  { const S = mk(), [a] = S.players; a.faiths = ['grain']; addEst(S, a, 'cursedrelic', { by: 1 }); a.hand = ['reaper']; S.cur = 0; await E.startOfTurn(S, a); ok(!E._t.faithActive || !E._t.faithActive(S, a), 'Проклятая реликвия: вера не действует'); ok(!(await E.play(S, a, 0)), 'Проклятая реликвия: карту веры не сыграть'); }
-  { // козни: шпионаж +3; сыграли — карта уходит в колоду двора, и при удаче, и при провале
-    const S = mk(), [a, b] = S.players; a.temp.int = 60; a.hand = ['arson']; b.gold = 10; const n0 = S.courtDeck.filter(x => x === 'arson').length; ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? false : null);
-    await E.play(S, a, 0); ok(b.gold === 6 && !a.inPlay.includes('arson') && !a.discard.includes('arson') && S.courtDeck.filter(x => x === 'arson').length === n0 && a.trashed.includes('arson'), '11.0 Поджог: сопернику −4🪙, карта уходит из игры');
-    b.temp.int = 60; a.temp.int = 0; a.hand = ['arson']; const g = b.gold; await E.play(S, a, 0); ok(b.gold === g && !a.inPlay.includes('arson') && S.courtDeck.filter(x => x === 'arson').length === n0 && a.trashed.filter(x => x === 'arson').length === 2, '11.0 провал: золото на месте, карта всё равно уходит из игора'); ans = null;
-  }
-  { const S = mk(), [a, b] = S.players; a.temp.int = 60; b.hand = ['tax', 'spicer', 'scribe']; ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? false : null);
-    a.hand = ['denounce']; await E.play(S, a, 0); ok(b.hand.length === 1 && b.discard.length === 2, 'Донос: 2 карты из руки — в сброс');
-    a.hand = ['poisonfeast']; b.gold = 10; await E.play(S, a, 0); ok(b.hand.length === 0 && b.discard.length === 3 && b.gold === 8, 'Отравленный пир: карта из руки и −2🪙');
-    a.hand = ['slander']; await E.play(S, a, 0); ans = null; ok(!!b.slanderNext, 'Клевета: отмечена на следующий ход соперника');
-    S.cur = 1; await E.startOfTurn(S, b); b.turn.rolled = true; S.courtRow = ['scribe']; const r = await E.buy(S, b, 'court', 0); ok(!r.ok && /Клевета/.test(r.why), 'Клевета: в свой ход карты двора не покупает');
-    E.endTurn(S, b); ok(!E.isCursed(b, 'slander') && !b.slanderNext, 'Клевета: только на один ход');
-  }
+    ok(schemes.every(id => D.NEEDS.court[id] === 'bad' && D.COURT[id].badText), 'козни: модуль «Беды», есть текст беды');
+    const S = mk(); ok(![...S.estateRow, ...S.courtRow].some(id => (D.ESTATES[id] || {}).bad || (D.COURT[id] || {}).scheme), 'в рядах рынка бед нет');
+    ok(S.destroyed.every(id => (D.ESTATES[id] || {}).bad || (D.COURT[id] || {}).scheme), 'беды из раскладки — из игры без вреда');
+    const S2 = mk(['tA', 'tB'], FULL.filter(k => k !== 'bad')); eq([...S2.estateDeck, ...S2.estateRow].filter(x => D.ESTATES[x].t === 'bad').length, 0, 'без «Бед» проклятий нет'); }
+  { // открылась от покупки — бьёт покупателя; на её место — следующая карта
+    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.turn.buys = 3; addEst(S, a, 'mine'); addEst(S, a, 'pasture'); addEst(S, b, 'mine'); S.estateRow = ['field']; S.estateDeck = ['bakery', 'blight'];
+    const r = await E.buy(S, a, 'estate', 0); ok(r.ok, 'купили Пашню');
+    ok(a.estates.find(e => e.id === 'mine').ruined && !b.estates[0].ruined, 'Неурожай: самая дорогая Земля покупателя — в руинах');
+    ok(S.bedaGone.includes('blight') && S.estateRow.includes('bakery') && !S.estateDeck.length, 'беда ушла из игры, ряд пополнен');
+    const r2 = await E.buy(S, a, 'estate', 0); ok(r2.ok, 'покупать можно дальше'); }
+  { // беда за бедой — бьёт того же
+    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.gold = 20; b.gold = 20; S.estateRow = ['field']; S.estateDeck = ['bakery', 'banditpost', 'banditpost'];
+    await E.buy(S, a, 'estate', 0); ok(a.gold === 20 - 1 - 4 && b.gold === 24, 'два Разбойничьих стана подряд — оба у покупателя'); }
+  { // без покупки (обновление ряда) — бьёт того, чей ход
+    const S = mk(), [a, b] = S.players; S.cur = 1; b.gold = 10; addEst(S, b, 'shop'); addEst(S, b, 'bakery'); S.estateRow = []; S.estateDeck = ['field', 'falsetax'];
+    S.bedaQ = [{ id: 'falsetax', kind: 'estate', by: null }]; await E.resolveBedas(S);
+    eq(b.gold, 8, 'Самозваный мытарь без покупателя — у того, чей ход: 1🪙 за каждое Ремесло'); }
+  { // каждая беда
+    const hit = (S, t, id, kind = 'estate') => E.bedaHit(S, t, { id, kind });
+    { const S = mk(), [a] = S.players; addEst(S, a, 'shop'); addEst(S, a, 'bakery', { ruined: true }); addEst(S, a, 'field'); a.gold = 5; hit(S, a, 'falsetax'); eq(a.gold, 4, 'Самозваный мытарь: 1🪙 за целое Ремесло'); ok(a.wronged, 'беда — условие Гнева'); }
+    { const S = mk(), [a] = S.players; const w = addEst(S, a, 'wall'), f = addEst(S, a, 'field'), s = addEst(S, a, 'shop'), m = addEst(S, a, 'mine'); hit(S, a, 'ashes');
+      ok(f.ruined && s.ruined && !m.ruined && !w.ruined, 'Пепелище: два самых дешёвых владения в руинах, стартовые не трогает'); }
+    { const S = mk(), [a] = S.players; const s = addEst(S, a, 'shop'), m = addEst(S, a, 'citadel'); hit(S, a, 'arson', 'court'); ok(m.ruined && !s.ruined, 'Поджог: самое дорогое владение в руинах'); }
+    { const S = mk(), [a] = S.players; const r = hit(S, a, 'blight'); ok(r.ruined && !r.ruined.length, 'Неурожай: Земель нет — обошлось'); }
+    { const S = mk(['tA', 'tB', 'tC']), [a, b, c] = S.players; a.gold = 3; hit(S, a, 'banditpost'); ok(a.gold === 0 && b.gold === 22 && c.gold === 21, 'Разбойничий стан: по 2🪙 каждому сопернику, сколько есть'); }
+    { const S = mk(), [a, b] = S.players; S.cur = 1; a.vassals = ['fuller']; a.lords = ['martin']; hit(S, a, 'denounce', 'court'); ok(a.distracted && a.distracted.id === 'martin' && a.distracted.left === 0, 'Донос: самое дорогое знамя отвлечено');
+      ok(!E.mods(S, a).freeCourtBuy, 'Донос: свойство барона не действует'); S.cur = 0; await E.startOfTurn(S, a); E.endTurn(S, a); ok(!a.distracted, 'Донос: до конца следующего хода'); }
+    for (const [id, kind, key] of [['plaguehouse', 'estate', 'quarantine'], ['evileye', 'estate', 'evileye'], ['cursedrelic', 'estate', 'relic'], ['schemer', 'estate', 'schemer'], ['poisonfeast', 'court', 'feast'], ['slander', 'court', 'slack']]) {
+      const S = mk(), [a] = S.players; hit(S, a, id, kind); ok(a.bedaNext && a.bedaNext[key] && !E.cursed(a, key), `${id}: запрет — на следующий ход`);
+      S.cur = 0; await E.startOfTurn(S, a); ok(E.cursed(a, key) && !a.bedaNext, `${id}: в начале хода запрет действует`); E.endTurn(S, a); S.cur = 0; await E.startOfTurn(S, a); ok(!E.cursed(a, key), `${id}: только один ход`); }
+    { const S = mk(), [a] = S.players; hit(S, a, 'plaguehouse'); S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; S.estateRow = ['field']; S.courtRow = ['scribe'];
+      const r1 = await E.buy(S, a, 'estate', 0); ok(!r1.ok && /Чумная/.test(r1.why) && (await E.buy(S, a, 'court', 0)).ok, 'Чумная слобода: владения нельзя, двор можно'); }
+    { const S = mk(), [a] = S.players; hit(S, a, 'evileye'); S.cur = 0; await E.startOfTurn(S, a); await E.roll(S, a, 2); eq(S.lastRoll.n, 1, 'Сглаз: один кубик'); }
+    { const S = mk(), [a] = S.players; hit(S, a, 'schemer'); S.cur = 0; await E.startOfTurn(S, a); ok(/Заговор/.test(E.hireBlock(S, a, 'eirik') || ''), 'Заговор: не нанимать'); }
+    { const S = mk(), [a] = S.players; a.faiths = ['grain']; hit(S, a, 'cursedrelic'); S.cur = 0; await E.startOfTurn(S, a); ok(/реликвия/i.test(E.ritualBlock(S, a, E.ritualsOf(S, a)[0]) || ''), 'Проклятая реликвия: вера не действует — ритуал не начать'); }
+    { const S = mk(), [a] = S.players; hit(S, a, 'slander', 'court'); S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; const S0 = mk(), [z] = S0.players; S0.cur = 0; await E.startOfTurn(S0, z); z.turn.rolled = true;
+      eq(E.buysLeft(S, a), E.buysLeft(S0, z) - 1, 'Клевета: на одно действие меньше'); }
+    { const S = mk(), [a] = S.players; hit(S, a, 'poisonfeast', 'court'); a.hand = ['tax', 'tax', 'tax', 'tax']; S.cur = 0; await E.startOfTurn(S, a); eq(a.hand.length, 2, 'Отравленный пир: в начале хода сбросили 2'); } }
+  { // Знахарка Ведана: раз в ход беда от вашей покупки уходит без вреда
+    const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.turn.buys = 3; a.vassals = ['vedana']; a.gold = 20; S.estateRow = ['field', 'pasture']; S.estateDeck = ['bakery', 'banditpost', 'shop', 'banditpost'];
+    await E.buy(S, a, 'estate', 0); ok(a.gold === 17 && b.gold === 22, 'Ведана: из двух бед подряд первая — без вреда, вторая (тот же ход) бьёт'); }
+  { // Лукреция: беда от вашей покупки — сопернику на выбор, вам +2🪙
+    const S = mk(['tA', 'tB', 'tC']), [a, b, c] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.greats = ['lucrezia']; a.gold = 20; S.estateRow = ['field']; S.estateDeck = ['bakery', 'banditpost'];
+    let seen = null; ans = (q) => (q.type === 'target' && q.kind === 'beda' ? (seen = q, 2) : null); await E.buy(S, a, 'estate', 0); ans = null;
+    ok(seen && seen.beda === 'banditpost', 'Лукреция: выбор цели'); ok(c.gold === 16 && a.gold === 20 - 1 + 2 + 2 && b.gold === 22, 'Лукреция: беда у выбранного, вам +2🪙 и его 2🪙'); }
+  { // Морена Шёпот: покупка соперника открыла беду — карта и +2🪙
+    const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; b.lords = ['morena']; S.estateRow = ['field']; S.estateDeck = ['bakery', 'evileye']; const gb = b.gold, hb = b.hand.length;
+    await E.buy(S, a, 'estate', 0); ok(b.gold === gb + 2 && b.hand.length === hb + 1, 'Морена: +2🪙 и карта');
+    const gb2 = b.gold; S.cur = 1; S.bedaQ = [{ id: 'blight', kind: 'estate', by: null }]; await E.resolveBedas(S); eq(b.gold, gb2, 'Морена: беда без покупателя — ничего'); }
+  { // Ветта: свойство «видит верх колод»
+    const S = mk(), [a] = S.players; a.vassals = ['vetta']; ok(E.mods(S, a).bedaPeek, 'Ветта: bedaPeek'); }
+  { // бот не берёт беды
+    const S = mk(), [a] = S.players; ok(!E.marketOk(S, a, { estate: true, src: 'estate', id: 'blight' }) && !E.marketOk(S, a, { src: 'court', id: 'arson' }) && E.marketOk(S, a, { src: 'court', id: 'scribe' }), 'marketOk: беды — нет, обычные карты — да'); }
+  { // перенос партии 11.2
+    const S = mk(), [a, b] = S.players; delete S.sinPool; S.courtDeck.push(SIN('pride'), SIN('envy')); S.courtRow = ['scribe', 'arson', SIN('lust')]; S.estateRow = ['field', 'blight'];
+    a.sins = [SIN('greed')]; a.penance = { step: 2 }; addEst(S, b, 'evileye', { by: 0 }); addEst(S, b, 'shop'); b.hand = ['denounce', 'tax'];
+    E.migrate(S);
+    ok(a.discard.includes(SIN('greed')) && !a.sins.length && !a.penance, 'перенос: грех с планшета — в сброс, покаяния нет');
+    eq(S.sinPool.length, 6, 'перенос: остальные 6 грехов открыты');
+    ok(![...S.courtDeck, ...S.courtRow].some(id => D.COURT[id] && D.COURT[id].sin) && !S.courtRow.includes('arson') && !S.estateRow.includes('blight'), 'перенос: грехов и бед на рынке нет');
+    ok(b.estates.length === 1 && b.estates[0].id === 'shop' && !b.hand.includes('denounce'), 'перенос: проклятия со стола и козни из руки — из игры');
+    const n = S.sinPool.length; E.migrate(S); eq(S.sinPool.length, n, 'перенос второй раз ничего не меняет'); }
   /* убрано: карта или правило изменены */
   /* убрано: карта удалена */
   /* убрано: карта или правило изменены */
@@ -336,18 +337,9 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   /* убрано: карта или правило изменены */
   /* убрано: карта или правило изменены */
   /* убрано: карта или правило изменены */
-  { // втроём: Мытарь у второго, доход его Ремёсел — первому (тому, кто подбросил), третий ни при чём
-    const S = mk(['tA', 'tB', 'tC']), [a, b, c] = S.players; addEst(S, b, 'bakery'); addEst(S, b, 'falsetax', { by: 0 }); const ga = a.gold, gb = b.gold, gc = c.gold;
-    await T.resolveRoll(S, b, 3); ok(b.gold === gb && a.gold === ga + 1 && c.gold === gc, 'Самозваный мытарь втроём: доход — подбросившему'); }
   { // Гильом и Оттон: золото за чужой найм
     const S = mk(['tA', 'tB']), [a, b] = S.players; a.lords = ['guillaume']; a.greats = ['otto']; S.cur = 1; b.turn.rolled = true; b.gold = 50; S.vRow = ['fuller']; const g0 = a.gold;
     ok((await E.hire(S, b, 'fuller')).ok, 'соперник нанял'); eq(a.gold - g0, 3 + 3, 'Гильом +3🪙 и Оттон +3🪙 за чужой найм'); }
-  { // снять проклятие: действие + 2🪙, оно — в колоду владений
-    const S = mk(), [a, b] = S.players; const e = addEst(S, a, 'banditpost', { by: 1 }); a.turn.rolled = true; const g0 = a.gold, n0 = S.estateDeck.filter(x => x === 'banditpost').length;
-    const r = await E.purgeBad(S, a, e.uid); ok(r.ok && !a.estates.length && a.gold === g0 - 2 && E.buysLeft(S, a) === 0 && S.estateDeck.filter(x => x === 'banditpost').length === n0 + 1, 'Снять проклятие: −2🪙, действие, оно в колоде владений');
-    const e2 = addEst(S, a, 'falsetax', { by: 1 }); ok(!(await E.purgeBad(S, a, e2.uid)).ok, 'Снять: без действия — нельзя');
-    ok(!!E.purgeBlock(S, a, a.estates.find(x => x.id === 'falsetax')), 'purgeBlock объясняет почему нельзя');
-  }
   { const S = mk(), [a] = S.players; est(S, a, 'wall'); eq(E.walls(S, a), R0.baseWalls + 3, `Каменная стена: +3 к стенам (${R0.baseWalls} от замка)`); eq(E.capturable(S, a, S.players[1]).length, 0, 'Стену нельзя захватить'); }
   /* убрано */
   /* убрано: карта удалена */
@@ -529,7 +521,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { const S = E.newGame({ seed: 4, modules: ['lords', 'sieges', 'spy', 'bad'], players: [{ house: 'deer' }, { house: 'owl' }] }); ok(!S.holdRow.length && !S.holdDeck.length, 'Осады, Шпионаж и Беды без «Твердынь» — Твердынь нет'); }
   // ---------- v10.25: «Вражда» разделена — Осады, Шпионаж, Беды, Твердыни ----------
   { const MK = (mods) => E.newGame({ seed: 7, modules: mods, players: [{ house: 'deer' }, { house: 'owl' }] });
-    const deckOf = (S) => [...S.estateDeck, ...S.estateRow], courtOf = (S) => [...S.courtDeck, ...S.courtRow], bansOf = (S) => [...S.vDeck, ...S.vRow, ...S.lDeck, ...S.lRow, ...S.gDeck, ...S.gRow];
+    const deckOf = (S) => [...S.estateDeck, ...S.estateRow, ...S.destroyed.filter(x => D.ESTATES[x])], courtOf = (S) => [...S.courtDeck, ...S.courtRow, ...S.destroyed.filter(x => D.COURT[x])], /* 11.3: беды из раскладки — в S.destroyed */ bansOf = (S) => [...S.vDeck, ...S.vRow, ...S.lDeck, ...S.lRow, ...S.gDeck, ...S.gRow];
     const curses = (S) => deckOf(S).filter(x => D.ESTATES[x].t === 'bad').length, walls = (S) => deckOf(S).filter(x => x === 'wall').length;
     const has = (S, kind, id) => (kind === 'court' ? courtOf(S) : kind === 'ban' ? bansOf(S) : deckOf(S)).includes(id);
     const sb = MK(['lords', 'great', 'bad']);
@@ -700,8 +692,8 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a] = S.players;
     ok(/вера/.test(E.ritualBlock(S, a, 'grain_a') || ''), 'без веры ритуал не начать');
     a.faiths = ['grain']; eq(E.ritualBlock(S, a, 'grain_a'), null, 'в вере — можно');
-    a.sins = ['sin_greed']; ok(/грех/.test(E.ritualBlock(S, a, 'grain_a') || ''), 'с грехом — нельзя'); a.sins = [];
-    addEst(S, a, 'cursedrelic'); ok(/реликвия/i.test(E.ritualBlock(S, a, 'grain_a') || ''), 'с Проклятой реликвией — нельзя'); }
+    a.discard.push('sin_greed'); ok(/грех/.test(E.ritualBlock(S, a, 'grain_a') || ''), 'с грехом — нельзя'); a.discard = [];
+    a.turn.curse = { relic: 1 }; ok(/реликвия/i.test(E.ritualBlock(S, a, 'grain_a') || ''), 'с Проклятой реликвией — нельзя'); }
   { // «Великая жатва» целиком: жертва, милостыня, сбор, подвиг, воздержание → чудо «Святая земля»
     const S = mk(), [a, b] = S.players; a.faiths = ['grain']; a.turn.rolled = true; a.hand = ['tax', 'tax', 'tax'];
     eq((await E.startRitual(S, a, 'grain_a')).ok, true, 'ритуал начат');
@@ -721,15 +713,15 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok(/пройден/.test(E.ritualBlock(S, a, 'grain_b') || ''), 'второй ритуал той же веры — нельзя');
     a.lords = ['gertrude']; eq(E.ritualBlock(S, a, 'grain_b'), null, 'с Аббатисой Гертрудой второй ритуал своей веры — можно'); a.lords = [];
     // грех: чудо молчит; покаяние снимет — снова действует
-    a.sins = ['sin_greed']; eq(E.prod(S, a).faith, f0, 'грех: чудо молчит'); a.sins = []; eq(E.prod(S, a).faith, f0 + 3, 'без греха чудо снова действует');
+    a.discard.push('sin_greed'); eq(E.prod(S, a).faith, f0, 'грех: чудо молчит'); a.discard = a.discard.filter(x => x !== 'sin_greed'); eq(E.prod(S, a).faith, f0 + 3, 'без греха чудо снова действует');
     // отречение: чудеса веры уходят
     a.gold = 20; a.turn.renounced = false; await E.renounceFaith(S, a, 'grain'); ok(!a.miracles.includes('grain_a'), 'отреклись — чудо уходит'); }
   { // грех сжигает отметки
     const S = mk(), [a] = S.players; a.faiths = ['harvest']; a.turn.rolled = true; await E.startRitual(S, a, 'harvest_b');
     a.ritual.marks[3] = true; await E.takeSin(S, a, 'sin_gluttony'); ok(!a.ritual, 'взяли грех — ритуал прерван'); }
   { // реликвия — пауза: подвиг не считается, жертву не принести
-    const S = mk(), [a] = S.players; a.faiths = ['blade']; a.turn.rolled = true; await E.startRitual(S, a, 'blade_b'); addEst(S, a, 'cursedrelic');
-    ok(/реликвия/i.test(E.ritualActBlock(S, a, 4) || ''), 'реликвия: милостыню не подать'); a.estates = []; eq(E.ritualActBlock(S, a, 4), null, 'реликвию сняли — можно'); }
+    const S = mk(), [a] = S.players; a.faiths = ['blade']; a.turn.rolled = true; await E.startRitual(S, a, 'blade_b'); a.turn.curse = { relic: 1 };
+    ok(/реликвия/i.test(E.ritualActBlock(S, a, 4) || ''), 'реликвия: милостыню не подать'); a.turn.curse = {}; eq(E.ritualActBlock(S, a, 4), null, 'реликвию сняли — можно'); }
   const miracle = (S, p, id) => { p.faiths = [D.RITUALS[id].faith]; p.miracles = [id]; };
   { // «Щедрая нива» и «Рог изобилия»: Земля и Ремесло срабатывают ещё раз — каждое срабатывание отдельно
     const S = mk(), [a] = S.players; miracle(S, a, 'grain_b'); est(S, a, 'field'); const g0 = a.gold; await T.resolveRoll(S, a, 1); eq(a.gold - g0, 2 * (1 + 1), 'Щедрая нива: Пашня 1+1 (вера I) — дважды');
@@ -807,15 +799,6 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a] = S.players; a.vassals = ['miron']; a.deck = ['tax', 'tax', 'collector']; let seen = null;
     ans = (q) => (q.type === 'dream' ? (seen = q.cards.slice(), [0]) : null); await T.startOfTurn(S, a); ans = null;
     ok(seen && seen.length === 1 && seen[0] === 'collector' && a.deck[0] === 'collector', 'Мирон: видна одна верхняя карта, ушла под низ'); }
-  { // Морена и Ведана: проклятия и козни сильнее / слабее
-    const S = mk(), [a, b] = S.players; a.lords = ['morena']; b.vassals = ['vedana'];
-    const i0 = E.spyInfo(S, a, b, 3, false), i1 = E.spyInfo(S, a, b, 3, true);
-    eq(i1.A - i0.A, 3, 'Морена: проклятия и козни +3🔗'); eq(i1.G - i0.G, 2, 'Ведана: против проклятий и козней защита +2'); }
-  { // Лукреция: проклятие ложится без броска и без откупа; в начале хода +1🪙 за своё проклятие у соперника
-    const S = mk(), [a, b] = S.players; a.greats = ['lucrezia']; a.turn.rolled = true; a.gold = 30; S.estateRow = ['evileye']; let bo = false;
-    ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? (bo = true) : null); const r = await E.buy(S, a, 'estate', 0); ans = null;
-    ok(r.ok && b.estates.some(e => e.id === 'evileye' && e.by === 0) && !bo, 'Лукреция: проклятие у соперника — без броска и без откупа');
-    ok(E.dawnGold(S, a, E.mods(S, a)).src.some(x => /проклятия у соперников \+1/.test(x)), 'Лукреция: +1🪙 за своё проклятие'); }
   { // Готье: нападение +3⚔️; проиграли — 3🪙 защитнику; Хельга у защитника: отбились — +3🪙
     const S = mk(), [a, b] = S.players; b.vassals = ['helga']; b.temp.war = 60; est(S, b, 'shop');
     const A0 = E.siegeOdds(S, a, b, 2).A; a.lords = ['gautier']; eq(E.siegeOdds(S, a, b, 2).A - A0, 4, 'Готье: +3⚔️ к нападению и свой ⚔️');
@@ -837,26 +820,15 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     a.gold = 10; await T.startOfTurn(S, a); ok(a.loan === 0 && S.log.some(x => /долг Кларе Меняле — −4🪙/.test(x.t)), 'в начале хода долг −4🪙');
     a.loan = 4; a.gold = 3 + D.RULES.vassalUpkeep; /* v10.24: сначала 1🪙 содержания Клары, на долг остаётся 3🪙 */ const n0 = S.log.length; await T.startOfTurn(S, a); ok(a.loan === 0 && S.log.slice(n0).some(x => /долг Кларе Меняле — −3🪙 \(из 4🪙/.test(x.t)), 'нет 4🪙 — списали сколько есть (3🪙), остаток прощён');
     a.loan = 4; a.gold = 9; const n1 = S.log.length; await T.startOfTurn(S, a); ok(a.loan === 0 && S.log.slice(n1).some(x => /долг Кларе Меняле — −4🪙$/.test(x.t)), 'больше 4🪙 не берут', S.log.slice(n1).map(x => x.t).join(' | ')); }
-  { // Сводня Мелания: соперник взял грех — 4🪙 у него
-    const S = mk(), [a, b] = S.players; b.vassals = ['melania']; a.turn.rolled = true; a.gold = 10; S.courtRow = ['sin_gluttony']; const gb = b.gold;
-    await E.buy(S, a, 'court', 0); eq(b.gold - gb, 4, 'Мелания: соперник взял грех — 4🪙 у него'); }
   { // Хронист Беренгар: +2🪙 за каждую отметку ритуала
     const S = mk(), [a] = S.players; a.faiths = ['grain']; a.vassals = ['berengar']; await E.startRitual(S, a, 'grain_a');
     const g0 = a.gold; est(S, a, 'field', 'vineyard', 'shrine'); T.ritualTick(S, a); ok(a.ritual.marks[1] && a.gold - g0 === 2, `Беренгар: сбор отмечен — +2🪙 (вышло +${a.gold - g0})`); }
-  { // Сестра-тень Ветта: козни остаются у вас
-    const S = mk(), [a, b] = S.players; a.vassals = ['vetta']; a.hand = ['slander']; b.temp.int = 60; const c0 = S.courtDeck.filter(x => x === 'slander').length;
-    ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? false : null); await E.play(S, a, 0); ans = null;
-    ok(a.inPlay.includes('slander') && S.courtDeck.filter(x => x === 'slander').length === c0, 'Ветта: козни остались в вашем сбросе'); }
   { // Евстафий: раз в ход сбросить карту и взять новую
     const S = mk(), [a] = S.players; a.lords = ['eustace']; a.hand = ['tax', 'collector']; a.deck = ['scribe'];
     ok((await E.cycleCard(S, a, 0)).ok && a.hand.includes('scribe') && a.discard.includes('tax') && a.hand.length === 2, 'Евстафий: Подать в сброс, новая карта в руке');
     ok(!(await E.cycleCard(S, a, 0)).ok, 'Евстафий: второй раз за ход нельзя'); }
-  { // Отец Климент: раз в ход снять проклятие без действия и без золота
-    const S = mk(), [a] = S.players; a.lords = ['clement']; a.turn.rolled = true; a.gold = 0; const e1 = addEst(S, a, 'evileye'), e2 = addEst(S, a, 'blight');
-    const r = await E.purgeBad(S, a, e1.uid); ok(r.ok && E.buysLeft(S, a) === 1 && a.gold === 0 && !a.estates.includes(e1), 'Климент: проклятие снято без действия и без золота');
-    ok(!(await E.purgeBad(S, a, e2.uid)).ok, 'Климент: второе — уже действием и 2🪙'); }
   { // Князь Вальдемар: +1🪙 за каждый грех в начале хода
-    const S = mk(), [a] = S.players; a.lords = ['valdemar']; a.sins = ['sin_sloth', 'sin_gluttony'];
+    const S = mk(), [a] = S.players; a.lords = ['valdemar']; a.discard = ['sin_sloth', 'sin_gluttony'];
     ok(E.dawnGold(S, a, E.mods(S, a)).src.some(x => /за грехи \+2/.test(x)), 'Вальдемар: +1🪙 за каждый грех'); }
   { // Аббатиса Гертруда: два ритуала сразу; сбор отмечается в обоих; грех сжигает оба
     const S = mk(), [a] = S.players; a.faiths = ['grain']; a.lords = ['gertrude'];
@@ -867,16 +839,16 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     await E.takeSin(S, a, 'sin_sloth'); ok(!a.ritual && !a.ritual2, 'грех сжигает оба ритуала');
     const S2 = mk(), [b] = S2.players; b.faiths = ['grain']; await E.startRitual(S2, b, 'grain_a'); await E.startRitual(S2, b, 'grain_b');
     ok(b.ritual && b.ritual.id === 'grain_b' && !b.ritual2, 'без Гертруды ритуал один: новый вместо старого'); }
-  { // Владычица Морвена (v10.30): наказания всех грехов — у всех, и у неё самой — дважды; Лень — как была
-    const S = mk(), [a, b] = S.players; b.lords = ['morvena']; a.sins = ['sin_greed']; a.gold = 23; S.cur = 0; await E.startOfTurn(S, a);
+  { // Владычица Морвена (v10.30, 11.3): наказания всех грехов — у всех, и у неё самой — дважды; Лень — как была
+    const S = mk(), [a, b] = S.players; b.lords = ['morvena']; a.discard = ['sin_greed']; a.gold = 23; S.cur = 0; await E.startOfTurn(S, a);
     ok(S.log.some(x => /Алчность — −8🪙/.test(x.t || x.text || '')), 'Морвена у соперника: Алчность при 23🪙 — 8🪙 в банк');
-    const S2 = mk(), [c] = S2.players; c.lords = ['morvena']; c.vassals = ['fuller']; c.sins = ['sin_pride']; c.gold = 20; S2.cur = 0; await E.startOfTurn(S2, c);
-    ok(S2.log.some(x => /Гордыня — −4🪙/.test(x.t || x.text || '')), 'Морвена у самого грешника: Гордыня — 2🪙 за каждое из 2 знамён');
-    const S3 = mk(), [d, e] = S3.players; d.lords = ['morvena']; e.sins = ['sin_gluttony']; eq(E.handSize(S3, e), D.RULES.hand - 2, 'Чревоугодие с Морвеной: на 2 карты меньше');
-    e.sins = ['sin_sloth']; eq(E.handSize(S3, e), D.RULES.hand, 'Лень руку не трогает');
-    const S4 = mk(), [f, g] = S4.players; g.lords = ['morvena']; f.sins = ['sin_envy']; f.gold = 5; T.envyHire(S4, g); eq(f.gold, 3, 'Зависть с Морвеной: −2🪙');
-    const S5 = mk(), [h] = S5.players; h.lords = ['morvena']; h.distracted = { id: 'morvena' }; h.sins = ['sin_gluttony']; eq(E.handSize(S5, h), D.RULES.hand - 1, 'отвлечённая Морвена не действует');
-    const S6 = mk(), [k] = S6.players; k.sins = ['sin_gluttony']; eq(E.handSize(S6, k), D.RULES.hand - 1, 'без Морвены Чревоугодие — на 1 карту'); }
+    const S2 = mk(), [c] = S2.players; c.lords = ['morvena']; c.vassals = ['fuller', 'grain', 'baltazar']; c.discard = ['sin_pride']; c.gold = 50; S2.cur = 0; await E.startOfTurn(S2, c);
+    ok(S2.log.some(x => /Гордыня — −4🪙/.test(x.t || x.text || '')), 'Морвена у самого грешника: Гордыня — 4 знамени, 2🪙 вдвое');
+    const S3 = mk(), [d, e] = S3.players; d.lords = ['morvena']; e.discard = ['sin_gluttony']; eq(E.handSize(S3, e), D.RULES.hand - 4, 'Чревоугодие с Морвеной: на 4 карты меньше');
+    e.discard = ['sin_sloth']; eq(E.handSize(S3, e), D.RULES.hand, 'Лень руку не трогает');
+    const S4 = mk(), [f, g] = S4.players; g.lords = ['morvena']; f.discard = ['sin_envy']; f.gold = 5; T.envyHire(S4, g); eq(f.gold, 1, 'Зависть с Морвеной: −4🪙');
+    const S5 = mk(), [h] = S5.players; h.lords = ['morvena']; h.distracted = { id: 'morvena' }; h.discard = ['sin_gluttony']; eq(E.handSize(S5, h), D.RULES.hand - 2, 'отвлечённая Морвена не действует');
+    const S6 = mk(), [k] = S6.players; k.discard = ['sin_gluttony']; eq(E.handSize(S6, k), D.RULES.hand - 2, 'без Морвены Чревоугодие — на 2 карты'); }
   { // Гертруда ушла посреди второго ритуала той же веры — он сгорает, второго чуда у веры нет (v10.30)
     const S = mk(), [a] = S.players; a.faiths = ['grain']; a.lords = ['gertrude']; a.miracles = ['grain_a']; a.turn.rolled = true;
     ok((await E.startRitual(S, a, 'grain_b')).ok, 'с Гертрудой начат второй ритуал веры');
@@ -899,11 +871,11 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok((await E.swapMarket(S, a, 1, 0)).ok && a.hand.includes('collector') && S.courtRow[0] === 'scribe', 'Ортензия: Писарь в ряд, Сборщик в руку');
     ok(!(await E.swapMarket(S, a, 0, 1)).ok, 'Ортензия: второй раз за ход нельзя'); }
   { // Инквизитор Карл: в начале хода владельца каждый соперник платит 2🪙 за каждый свой грех (правки 10.21: «по 2 монеты»)
-    const S = mk(), [a, b] = S.players; a.greats = ['karl']; b.sins = ['sin_sloth', 'sin_greed']; b.gold = 10;
+    const S = mk(), [a, b] = S.players; a.greats = ['karl']; b.discard = ['sin_sloth', 'sin_greed']; b.gold = 10;
     await T.startOfTurn(S, a); eq(b.gold, 6, 'Карл: соперник с двумя грехами отдал 4🪙 в начале хода владельца');
-    const S2 = mk(), [c, d] = S2.players; d.greats = ['karl']; c.sins = ['sin_sloth']; c.gold = 10; await T.startOfTurn(S2, c); eq(c.gold >= 10, true, 'Карл: в начале хода грешника ничего не берёт'); }
+    const S2 = mk(), [c, d] = S2.players; d.greats = ['karl']; c.discard = ['sin_sloth']; c.gold = 10; await T.startOfTurn(S2, c); eq(c.gold >= 10, true, 'Карл: в начале хода грешника ничего не берёт'); }
   { // Магистр Целестин: грехи не мешают ритуалам и чудесам
-    const S = mk(), [a] = S.players; a.faiths = ['grain']; a.greats = ['celestin']; a.sins = ['sin_sloth'];
+    const S = mk(), [a] = S.players; a.faiths = ['grain']; a.greats = ['celestin']; a.discard = ['sin_sloth'];
     ok((await E.startRitual(S, a, 'grain_a')).ok, 'Целестин: ритуал можно начать с грехом');
     await E.takeSin(S, a, 'sin_gluttony'); ok(!!a.ritual, 'Целестин: новый грех не сжигает ритуал');
     a.miracles = ['grain_b']; ok(E.miraclesOn(a).includes('grain_b'), 'Целестин: чудо при грехе не молчит'); a.greats = []; ok(!E.miraclesOn(a).length, 'без Целестина чудо при грехе молчит'); }
@@ -911,15 +883,15 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a, b] = S.players; a.greats = ['severin']; S.cur = 0;
     S.courtRow = ['scribe', 'spicer', 'herald', 'collector']; S.courtDeck = ['miller', 'archivist']; S.estateRow = ['field', 'bakery', 'pasture', 'barracks']; S.estateDeck = ['smithy'];
     ok(!!E.delistBlock(S, b) && !E.delistBlock(S, a), 'с торгов: без Северина нельзя, с ним — можно');
-    let r = E.delistCard(S, a, 'court', 1, 'spicer');
+    let r = await E.delistCard(S, a, 'court', 1, 'spicer');
     ok(r.ok && !S.courtRow.includes('spicer') && S.courtDeck.includes('spicer') && S.courtRow.length === 4 && r.now === 'archivist', 'Торговец пряностями замешан в колоду двора (с 10.24), вместо него — верхняя карта колоды');
-    r = E.delistCard(S, a, 'estate', 0, 'field');
+    r = await E.delistCard(S, a, 'estate', 0, 'field');
     ok(r.ok && S.estateRow.includes('smithy') && S.estateDeck.includes('field'), 'второе — владение: Поле замешано в колоду, вышла Кузница');
-    ok(!E.delistCard(S, a, 'court', 0, 'scribe').ok && E.delistLeft(S, a) === 0, 'третью за ход нельзя');
+    ok(!(await E.delistCard(S, a, 'court', 0, 'scribe')).ok && E.delistLeft(S, a) === 0, 'третью за ход нельзя');
     await T.startOfTurn(S, a); eq(E.delistLeft(S, a), 2, 'новый ход — снова две');
     S.courtDeck = []; S.estateDeck = []; S.holdDeck = []; eq(E.delistBlock(S, a), 'Снимать нечего: колоды рынка пусты', 'колоды пусты — снимать нечего');
     const S2 = mk(), [c] = S2.players; c.greats = ['severin']; S2.cur = 0; S2.courtRow = ['scribe', 'spicer', 'herald', 'collector']; S2.courtDeck = ['miller'];
-    ok(E.delistCard(S2, c, 'court', 0, 'spicer').ok && S2.courtDeck.includes('spicer') && !S2.courtRow.includes('spicer'), 'номер устарел — карта находится по имени'); }
+    ok((await E.delistCard(S2, c, 'court', 0, 'spicer')).ok && S2.courtDeck.includes('spicer') && !S2.courtRow.includes('spicer'), 'номер устарел — карта находится по имени'); }
   // ---------- v10.24: содержание всех знамён (вассал 1🪙, лорд 2🪙, великий 4🪙) и замешивание в колоды ----------
   { const S = mk(), [a] = S.players; a.vassals = ['ida', 'gunnar']; a.lords = ['anselm']; a.greats = ['jacob']; a.gold = 20;
     eq(E.upkeepOf(a), 1 + 1 + 2 + 4, 'содержание: 2 вассала + лорд + великий = 1 + 1 + 2 + 4');
@@ -956,10 +928,10 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S3 = mk(), [d] = S3.players; d.greats = ['elvira']; d.deposit = 5; d.gold = 1; ans = (q) => (q.type === 'upkeep' ? [] : null); await T.startOfTurn(S3, d); ans = null;
     ok(!d.greats.includes('elvira') && d.deposit === 0, 'не хватило на содержание — Эльвира ушла, вклад пропал'); }
   { // ошибка с 10.18: бот оценивал игрока с Похотью и «Щитом ордена» в колоде — оценка броска звала саму себя без конца (переполнение стека)
-    const S = mk(), [a, b] = S.players; est(S, a, 'barracks', 'outpost'); b.sins = ['sin_lust']; b.deck = ['ordershield', 'tax', 'tax']; b._mode = null;
+    const S = mk(), [a, b] = S.players; est(S, a, 'barracks', 'outpost'); b.deck = ['ordershield', 'tax', 'tax', 'sin_lust']; b._mode = null;
     let fine = true; try { E.Bot.mode(S, b); E.Bot.avgPower(S, b); } catch (e) { fine = false; } ok(fine, 'Похоть + «Щит ордена»: оценка броска без бесконечной рекурсии'); }
   { // ошибка в 10.22: Медведь с Похотью и «Спячкой» — сила Спячки считает бросок, бросок с Похотью — среднюю силу карт, а та — снова Спячку
-    const S = mk(['bear', 'rose']), [a] = S.players; a.sins = ['sin_lust']; a.hand = ['bear_sleep', 'tax']; a.deck = ['bear_sleep', 'tax', 'tax']; a._mode = null; a.turn.rolled = false;
+    const S = mk(['bear', 'rose']), [a] = S.players; a.hand = ['bear_sleep', 'tax']; a.deck = ['bear_sleep', 'tax', 'tax', 'sin_lust']; a._mode = null; a.turn.rolled = false;
     let v = null; try { v = E.Bot.power(S, a, 'bear_sleep', 1); E.Bot.avgPower(S, a); E.Bot.rollEV(S, a, 1); } catch (e) { v = e.message; }
     ok(typeof v === 'number' && isFinite(v), 'Похоть + «Спячка»: бот оценивает карты без бесконечного круга — ' + v); }
 

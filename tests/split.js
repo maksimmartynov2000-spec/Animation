@@ -38,7 +38,7 @@ const SAVE_KEY = 'velikie-doma-save-v1', PREF_KEY = 'velikie-doma-prefs-v1';
   const hs = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.houses .house')].map(x => [x.dataset.h, x.classList.contains('off') && x.disabled])));
   ok('без Шпионажа Дом Розы недоступен, без Осад — Дом Волка; Олени доступны', hs.rose && hs.wolf && !hs.deer, JSON.stringify(hs));
   await p.click('[data-act="start"]'); await p.waitForTimeout(1500);
-  const g = await p.evaluate(() => { const S = window.__VD.S; const est = [...S.estateDeck, ...S.estateRow], court = [...S.courtDeck, ...S.courtRow]; return { mod: S.mod, curses: est.filter(x => DATA.ESTATES[x].t === 'bad').length, wall: est.includes('wall'), schemes: court.filter(x => DATA.COURT[x].scheme).length, spyCards: court.filter(x => ['blackmailer', 'courtesan', 'agitator', 'recruiter'].includes(x)).length, holds: S.holdDeck.length + S.holdRow.length }; });
+  const g = await p.evaluate(() => { const S = window.__VD.S; const gone = [...(S.destroyed || []), ...(S.bedaGone || [])], est = [...S.estateDeck, ...S.estateRow, ...gone.filter(x => DATA.ESTATES[x])], court = [...S.courtDeck, ...S.courtRow, ...gone.filter(x => DATA.COURT[x])]; /* 11.3: беды из раскладки — уже из игры */ return { mod: S.mod, curses: est.filter(x => DATA.ESTATES[x].t === 'bad').length, wall: est.includes('wall'), schemes: court.filter(x => DATA.COURT[x].scheme).length, spyCards: court.filter(x => ['blackmailer', 'courtesan', 'agitator', 'recruiter'].includes(x)).length, holds: S.holdDeck.length + S.holdRow.length }; });
   ok('партия с Бедами (и Верой): 7 проклятий с Проклятой реликвией, козни, Каменная стена; шпионов нет, твердынь нет', g.mod.bad && !g.mod.spy && g.curses === 7 && g.wall && g.schemes > 0 && g.spyCards === 0 && g.holds === 0, JSON.stringify(Object.assign({}, g, { mod: undefined })));
   // 3. «Все карты»: в фильтре по наборам — четыре бывшие части «Вражды»
   await p.evaluate(() => { const m = [...document.querySelectorAll('[data-act="menu"]')].find(x => x.offsetParent !== null); if (m) m.click(); }); await p.waitForTimeout(400);
@@ -54,7 +54,7 @@ const SAVE_KEY = 'velikie-doma-save-v1', PREF_KEY = 'velikie-doma-prefs-v1';
   ok('правила: страницы модулей Осады, Шпионаж, Беды; Твердынь нет', !mr.split(',').includes('holds') && ['sieges', 'spy', 'bad'].every(k => mr.split(',').includes(k)), mr || pages);
   await p.evaluate(() => { const x = document.querySelector('.page [data-mr="bad"]'); if (x) x.click(); }); await p.waitForTimeout(700);
   const badPage = await p.evaluate(() => { const pg = [...document.querySelectorAll('.page')].pop(); return pg ? pg.innerText.replace(/\s+/g, ' ') : ''; });
-  ok('страница «Беды»: проклятия, козни, бросок «против стражи»', /Беды/.test(badPage) && /Проклятие/.test(badPage) && /Козни/.test(badPage) && /против стражи/.test(badPage), badPage.slice(0, 140));
+  ok('страница «Беды»: проклятия, козни, не покупаются — бьют при открытии', /Беды/.test(badPage) && /проклят/i.test(badPage) && /козни/i.test(badPage) && /не покупают/.test(badPage) && /открыл/.test(badPage), badPage.slice(0, 140));
 
   // 5. сохранение до 11.0 (без rv: 11) — новая игра, продолжить нельзя
   await open(prefs({ mods: ['lords', 'great', 'faith', 'sieges', 'spy'], v25: 1 }));

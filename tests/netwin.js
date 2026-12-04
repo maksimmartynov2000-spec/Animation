@@ -93,7 +93,7 @@ function broker() {
 
   // 1. ритуал: начать с «Двора», милостыня, жертва (окно выбора карт — у гостя)
   ok('ход гостя', await guestTurn());
-  await hostSet((S, g) => { g.faiths = ['grain']; g.gold = 30; g.sins = []; g.ritual = null; g.hand = ['tax', 'tax', 'tax']; g.estates = g.estates.filter(e => !DATA.ESTATES[e.id].bad); });
+  await hostSet((S, g) => { g.faiths = ['grain']; g.gold = 30; g.ritual = null; g.hand = ['tax', 'tax', 'tax']; g.estates = g.estates.filter(e => !DATA.ESTATES[e.id].bad); });
   await gClick('.myb[data-act="my"]'); await guest.waitForTimeout(700);
   await gClick('.scrim:not(.out) [data-act="ritstart"][data-id="grain_a"]');
   ok('гость начал ритуал — у хозяина он идёт', await until((S, g) => g.ritual && g.ritual.id === 'grain_a'));
@@ -110,17 +110,19 @@ function broker() {
   await gCloseAll();
 
   // 2. Гордыня: окно «кого нанять» у гостя; Похоть: «какие карты забрать»
-  await hostSet((S, g) => { g.turn.rolled = true; g.turn.buysUsed = 0; g.gold = 30; S.courtRow[0] = 'sin_pride'; });
-  const v0 = await hostQ((S, g) => g.vassals.length);
+  await hostSet((S, g, h) => { g.turn.rolled = true; g.turn.buysUsed = 0; g.gold = 30; S.sinPool = S.sinPool.filter(x => x !== 'sin_pride'); S.courtRow[0] = 'sin_pride'; /* 11.3: условие Гордыни — у соперника на 3 знамени больше */
+    const vs = Object.keys(DATA.BAN).filter(id => DATA.BAN[id].tier === 'v' && !DATA.BAN[id].heir && ![...g.vassals, ...h.vassals, ...S.vRow].includes(id)); window.__hv = h.vassals.length; while (Engine.regCount(h) - Engine.regCount(g) < 3) h.vassals.push(vs.shift()); });
+  const v0 = await hostQ((S, g) => Engine.regCount(g));
   await gClick('.abar [data-act="drawer"][data-d="market"]'); await guest.waitForTimeout(500);
   await guest.evaluate(() => { const c = document.querySelector('.drawer .mcard[data-id="sin_pride"]'); if (c) c.click(); }); await guest.waitForTimeout(500);
   await gClick('.scrim:not(.out) .buybar [data-buyproxy]');
   const pr = await gSheet(/Гордыня: кого нанять/);
   ok('Гордыня: окно «кого нанять» пришло гостю', !!pr, pr.slice(0, 70));
   await gClick('.scrim:not(.out) .optlist [data-v="0"]');
-  ok('Гордыня по сети: вассал нанят у хозяина', await until((S, g, h, v0) => g.vassals.length === v0 + 1, v0), `было ${v0}`);
+  ok('Гордыня по сети: знамя нанято у хозяина', await until((S, g, h, v0) => Engine.regCount(g) === v0 + 1, v0), `было ${v0}`);
   await gCloseAll();
-  await hostSet((S, g, h) => { g.turn.buysUsed = 0; S.courtRow[0] = 'sin_lust'; h.discard = ['spicer', 'collector', 'tax', 'arson']; });
+  await hostSet((S, g, h) => { h.vassals = h.vassals.slice(0, window.__hv); }); // вассалы для условия Гордыни — назад, иначе хозяин может выиграть
+  await hostSet((S, g, h) => { g.turn.buysUsed = 0; S.sinPool = S.sinPool.filter(x => x !== 'sin_lust'); S.courtRow[0] = 'sin_lust'; h.discard = ['spicer', 'collector', 'tax', 'tax', 'scribe', 'arson']; });
   const h0 = await hostQ((S, g) => g.hand.length);
   await gClick('.abar [data-act="drawer"][data-d="market"]'); await guest.waitForTimeout(500);
   await guest.evaluate(() => { const c = document.querySelector('.drawer .mcard[data-id="sin_lust"]'); if (c) c.click(); }); await guest.waitForTimeout(500);
@@ -129,7 +131,7 @@ function broker() {
   ok('Похоть: окно «какие карты забрать» пришло гостю, козней в нём нет', !!lt && !/Поджог/.test(lt), lt.slice(0, 80));
   for (const k of [0, 1, 2]) { await guest.evaluate((k) => { const bs = document.querySelectorAll('.scrim:not(.out) .optlist [data-i]'); if (bs[k]) bs[k].click(); }, k); await guest.waitForTimeout(200); }
   await gClick('.scrim:not(.out) [data-ok]');
-  ok('Похоть по сети: 3 карты в руке гостя, Поджог остался у хозяина', await until((S, g, h, h0) => g.hand.length === h0 + 3 && h.discard.join() === 'arson' && g.sins.includes('sin_lust'), h0), JSON.stringify(await hostQ((S, g, h) => ({ hand: g.hand, hd: h.discard }))) + ' было ' + h0);
+  ok('Похоть по сети: 3 карты в руке гостя, Поджог остался у хозяина', await until((S, g, h, h0) => g.hand.length === h0 + 3 && h.discard.length === 3 && h.discard.includes('arson') && Engine.sinned(g, 'lust'), h0), JSON.stringify(await hostQ((S, g, h) => ({ hand: g.hand, hd: h.discard }))) + ' было ' + h0);
   await gCloseAll();
   // 3. Похоть: итог 2 на одном кубике — окно «откуда возьмут карту» у гостя
   ok('гость завершил ход', await gEnd());
@@ -137,18 +139,18 @@ function broker() {
   // v10.22: владения, которые дают карту (Скрипторий Сов на 2–3), изменили бы руку — на этот шаг их убираем
   await hostSet((S, g) => { g.discard = ['tax', 'tax']; g.inPlay = []; g.miracles = []; g.turn.setUsed = true; g.estates = g.estates.filter(e => !DATA.ESTATES[e.id].draw); });
   await seedDie([2]);
-  const b3 = await hostQ((S, g, h) => ({ hand: g.hand.length, disc: g.discard.length + g.inPlay.length, hd: h.discard.length }));
+  const b3 = await hostQ((S, g, h) => ({ hand: g.hand.length, disc: g.discard.length + g.inPlay.length, hd: h.deck.length }));
   await gClick('.abar [data-act="roll"][data-n="1"]');
   let lf = '';
   for (let t = 0; t < 40 && !lf; t++) { lf = await gSheet(/откуда/, 300); if (!lf) await gClick('[data-act="adj-ok"]'); }
   ok('Похоть: итог 2 — окно «откуда возьмут карту» пришло гостю', /Из руки/.test(lf) && /Из сброса/.test(lf), lf.slice(0, 80));
   await guest.evaluate(() => { const o = [...document.querySelectorAll('.scrim:not(.out) .optlist [data-v]')].find(x => /Из сброса/.test(x.innerText)); if (o) o.click(); });
-  ok('выбрали «из сброса» — у хозяина ушла карта из сброса гостя, рука цела', await until((S, g, h, b) => g.discard.length + g.inPlay.length === b.disc - 1 && g.hand.length === b.hand && h.discard.length === b.hd + 1, b3), JSON.stringify([b3, await hostQ((S, g, h) => ({ hand: g.hand.length, disc: g.discard.length + g.inPlay.length, hd: h.discard.length }))]));
+  ok('выбрали «из сброса» — карта из сброса гостя ушла хозяину в колоду, рука цела', await until((S, g, h, b) => g.discard.length + g.inPlay.length === b.disc - 1 && g.hand.length === b.hand && h.deck.length === b.hd + 1, b3), JSON.stringify([b3, await hostQ((S, g, h) => ({ hand: g.hand.length, disc: g.discard.length + g.inPlay.length, hd: h.discard.length }))]));
   await gCloseAll();
   // 4. «Перст судьбы»: в окне броска гостя — кнопка, лист вариантов, кубик повёрнут
   ok('гость завершил ход', await gEnd());
   ok('ещё ход гостя', await guestTurn());
-  await hostSet((S, g) => { g.faiths = ['seer']; g.miracles = ['seer_a']; g.sins = []; g.ritual = null; g.turn.setUsed = false; });
+  await hostSet((S, g) => { g.faiths = ['seer']; g.miracles = ['seer_a']; for (const z of ['deck', 'hand', 'discard', 'inPlay']) g[z] = g[z].filter(id => !(DATA.COURT[id] && DATA.COURT[id].sin)); g.ritual = null; g.turn.setUsed = false; });
   await seedDie([1, 3]);
   await gClick('.abar [data-act="roll"][data-n="2"]');
   let hasSet = false; for (let t = 0; t < 40 && !hasSet; t++) { hasSet = await guest.evaluate(() => !!document.querySelector('[data-act="adj-setsheet"]')); if (!hasSet) await guest.waitForTimeout(150); }
@@ -164,18 +166,17 @@ function broker() {
     ok('бросок с повёрнутым кубиком принят', await until((S, g) => g.turn.rolled), JSON.stringify(await hostQ((S) => S.lastRoll)));
   }
   await gCloseAll();
-  // 5. покаяние: гость с верой и грехом начинает с «Двора»; шаг 1 — 5🪙 сопернику
+  // 5. 11.3, Отец Климент: гость убирает грех из руки с «Двора»
   ok('гость завершил ход', await gEnd());
-  ok('ход гостя для покаяния', await guestTurn());
-  await hostSet((S, g) => { g.faiths = ['grain']; g.miracles = []; g.ritual = null; g.sins = ['sin_greed']; g.penance = null; g.gold = 20; });
-  const hg = await hostQ((S, g, h) => h.gold);
+  ok('ход гостя для Климента', await guestTurn());
+  await hostSet((S, g) => { for (const z of ['deck', 'hand', 'discard', 'inPlay']) g[z] = g[z].filter(id => !(DATA.COURT[id] && DATA.COURT[id].sin)); S.sinPool = S.sinPool.filter(x => x !== 'sin_greed'); g.lords = ['clement']; g.hand.push('sin_greed'); g.ritual = null; g.miracles = []; });
   await gClick('.myb[data-act="my"]'); await guest.waitForTimeout(700);
-  await gClick('.scrim:not(.out) [data-act="penance"]');
-  ok('покаяние по сети: шаг 1 у хозяина, 5🪙 ушли ему', await until((S, g, h, hg) => g.penance && g.penance.step === 1 && h.gold === hg + 5, hg), JSON.stringify(await hostQ((S, g, h) => ({ pen: g.penance, hg: h.gold }))) + ' было ' + hg);
+  await gClick('.scrim:not(.out) [data-act="sinpurge"]');
+  ok('Климент по сети: грех из руки гостя убран у хозяина', await until((S, g) => !g.hand.includes('sin_greed') && g.turn.sinPurged), JSON.stringify(await hostQ((S, g) => ({ hand: g.hand, used: g.turn.sinPurged }))));
   await gCloseAll();
   // 6. v10.21: новые знамёна у гостя — Клара (долг), Евстафий (сбросить и взять), Ортензия (обмен с рынком), Северин (снять с торгов), Эльвира (вклад)
   ok('ход гостя для знамён (тот же ход, до броска)', await guestTurn());
-  await hostSet((S, g) => { g.vassals = ['klara']; g.lords = ['eustace']; g.greats = ['ortensia']; g.sins = []; g.penance = null; g.gold = 20; g.hand = ['tax', 'scribe', 'tax']; g.deck = ['collector', 'tax']; S.courtRow[0] = 'spicer'; });
+  await hostSet((S, g) => { g.vassals = ['klara']; g.lords = ['eustace']; g.greats = ['ortensia']; for (const z of ['deck', 'hand', 'discard', 'inPlay']) g[z] = g[z].filter(id => !(DATA.COURT[id] && DATA.COURT[id].sin)); g.gold = 20; g.hand = ['tax', 'scribe', 'tax']; g.deck = ['collector', 'tax']; S.courtRow[0] = 'spicer'; });
   const pickG = (re) => guest.evaluate((src) => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const b = s && [...s.querySelectorAll('.optlist [data-v]')].find(x => new RegExp(src).test(x.innerText)); if (b) b.click(); return !!b; }, re.source);
   await gClick('[data-act="ex"][data-k="loan"]'); await gSheet(/взять в долг/); await pickG(/Взять 3/);
   ok('Клара по сети: +3🪙 и долг у хозяина', await until((S, g) => g.gold === 23 && g.loan === 4), JSON.stringify(await hostQ((S, g) => ({ gold: g.gold, loan: g.loan }))));
