@@ -16,7 +16,7 @@ const RULES11 = (() => {
     goldPerBanner: 'n', goldPerEstate: 'n', goldPerPlay: 'n', goldPerCapture: 'n n', perPlayed: 'card n', stageGold: 'n',
     drawPerStage: 'n', drawPerSym: 'sym n', siege: 'n', raze: 'n n? flag?', spy: 'n spyfx n?', ambush: 'n', levy: 'n', forage: 'sym n', board: 'n',
     fire: 'etype', landUp: 'n', sleep: 'n', raidNow: 'n?', truce: 'n?', trash: 'n', trashGold: 'n n',
-    siegeGold: 'n', spyGold: 'n', again: '',
+    siegeGold: 'n', spyGold: 'n', again: '', ruinBought: '',
     echo: '', fetchOne: '', snatch: '', shield: '', ownRoll: '', swapEstate: '', swapHand: '', unseat: '',
   };
   const SPYFX = ['steal', 'sabotage', 'estate', 'poach', 'distract', 'lock', 'tax', 'riot', 'arson', 'denounce', 'slander', 'feast', 'handCard', 'grab', 'burn'];
@@ -29,6 +29,7 @@ const RULES11 = (() => {
     turnStart: 'В начале вашего хода, после содержания',
     turnEnd: 'В конце вашего хода',
     roll: 'Вы бросили кубики',
+    anyRoll: 'Любой игрок бросил кубики',
     oppRoll: 'Соперник бросил кубики',
     buy: 'Вы купили',
     oppBuy: 'Соперник купил',
@@ -57,11 +58,15 @@ const RULES11 = (() => {
   // подходит ли событие триггеру: ev — что случилось, mine — это сделал владелец карты (или событие ничьё), ctx — подробности
   function match(on, ev, mine, ctx = {}) {
     if (!on) return false;
-    if (OPP[on.ev]) { if (OPP[on.ev] !== ev || mine !== false) return false; }
+    if (on.ev === 'anyRoll') { if (ev !== 'roll') return false; } // и свой бросок, и соперника (решение владельца, очередь 2)
+    else if (OPP[on.ev]) { if (OPP[on.ev] !== ev || mine !== false) return false; }
     else if (on.ev !== ev || mine === false) return false;
     if (on.what && ctx.what !== on.what) return false;
-    if (on.dice && !diceOk(on.dice, ctx.vals)) return false;
-    if (on.sum && !on.sum.includes((ctx.vals || []).reduce((t, v) => t + v, 0))) return false;
+    // условие броска: дубль / чётные / нечётные / соседние или сумма — подходит любое из указанных
+    if (on.dice || on.sum) {
+      const tot = ctx.total != null ? ctx.total : (ctx.vals || []).reduce((t, v) => t + v, 0);
+      if (!((on.dice && !(on.dice === 'dbl' && ctx.noDbl) && diceOk(on.dice, ctx.vals)) || (on.sum && on.sum.includes(tot)))) return false;
+    }
     if (on.n && ctx.round !== on.n) return false;
     return true;
   }
@@ -69,10 +74,28 @@ const RULES11 = (() => {
     if (!on) return '';
     let t = EVENTS[on.ev] || on.ev;
     if ((on.ev === 'buy' || on.ev === 'oppBuy')) t += ' ' + (WHAT[on.what] || 'что-то на рынке');
-    if (on.dice) t += ': ' + DICE[on.dice];
-    if (on.sum) t += `: выпало ${on.sum.join(' или ')}`;
+    if (on.dice || on.sum) t += ': ' + [on.dice ? DICE[on.dice] : '', on.sum ? `выпало ${on.sum.join(' или ')}` : ''].filter(Boolean).join(' или ');
     if (on.n) t = `На ${on.n}-м круге, в начале вашего хода`;
     return t;
+  }
+  // коротко — для угла карты и плашки замысла: «дубль», «соперник купил владение»
+  const SHORT_EV = { anyRoll: 'любой бросок', roll: 'ваш бросок', oppRoll: 'бросок соперника', buy: 'вы купили', oppBuy: 'соперник купил' };
+  function trigShort(on) {
+    if (!on) return '';
+    if (on.dice || on.sum) {
+      const c = [on.dice ? DICE_SHORT[on.dice] : '', on.sum ? `выпало ${on.sum.join(' или ')}` : ''].filter(Boolean).join(' или ');
+      return SHORT_EV[on.ev] ? `${SHORT_EV[on.ev]}: ${c}` : c;
+    }
+    if (on.ev === 'buy' || on.ev === 'oppBuy') return `${SHORT_EV[on.ev]} ${WHAT[on.what] || 'что-то'}`;
+    return trigText(on).toLowerCase();
+  }
+  const DICE_SHORT = { dbl: 'дубль', even: 'оба чётные', odd: 'оба нечётные', adj: 'соседние числа' };
+  // вероятность условия на одном броске двух кубиков (для ботов и подсказок)
+  function rollChance(on) {
+    if (!on || !(on.dice || on.sum)) return 0;
+    let k = 0;
+    for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if ((on.dice && diceOk(on.dice, [a, b])) || (on.sum && on.sum.includes(a + b))) k++;
+    return k / 36;
   }
 
   // свита по ролям (решение владельца: один эффект на роль; усиленная — дважды)
@@ -115,13 +138,13 @@ const RULES11 = (() => {
     const bad = [];
     const fx = (list, where) => { for (const op of list || []) for (const pr of checkOp(op, D)) bad.push({ where, problem: pr }); };
     const trig = (on, where) => { for (const pr of checkTrig(on)) bad.push({ where, problem: pr }); };
-    for (const [id, c] of Object.entries(D.COURT)) { fx(c.fx, `двор ${id}`); fx(c.ally, `свита ${id}`); fx(c.pfx, `замысел ${id}`); trig(c.on, `двор ${id}`); }
+    for (const [id, c] of Object.entries(D.COURT)) { fx(c.fx, `двор ${id}`); fx(c.ally, `свита ${id}`); fx(c.pfx, `замысел ${id}`); trig(c.on, `двор ${id}`); trig(c.pon, `замысел ${id}`); if (c.plot === 'on' && !c.pon) bad.push({ where: `замысел ${id}`, problem: 'нет условия pon' }); }
     for (const [id, f] of Object.entries(D.FAITHS)) fx(f.rite && f.rite.fx, `обряд ${id}`);
     for (const [id, b] of Object.entries(D.BAN)) { fx(b.take, `награда ${id}`); trig(b.on, `знамя ${id}`); fx(b.on && b.fx, `знамя ${id}`); }
     for (const [id, e] of Object.entries(D.ESTATES)) { trig(e.on, `владение ${id}`); fx(e.on && e.fx, `владение ${id}`); }
     for (const [r, list] of Object.entries(ROLE_ALLY)) { if (!D.ROLES[r]) bad.push({ where: `свита роли ${r}`, problem: 'нет такой роли' }); fx(list, `свита роли ${r}`); }
     return bad;
   }
-  return { OPS, SPYFX, ETYPES, EVENTS, OPP, WHAT, DICE, ROLE_ALLY, diceOk, match, trigText, checkOp, checkTrig, validate };
+  return { OPS, SPYFX, ETYPES, EVENTS, OPP, WHAT, DICE, DICE_SHORT, ROLE_ALLY, diceOk, match, trigText, trigShort, rollChance, checkOp, checkTrig, validate };
 })();
 if (typeof module !== 'undefined') module.exports = RULES11;

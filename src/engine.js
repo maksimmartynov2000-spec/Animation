@@ -15,7 +15,7 @@ const Engine = (() => {
   function listeners(S) {
     const out = [];
     for (const p of S.players) {
-      for (const pl of p.plots || []) if (pl.on) out.push({ p, on: pl.on, fx: pl.fx || (D.COURT[pl.id] || {}).pfx, once: pl.once !== false, name: (D.COURT[pl.id] || {}).name, drop: () => { const k = p.plots.indexOf(pl); if (k >= 0) p.plots.splice(k, 1); } });
+      for (const pl of p.plots || []) if (pl.on) out.push({ p, on: pl.on, fx: pl.fx || (D.COURT[pl.id] || {}).pfx, once: pl.once !== false, name: (D.COURT[pl.id] || {}).name, plot: pl, drop: () => { const k = p.plots.indexOf(pl); if (k >= 0) p.plots.splice(k, 1); } });
       for (const e of p.estates) { const d = D.ESTATES[e.id]; if (d && d.on && !e.ruined) out.push({ p, on: d.on, fx: d.fx, name: d.name }); }
       for (const id of [...p.vassals, ...p.lords, ...p.greats]) { const b = D.BAN[id]; if (b && b.on) out.push({ p, on: b.on, fx: b.fx, name: b.name }); }
     }
@@ -25,13 +25,16 @@ const Engine = (() => {
   // событие ev от игрока ctx.p (или ничьё): срабатывают подходящие триггеры — свои и «соперник …»
   async function fire(S, ev, ctx = {}) {
     if (S.winner !== null || (S.fireDepth || 0) > 2) return;
-    const hits = listeners(S).filter(l => R11.match(l.on, ev, ctx.p ? ctx.p === l.p : null, { ...ctx, round: ctx.round != null ? ctx.round : S.round }));
+    // ctx.own — бросок «только для вас» (Астролябия): соперников он не касается
+    const hits = listeners(S).filter(l => (!ctx.own || l.p === ctx.p) && R11.match(l.on, ev, ctx.p ? ctx.p === l.p : null, { ...ctx, round: ctx.round != null ? ctx.round : S.round }));
     if (!hits.length) return;
     S.fireDepth = (S.fireDepth || 0) + 1;
     try {
       for (const l of hits) {
         if (S.winner !== null) break;
         if (l.drop && l.once) l.drop();
+        // замысел игрока: открывается, срабатывает и уходит в сброс; бьёт по тому, кто его запустил (бросил, купил)
+        if (l.plot) { await resolvePlot(S, l.p, l.plot, ctx.p && ctx.p !== l.p ? ctx.p : null, ctx); continue; }
         log(S, `⚡ ${nm(l.p)}: ${l.name ? `«${l.name}» — ` : ''}${R11.trigText(l.on).replace(/^./, (x) => x.toLowerCase())}`, l.p.i, 'plot');
         emit(S, 'trig', { p: l.p.i, ev, name: l.name || '' });
         await applyFx(S, l.p, l.fx || [], { trig: ev });
@@ -599,13 +602,13 @@ const Engine = (() => {
     log(S, `${nm(p)}: вещий сон — ${bottom.length ? `${D.cards(bottom.length)} под низ колоды` : k > 1 ? 'обе карты остаются сверху' : 'карта остаётся сверху'}${keep.length && bottom.length ? `, ${D.cards(keep.length)} сверху` : ''}`, p.i, 'info');
   }
 
-  async function resolvePlot(S, p, pl, active) {
+  async function resolvePlot(S, p, pl, active, ev = {}) {
     const c = D.COURT[pl.id];
     const m = mods(S, p);
     const g0 = p.gold;
-    log(S, `${pl.kind === 'dice' ? '🎲' : '⏳'} ${nm(p)}: сработал замысел «${c.name}»`, p.i, 'plot');
+    log(S, pl.kind === 'on' ? `${plotIcon(pl.on)} ${nm(p)}: сработал замысел «${c.name}» — ${R11.trigShort(pl.on)}` : `⏳ ${nm(p)}: сработала подготовка «${c.name}»`, p.i, 'plot');
     const entry = S.log[S.log.length - 1];
-    await applyFx(S, p, c.pfx, { active, plot: true });
+    await applyFx(S, p, pl.fx || c.pfx, { active, plot: true, ev });
     const bonus = (m.plotGold || 0) + (pl.kind === 'timed' ? (m.timedPlotBonus || 0) : 0);
     if (bonus) p.gold += bonus;
     const dg = p.gold - g0;
@@ -613,6 +616,8 @@ const Engine = (() => {
     p.discard.push(pl.id);
     emit(S, 'plot', { p: p.i, id: pl.id, kind: pl.kind, gold: dg, active: active ? active.i : null });
   }
+  // значок замысла: 🎲 — на бросок, 🏷 — на покупку
+  const plotIcon = (on) => (on && (on.dice || on.sum) ? '🎲' : '🏷️');
 
   // ---------- эффекты карт ----------
   async function applyFx(S, p, fx, ctx = {}) {
@@ -744,12 +749,24 @@ const Engine = (() => {
         case 'swapHand': await swapHandCard(S, p); break; // Подмена
         case 'drawPerStage': { const st = stageOf(S, p); drawCards(S, p, a + st * (st ? faithsOf(S, p).length : 0)); break; } // Восход
         case 'truce': p.sanctum = a || 10; log(S, `   Святое перемирие: до своего следующего хода у ${nmG(p)} 🧱 Стены +${p.sanctum}`, p.i, 'info'); emit(S, 'sanctum', { p: p.i, walls: p.sanctum }); break;
+        // замысел бьёт по тому, кто его запустил (бросил кубики, купил); сработал от вашего броска или покупки — из банка
         case 'ambush': {
           const act = ctx.active;
           if (act && act !== p) {
             const amt = Math.min(a, act.gold); act.gold -= amt; p.gold += amt;
-            if (amt) log(S, `   Засада: ${nm(p)} забрали ${amt}🪙 у ${nmG(act)} — они выбросили это число`, p.i, 'steal');
+            if (amt) log(S, `   ${nm(p)} забрали ${amt}🪙 у ${nmG(act)}`, p.i, 'steal');
+            else log(S, `   У ${nmG(act)} нет золота`, p.i, 'quiet');
           } else { p.gold += a; }
+          break;
+        }
+        // Поджигатели: купленное соперником владение — сразу в руинах (стена не защищает); сработал от вашей покупки — ничего
+        case 'ruinBought': {
+          const act = ctx.active, uid = ctx.ev && ctx.ev.uid;
+          const e = act && act !== p && uid != null ? act.estates.find(x => x.uid === uid) : null;
+          if (!e || e.ruined || ES(e).fixed) { log(S, `   Обращать в руины нечего`, p.i, 'quiet'); break; }
+          e.ruined = true;
+          log(S, `   «${ES(e).name}» ${nmG(act)} — в руинах`, p.i, 'steal');
+          emit(S, 'ruin', { p: act.i, uid: e.uid, by: p.i });
           break;
         }
       }
@@ -1545,6 +1562,7 @@ const Engine = (() => {
     emit(S, 'dice', { p: p.i, vals, n, own: true }); // как обычный бросок: кубики летят, потом ложатся
     emit(S, 'dice', { p: p.i, vals, n, total, adj: 0, final: true, own: true });
     await resolveRoll(S, p, total, { dbl, own: true });
+    await fire(S, 'roll', { p, vals, total, own: true }); // замыслы — только свои
   }
   // Пиратский рейд: ваши Набеги срабатывают сейчас у каждого соперника — как будто он выбросил их число
   function raidNow(S, p, flat, one) {
@@ -1619,21 +1637,10 @@ const Engine = (() => {
     if (opt.plot) {
       if (!c.plot || p.plots.length >= plotSlots(S, p) || idx === borrowIdx(p)) return false;
       p.hand.splice(idx, 1);
-      let nums = null;
-      if (c.plot === 'dice') {
-        // два числа напечатаны на карте; Кассия — ещё и соседние; Дом Луны называет третье
-        const base = Array.isArray(c.pn) ? c.pn : [c.pn];
-        const set = new Set(base);
-        if (m.plotSpread) for (const n of base) for (let k = n - m.plotSpread; k <= n + m.plotSpread; k++) if (k >= 1 && k <= 12) set.add(k);
-        if (m.plotThird) {
-          const ch = await ask(S, p, { type: 'plotNums', count: 1, exclude: [...set], id });
-          const x = Array.isArray(ch) ? ch[0] : ch;
-          if (x >= 1 && x <= 12) set.add(x);
-        }
-        nums = [...set].sort((x, y) => x - y);
-      }
-      p.plots.push({ id, kind: c.plot, nums, uid: S.uid++ });
-      log(S, `${nm(p)} отложили карту замыслом ${c.plot === 'dice' ? `🎲 (сработает на ${nums.join(', ')})` : '⏳ (сработает в начале их следующего хода)'}`, p.i, 'plotset');
+      // 11.0: два вида — ⏳ подготовка (в начале следующего хода, после содержания) и замысел с условием (pon: бросок или покупка)
+      if (c.plot === 'on') p.plots.push({ id, kind: 'on', on: c.pon, uid: S.uid++ });
+      else p.plots.push({ id, kind: c.plot, uid: S.uid++ });
+      log(S, `${nm(p)} отложили карту рубашкой вверх: ${c.plot === 'on' ? `замысел ${plotIcon(c.pon)}` : 'подготовка ⏳ (сработает в начале их следующего хода)'}`, p.i, 'plotset');
       emit(S, 'play', { p: p.i, id, plot: true, kind: c.plot });
       emit(S, 'change');
       return true;
@@ -1762,7 +1769,7 @@ const Engine = (() => {
     }
     if (total <= (R.lustLow || 2) && sinned(p, 'lust')) for (let k = sinMul(S); k > 0; k--) await lustLoss(S, p, total); // грех Похоть (v10.18); с Морвеной — две карты
     await resolveRoll(S, p, total, { dbl });
-    await fire(S, 'roll', { p, vals }); // 11.0: замыслы на бросок и условия двух кубиков
+    await fire(S, 'roll', { p, vals, total, noDbl: turned >= 0 }); // 11.0: замыслы на бросок и условия двух кубиков; дубль от «Перста судьбы» не считается
     emit(S, 'change');
     return true;
   }
@@ -1972,15 +1979,6 @@ const Engine = (() => {
     if (HOOKS.collect && !S.sim && paid.length) await HOOKS.collect(S, { kind: 'roll', r, ev: paid, a: a.i });
     // Дом шёпота (v10.22): шпионаж без карты — после дохода, когда всё золото уже собрано
     for (const sp of after) { await doSpy(S, a, sp.bonus, sp.effect, sp.param, { src: sp.src }); if (S.winner !== null) return; }
-    for (let k = 0; k < N; k++) {
-      const q = S.players[(a.i + k) % N];
-      if (ro.own && q !== a) continue;
-      const trig = q.plots.filter(pl => pl.kind === 'dice' && pl.nums && pl.nums.includes(r));
-      for (const pl of trig) {
-        q.plots.splice(q.plots.indexOf(pl), 1);
-        await resolvePlot(S, q, pl, a);
-      }
-    }
   }
 
 
@@ -2190,7 +2188,7 @@ const Engine = (() => {
     emit(S, 'buy', { p: p.i, id, estate: isEstate, price, top });
     if (isEstate && def.bad) await doPlantEstate(S, p, id);
     else if (def.sin) await takeSin(S, p, id);
-    await fire(S, 'buy', { p, id, what: isEstate ? (def.bad ? 'bad' : 'estate') : def.sin ? 'sin' : 'court' });
+    await fire(S, 'buy', { p, id, what: isEstate ? (def.bad ? 'bad' : 'estate') : def.sin ? 'sin' : 'court', uid: isEstate && !def.bad ? (p.estates.filter(e => e.id === id).pop() || {}).uid : null });
     ritualTick(S, p);
     emit(S, 'change');
     return { ok: true };
@@ -2942,7 +2940,7 @@ const Engine = (() => {
         for (const e of o.estates) { const d = ES(e); if (d.t === 'raid' && !e.ruined && d.n.includes(r)) for (let k = 0; k < tm; k++) { const x = Math.min(d.inc + (mo.redBonus || 0), g); v -= x; g -= x; } }
       }
       if (r <= (R.lustLow || 2) && sinned(p, 'lust')) v -= (this.avgPower(S, p) + 1) * sinMul(S); // Похоть: карта уйдёт сопернику (с Морвеной — две)
-      for (const pl of p.plots) if (pl.kind === 'dice' && pl.nums && pl.nums.includes(r)) v += 4;
+      for (const pl of p.plots) if (pl.on && pl.on.sum && pl.on.sum.includes(r)) v += 4;
       return v;
     },
     // вред от проклятия key у игрока o за один круг (в золоте); у Мытаря это и доход того, кто подбросил
@@ -3214,6 +3212,12 @@ const Engine = (() => {
         return v;
       };
       const af = allyOf(c), afv = af && af[0] && af[0][0] === 'again' ? val((c.fx || []).slice(0, 1)) : val(af);
+      // карта-замысел: её цена — замысел (засада и руины — удар по сопернику, в дуэли вдвое), со скидкой на ожидание
+      if (c.plotCard && on(S, 'plots')) {
+        let pv = val((c.pfx || []).filter(op => op[0] !== 'ambush' && op[0] !== 'ruinBought'));
+        for (const op of c.pfx || []) { if (op[0] === 'ambush') pv += op[1] * 1.6; if (op[0] === 'ruinBought') pv += 4; }
+        return Math.max(val(c.fx), 0.8 * pv);
+      }
       return val(c.fx) + (af && ((c.role === 'scholar' && mods(S, p).allyScholar) || mods(S, p).allyAll) ? 1 : c.allyBy ? 0.75 : (c.role && (p.turn.roles || {})[c.role] ? 1 : 0.4)) * afv;
     },
     avgPower(S, p) {
@@ -3673,6 +3677,7 @@ const Engine = (() => {
     wantPlot(S, p, id) {
       const c = D.COURT[id];
       if (!c.plot) return false;
+      if (c.plotCard) return true; // 11.0: карта-замысел — её сила в замысле, разыгрывать её почти незачем
       const t = this.target(S, p);
       if (c.fx.some(op => op[0] === 'raze')) {
         const op = c.fx.find(x => x[0] === 'raze');

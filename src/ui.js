@@ -54,7 +54,10 @@
   const LINKS = (typeof window !== 'undefined' && window.PRETENDENTY_LINKS) || { tutorial: 'https://claude.ai/artifact/WNWYKTBRrNXw52Xu4i5yim', catalog: 'https://claude.ai/artifact/CHiCATm6NWdmUw7e3e1rku' };
   // путь к картинке: в отдельной сборке картинки встроены в файл, ASSET_URL отдаёт их адрес
   const IMG = (p) => (typeof ASSET_URL === 'function' ? ASSET_URL(p) : p);
-  const VERSION = '11.0'; // новая игра: свита по ролям, Отставка «1 → 2», купленное — в колоду, осада оставляет руины, беды одноразовые; без Придворных, Твердынь и бонусов значков
+  // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
+  const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
+  const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
+  const VERSION = '11.1'; // очередь 2: замыслы на бросок (дубль, чётные, нечётные, соседние) и покупку, ⏳ подготовка, 9 карт-замыслов. Было: // новая игра: свита по ролям, Отставка «1 → 2», купленное — в колоду, осада оставляет руины, беды одноразовые; без Придворных, Твердынь и бонусов значков
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -302,7 +305,7 @@
           else flyHandEl(app.querySelector(`.handz .hcard.sel[data-id="${d.id}"]`) || app.querySelector(`.handz .hcard[data-id="${d.id}"]`), 'table');
         }
         if (seeOthers(d.p)) {
-          if (d.plot) cardPop({ p: d.p, back: 'court', title: 'Отложили замысел', sub: d.kind === 'dice' ? 'сработает на своём числе — каком, не видно' : 'сработает через ход' });
+          if (d.plot) cardPop({ p: d.p, back: 'court', title: 'Отложили карту рубашкой вверх', sub: 'подготовка или замысел — что именно, не видно' });
           else cardPop({ p: d.p, kind: 'court', id: d.id, gk: `play:${d.p}:${d.id}`, n: 1, gold: d.gold || 0, cards: d.cards || 0 });
         }
         break;
@@ -412,7 +415,7 @@
       case 'plot':
         if (d.active != null && rollView) rollView.plots.push(d);
         else if (rec && rec.p === d.p) rec.plots.push(d);
-        if (d.p === ME) toast(`${d.kind === 'dice' ? '🎲' : '⏳'} Ваш замысел «${esc(D.COURT[d.id].name)}» сработал${d.gold > 0 ? `: +${d.gold}🪙` : ''}`, 3000);
+        if (d.p === ME) toast(`${d.kind === 'on' ? plotIco(D.COURT[d.id]) : '⏳'} Ваш${d.kind === 'on' ? ' замысел' : 'а подготовка'} «${esc(D.COURT[d.id].name)}» сработал${d.kind === 'on' ? '' : 'а'}${d.gold > 0 ? `: +${d.gold}🪙` : ''}`, 3000);
         break;
       case 'siege': {
         const a = S.players[d.a], t = S.players[d.t];
@@ -1893,7 +1896,7 @@
     ['welcome', (p, my) => my && S.tut.turns === 1 && !p.turn.rolled && !p.inPlay.length && { n: 1, title: 'Цель игры', text: `Вы — ${esc(H(p).name)}. Первым соберите ${goalLine()}. Знамёна — флажки на вашей планке.`, btn: 'Дальше', focus: 'pips', dim: true }],
     ['dice2', (p, my) => my && !p.turn.rolled && S.tut.turns === 2 && { title: '1 или 2 кубика', text: `Один кубик — числа 1–6, два — 2–12. Сейчас в среднем: один ≈ ${f1(evRoll(p, 1))}🪙, два ≈ ${f1(evRoll(p, 2))}🪙.`, focus: 'roll', dim: true }],
     ['banner1', (p) => E.regCount(p) >= 1 && { title: 'Первое знамя!', text: 'Знамя дало значок направления. Значки удешевляют следующие знамёна того же направления.', focus: 'pips', dim: true }],
-    ['plot', (p) => p.plots.length > 0 && { title: 'Замысел отложен', text: `⏳ сработает в начале вашего следующего хода, 🎲 — когда выпадет его число. Держать можно ${E.plotSlots(S, p)}.` }],
+    ['plot', (p) => p.plots.length > 0 && { title: 'Карта отложена', text: `⏳ подготовка сработает в начале вашего следующего хода, замысел — когда выполнится его условие (бросок или покупка). Держать можно ${E.plotSlots(S, p)}.` }],
     ['attack', (p, my) => my && p.hand.some(id => D.COURT[id].fx.some(op => ['siege', 'raze', 'spy', 'plant'].includes(op[0]))) && { title: 'Карта нападения', text: `${ATTACK_RULE('war')} Перед выбором цели игра покажет шанс успеха.`, focus: 'hand' }],
     ['retire', (p, my) => my && R.retire !== false && S.tut.turns === 2 && !p.turn.retired && p.hand.includes('tax') && { title: 'Отставка', text: R.retireTo === 'discard' ? `Раз в ход, не тратя действие, можно сбросить карту и взять ${R.retireDraw || 2}: нажмите на карту → «Отставка». Обычно сбрасывают «Подать».` : 'Раз в ход можно убрать карту из игры и взять новую: нажмите на карту → «Отставка». Обычно убирают «Подать».', focus: 'hand' }],
     ['lords', (p) => modOn('lords') && p.vassals.length >= 3 && !p.lords.length && { title: 'Не забудьте лордов', text: `Для победы нужно ${R.needL} лорда. Они дороже вассалов, но меняют правила лично для вас. Ряд лордов — в «Знамёнах».`, focus: 'tab-regalia' }],
@@ -2825,7 +2828,7 @@
       const c = D.COURT[id], f = CardFX.court(c);
       cls += ' ' + roleCls(c); art = artOf(id); nm = c.name; act = 'info-court'; attrs = `data-id="${id}"`;
       const ch = miniChips(f.play, 3); idx = ch ? `<span class="idx">${ch}</span>` : '';
-      if (c.plot && modOn('plots')) tr.push(gico(c.plot === 'dice' ? 'dice' : 'plot')); if (c.seat && modOn('seats')) tr.push(gico('seat'));
+      if (c.plot && modOn('plots')) tr.push(gico(plotG(c))); if (c.seat && modOn('seats')) tr.push(gico('seat'));
       ft = `<span class="ft">${roleName(c)}</span>`;
     } else if (kind === 'ban') {
       const bn = D.BAN[id];
@@ -2880,7 +2883,7 @@
   }
   function adjustPanel(p) {
     const q = adjustReq.q, vs = q.vals.join(' + ');
-    const plotsOn = (r) => p.plots.filter(pl => pl.kind === 'dice' && pl.nums && pl.nums.includes(r)).length;
+    const plotsOn = (r) => p.plots.filter(pl => pl.on && pl.on.sum && pl.on.sum.includes(r)).length;
     const gold = (r) => { const x = E.rollPreview(S, p, r)[p.i]; return x.gain - x.loss; }; // точно: доход минус чужие Набеги (замыслы — отдельно)
     const fmt = (v) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0') + gico('gold');
     const ev = E.Bot.rollEV(S, p, q.n);
@@ -2926,7 +2929,7 @@
       const bigOn = !!(c.role && nRole >= 2 && hasAlly);
       const fd = dealOf(fh[i]); if (fd != null) dealing = true;
       const idx = miniChips(f.play, 3) + ((allyOn || bigOn) && f.ally ? miniChips(f.ally, 1, 'al') : '');
-      const tags = [c.plot && modOn('plots') ? gico(c.plot === 'dice' ? 'dice' : 'plot') : '', E.canSeat(S, id) ? gico('seat') : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+      const tags = [c.plot && modOn('plots') ? gico(plotG(c)) : '', E.canSeat(S, id) ? gico('seat') : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('');
       return `<button class="hcard ${roleCls(c)}${selCard && selCard.i === i ? ' sel' : ''}${fd != null ? ' deal' : ''}" data-act="sel" data-i="${i}" data-id="${id}" style="${st}${fd != null ? `;--fd:${fd}ms` : ''}" aria-label="${esc(c.name)}${selCard && selCard.i === i ? ' — выбрана' : ''}"><img class="art" src="${artOf(id)}" alt="" draggable="false">${idx ? `<span class="idx">${idx}</span>` : ''}${tags ? `<span class="tags">${tags}</span>` : ''}<span class="nm">${esc(c.name)}</span><span class="role">${roleName(c)}</span>${bigOn ? '<span class="ally">✓✓ свита</span>' : allyOn ? '<span class="ally">✓ свита</span>' : ''}</button>`;
     });
     if (dealing) dealSoon();
@@ -3085,7 +3088,7 @@
         const canPlot = c.plot && p.plots.length < E.plotSlots(S, p);
         const playTxt = (atk === 'siege' || atk === 'raze') && R.siegeRuin ? 'Осада' : atk === 'siege' ? 'Захват' : atk === 'raze' ? 'Обстрел' : atk === 'plant' ? 'Подсунуть' : atk === 'spy' ? 'Шпион' : 'Сыграть';
         const rk = 'retire:' + id + ':' + i;
-        left = (c.plot && modOn('plots') ? `<button class="sq" data-act="plot" data-i="${i}" ${dis || !canPlot ? 'disabled' : ''}>${gico(c.plot === 'dice' ? 'dice' : 'plot')}<span>Замысел</span></button>` : '')
+        left = (c.plot && modOn('plots') ? `<button class="sq" data-act="plot" data-i="${i}" ${dis || !canPlot ? 'disabled' : ''}>${gico(plotG(c))}<span>Отложить</span></button>` : '')
           + (E.canSeat(S, id) ? `<button class="sq" data-act="court-seat" data-i="${i}" ${dis ? 'disabled' : ''}>${gico('seat')}<span>Ко двору</span></button>` : '')
           + (R.retire !== false && !p.turn.retired ? (armedOn(rk) ? `<button class="sq warn" data-act="retire" data-i="${i}" ${dis ? 'disabled' : ''}>${gico('trash')}<span>Точно?</span></button>` : `<button class="sq" data-act="retire" data-i="${i}" ${dis || E.faithBan(S, p, 'no_retire') ? 'disabled' : ''}>${gico('trash')}<span>Отставка</span></button>`) : '')
           + `<button class="sq" data-act="desel" aria-label="Отмена">${'<span class="em">✕</span>'}<span>Отмена</span></button>`;
@@ -3263,7 +3266,7 @@
     h += seatsHtml(p, mine);
     if (modOn('plots')) {
       h += `<div class="sec-h"><h3>Замыслы</h3><span>${p.plots.length}/${E.plotSlots(S, p)}</span></div>`;
-      h += p.plots.length ? (mine ? `<div class="pgrid mini">${p.plots.map(pl => pcard('court', pl.id, { badge: `<span class="pcb tag">${pl.kind === 'dice' ? `🎲 ${pl.nums.join(', ')}` : '⏳ след. ход'}</span>` })).join('')}</div>` : `<p class="muted" style="margin:0">${D.cards(p.plots.length)} рубашкой вверх.</p>`) : '<p class="muted" style="margin:0">Нет замыслов. Карту с ⏳ или 🎲 можно не сыграть, а отложить: эффект будет сильнее, но позже.</p>';
+      h += p.plots.length ? (mine ? `<div class="pgrid mini">${p.plots.map(pl => pcard('court', pl.id, { badge: `<span class="pcb tag">${pl.kind === 'on' ? `${plotIco(D.COURT[pl.id])} ${RULES11.trigShort(pl.on)}` : '⏳ след. ход'}</span>` })).join('')}</div>` : `<p class="muted" style="margin:0">${D.cards(p.plots.length)} рубашкой вверх.</p>`) : '<p class="muted" style="margin:0">Отложенных карт нет. Карту с ⏳ или замыслом можно не сыграть, а отложить: эффект будет сильнее, но позже.</p>';
     }
     if (mine) {
       if (p.inPlay.length) h += `<div class="sec-h"><h3>Сыграно в этот ход</h3><span>уже в сбросе</span></div><div class="pgrid mini">${p.inPlay.map(id => pcard('court', id)).join('')}</div>`;
@@ -5132,7 +5135,7 @@
         e.stopPropagation();
         const q = adjustReq.q, fmtG = (v) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0') + '🪙';
         choiceSheet('🌟 Перст судьбы: какой кубик повернуть?', `<p class="note">Один кубик — на любую грань, раз в ход.${q.n > 1 ? ' Дубль от поворота не считается.' : ''} Справа — ваш доход по броску.</p>`,
-          [...setChoices(S.players[ME], q).map(c => { const pl = S.players[ME].plots.filter(x => x.kind === 'dice' && x.nums && x.nums.includes(c.t)).length; const o = pvLine(S.players[ME], c.t, false) + (pl ? ` · + ${pl > 1 ? `${pl} замысла` : 'замысел'}` : '') + (c.t <= 2 && E.sinned(S.players[ME], 'lust') ? ' · 😈 карта сопернику' : ''); return { icon: '🎲', value: c, right: fmtG(c.g), html: `${q.n > 1 ? `<b>${c.from} → ${c.v}</b> · сумма ${c.t}` : `<b>${c.from} → ${c.v}</b>`}${o ? `<br><span class="muted">${o}</span>` : ''}` }; }), { icon: '▾', value: null, right: '', html: '<b>Свернуть — посмотреть стол</b><br><span class="muted">вернуться — кнопка «Перст судьбы»</span>' }])
+          [...setChoices(S.players[ME], q).map(c => { const pl = S.players[ME].plots.filter(x => x.on && x.on.sum && x.on.sum.includes(c.t)).length; const o = pvLine(S.players[ME], c.t, false) + (pl ? ` · + ${pl > 1 ? `${pl} замысла` : 'замысел'}` : '') + (c.t <= 2 && E.sinned(S.players[ME], 'lust') ? ' · 😈 карта сопернику' : ''); return { icon: '🎲', value: c, right: fmtG(c.g), html: `${q.n > 1 ? `<b>${c.from} → ${c.v}</b> · сумма ${c.t}` : `<b>${c.from} → ${c.v}</b>`}${o ? `<br><span class="muted">${o}</span>` : ''}` }; }), { icon: '▾', value: null, right: '', html: '<b>Свернуть — посмотреть стол</b><br><span class="muted">вернуться — кнопка «Перст судьбы»</span>' }])
           .then(c => { if (c && adjustReq) { const r = adjustReq; adjustReq = null; r.res({ a: 'set', k: c.k, v: c.v }); schedule(); } });
       } break;
       case 'play': if (isMyTurn()) { e.stopPropagation(); playCard(+el.dataset.i); } break;

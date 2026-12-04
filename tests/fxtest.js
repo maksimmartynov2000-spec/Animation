@@ -272,8 +272,37 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     a.turn.rolled = true; E.endTurn(S, a); S.cur = 0; const g0 = a.gold; await E.startOfTurn(S, a); eq(a.gold - g0, 5, '⏳ сработал в начале следующего хода: +5'); ok(a.discard.includes('collector'), 'потом — в сброс');
   }
   { // замысел 🎲 на чужом броске + засада
-    const S = mk(), [a, b] = S.players; a.hand = ['sappers']; await E.play(S, a, 0, { plot: true }); const n = a.plots[0].nums; ok(n.includes(3) && n.includes(10), '🎲 3·10');
-    const ga = a.gold, gb = b.gold; await T.resolveRoll(S, b, 3); ok(a.gold - ga === 4 && gb - b.gold === 4, '🎲-замысел на броске соперника: засада у выбросившего');
+    const S = mk(), [a, b] = S.players; a.hand = ['sappers']; await E.play(S, a, 0, { plot: true }); const pl = a.plots[0]; ok(pl.kind === 'on' && pl.on.dice === 'odd', 'Подкопщики: замысел на «оба нечётные»');
+    let ga = a.gold, gb = b.gold; await T.fire(S, 'roll', { p: b, vals: [3, 4], total: 7 }); ok(a.plots.length === 1 && a.gold === ga, 'соседние числа — не «оба нечётные»: замысел ждёт');
+    await T.fire(S, 'roll', { p: b, vals: [3, 5], total: 8 }); ok(a.gold - ga === 3 && gb - b.gold === 3 && !a.plots.length && a.discard.includes('sappers'), 'замысел на броске соперника: 3🪙 у бросившего, карта — в сброс');
+  }
+  { // 11.1, очередь 2: замыслы на бросок и покупку
+    const roll = async (S, p, vals) => T.fire(S, 'roll', { p, vals, total: vals.reduce((x, y) => x + y, 0) });
+    { const S = mk(), [a, b] = S.players; a.hand = ['sappers']; await E.play(S, a, 0, { plot: true }); const ga = a.gold; await roll(S, a, [1, 3]); ok(a.gold - ga === 3 && b.gold === 20, 'свой бросок: засада — из банка'); }
+    { const S = mk(), [a, b] = S.players; a.hand = ['herald']; await E.play(S, a, 0, { plot: true }); await roll(S, b, [5]); ok(a.plots.length === 1, 'на одном кубике условия двух кубиков не срабатывают');
+      await roll(S, b, [5, 5]); eq(a.hand.length, 2, 'Вестник: дубль у соперника — +2 карты'); }
+    { const S = mk(), [a, b] = S.players; a.hand = ['herald']; await E.play(S, a, 0, { plot: true }); await T.fire(S, 'roll', { p: b, vals: [4, 4], total: 8, noDbl: true }); ok(a.plots.length === 1, 'дубль от «Перста судьбы» не считается'); }
+    { const S = mk(), [a, b] = S.players; a.hand = ['spicer']; await E.play(S, a, 0, { plot: true }); const ga = a.gold; await roll(S, b, [2, 6]); eq(a.gold - ga, 6, 'Торговец пряностями: оба чётные — +6🪙'); }
+    { const S = mk(), [a, b] = S.players; a.hand = ['almoner']; await E.play(S, a, 0, { plot: true }); const ga = a.gold; await roll(S, b, [2, 6]); ok(a.plots.length === 1, 'Сборщик милостыни: оба чётные — не его условие');
+      await roll(S, b, [1, 5]); ok(a.gold - ga === 3 && a.hand.length === 1, 'Сборщик милостыни: оба нечётные — +3🪙 и карта'); }
+    { const S = mk(), [a, b] = S.players; a.hand = ['dicer', 'tallyman', 'ambushers']; for (let k = 0; k < 2; k++) await E.play(S, a, 0, { plot: true }); ok(a.plots.length === 2 && !(await E.play(S, a, 0, { plot: true })), 'больше 2 отложенных карт нельзя'); }
+    { const S = mk(), [a, b] = S.players; a.hand = ['dicer', 'ambushers']; await E.play(S, a, 0, { plot: true }); await E.play(S, a, 0, { plot: true }); const gb = b.gold, ga = a.gold;
+      await roll(S, b, [6, 6]); ok(a.gold - ga === 4 && gb - b.gold === 4 && a.plots.length === 1, 'Засадный отряд: дубль — 4🪙 у бросившего; Игрок в кости ждёт соседних'); }
+    { const S = mk(), [a, b] = S.players; a.hand = ['tollkeeper']; await E.play(S, a, 0, { plot: true }); S.estateRow = ['field', 'mine', 'bakery', 'pasture']; b.turn = fresh(); b.turn.rolled = true; S.cur = 1;
+      const ga = a.gold, gb = b.gold; const r = await E.buy(S, b, 'estate', 0); ok(r && r.ok !== false, 'соперник купил владение');
+      ok(a.gold - ga === 3 && !a.plots.length, `Мытник: соперник купил владение — 3🪙 у него (${a.gold - ga})`); }
+    { const S = mk(), [a, b] = S.players; a.hand = ['firebugs']; await E.play(S, a, 0, { plot: true }); S.estateRow = ['field', 'mine', 'bakery', 'pasture']; b.turn = fresh(); b.turn.rolled = true; S.cur = 1;
+      await E.buy(S, b, 'estate', 0); const e = b.estates[b.estates.length - 1]; ok(e && e.id === 'field' && e.ruined, 'Поджигатели: купленное соперником владение — в руинах'); }
+    { const S = mk(), [a, b] = S.players; a.hand = ['firebugs']; await E.play(S, a, 0, { plot: true }); S.estateRow = ['field', 'mine', 'bakery', 'pasture']; a.turn = fresh(); a.turn.rolled = true;
+      await E.buy(S, a, 'estate', 0); ok(a.plots.length === 1 && !a.estates.some(e => e.ruined), 'Поджигатели: своя покупка их не запускает'); }
+    { const S = mk(), [a, b] = S.players; a.hand = ['lender']; await E.play(S, a, 0, { plot: true }); S.estateRow = ['field', 'mine', 'bakery', 'pasture']; a.turn = fresh(); a.turn.rolled = true;
+      const ga = a.gold; await E.buy(S, a, 'estate', 0); const price = D.ESTATES.field.cost; ok(a.gold - ga === 3 - price && a.hand.length === 1, 'Ростовщик: вы купили владение — +3🪙 и карта'); }
+    { const S = mk(), [a, b] = S.players; a.hand = ['reseller', 'eavesdrop']; await E.play(S, a, 0, { plot: true }); await E.play(S, a, 0, { plot: true }); S.courtRow = ['scribe', 'scribe', 'scribe', 'scribe']; b.turn = fresh(); b.turn.rolled = true; S.cur = 1;
+      const ga = a.gold, gb = b.gold; await E.buy(S, b, 'court', 0); ok(!a.plots.length && a.gold - ga === 4 + 2 && a.hand.length === 2, `Перекупщик и Наушник: соперник купил карту двора — оба сработали (${a.gold - ga}🪙, ${a.hand.length} карты)`); }
+    { const S = mk(), [a] = S.players; a.hand = ['tallyman']; await E.play(S, a, 0); eq(a.hand.length, 1, 'карту-замысел можно и сыграть: +1 карта'); }
+    ok(Object.keys(D.COURT).filter(id => D.COURT[id].plotCard).length === 9, '9 карт-замыслов');
+    ok(Object.values(D.COURT).every(c => c.plot !== 'dice'), 'замыслов на число больше нет');
+    ok(!E.cardOn || true, '');
   }
   /* убрано */
   { const S = mk(), [a] = S.players; eq(E.plotSlots(S, a), 2, 'мест для замыслов 2'); a.lords = ['albin']; eq(E.plotSlots(S, a), 3, 'Альбин: +1 место'); }
