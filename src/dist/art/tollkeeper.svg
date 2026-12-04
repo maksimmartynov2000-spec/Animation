@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 164"><defs>
+<radialGradient id="bg" cx="50%" cy="48%" r="72%"><stop offset="0" stop-color="#9c7b39"/><stop offset="1" stop-color="#6e4d0c"/></radialGradient>
+<radialGradient id="gl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".7" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<pattern id="dia" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 7H14M7 0V14" stroke="#fff" stroke-opacity=".07" stroke-width="1.2"/></pattern>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.4" stdDeviation="1.8" flood-color="#000" flood-opacity=".42"/></filter></defs>
+<rect width="220" height="164" fill="url(#bg)"/><rect width="220" height="164" fill="url(#dia)"/>
+<circle cx="110" cy="86" r="64" fill="url(#gl)"/><circle cx="110" cy="86" r="58" fill="none" stroke="#fbf3df" stroke-opacity=".22" stroke-width="1.6"/>
+<g transform="translate(48.56 24.56) scale(0.24)" filter="url(#sh)"><path fill="#fbf3df" d="M192 64c-15.4 3.77-35.7 16.04-53 33.17c-19.2 19.13-34.9 43.63-39.58 64.63l-.58 135.3l.37 157.4l93.99-40.3zm128 0l-1.2 350.2l94 40.3l.4-156.8l-.6-135.9c-4.7-21-20.3-45.5-39.6-64.63c-17.3-17.13-37.6-29.4-53-33.17M57.24 94.67c-8.39 0-15 6.63-15 15.03s6.61 15 15 15s15-6.6 15-15s-6.61-15.03-15-15.03m397.56 0c-8.4 0-15 6.63-15 15.03s6.6 15 15 15s15-6.6 15-15s-6.6-15.03-15-15.03M35.5 142.7l-1.42 334h46l1.42-334zm395 0l1.5 334h46l-1.5-334zM159.2 231h18v48h-18zm175.6 0h18v48h-18z"/></g></svg>

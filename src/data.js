@@ -177,28 +177,38 @@ const DATA = (() => {
   // plot — тип замысла ('timed' ⏳ / 'dice' 🎲), pfx — усиленный эффект замысла
   const COURT = {
     tax: { name: 'Подать', role: null, cost: 0, start: true, fx: [['gold', 1]] },
-    herald: { name: 'Вестник', role: null, cost: 1, fx: [['draw', 2], ['gold', 1]], plot: 'dice', pn: [2, 12], pfx: [['draw', 3]] },
+    herald: { name: 'Вестник', role: null, cost: 1, fx: [['draw', 2], ['gold', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'dbl' }, pfx: [['draw', 2]] }, // 11.1: было 2 или 12 — 3 карты
 
     // свита Сборщика — Подати: сыграли до него хоть одну «Подать» — +2🪙 за каждую
     collector: { name: 'Сборщик податей', role: 'merchant', cost: 2, fx: [['gold', 1]], plot: 'timed', pfx: [['gold', 5]] },
-    spicer: { name: 'Торговец пряностями', role: 'merchant', cost: 2, fx: [['gold', 2], ['draw', 1]], plot: 'dice', pn: [4, 7], pfx: [['gold', 6]] },
+    spicer: { name: 'Торговец пряностями', role: 'merchant', cost: 2, fx: [['gold', 2], ['draw', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'even' }, pfx: [['gold', 6]] }, // 11.1: было 4 или 7
     guildmaster: { name: 'Старшина гильдии', role: 'merchant', cost: 7, fx: [['buys', 1], ['discount', 2]] },
 
     scribe: { name: 'Писарь', role: 'scholar', cost: 1, fx: [['draw', 1], ['gold', 1]], plot: 'timed', pfx: [['draw', 3]] },
     archivist: { name: 'Хранитель свитков', role: 'scholar', cost: 3, fx: [['draw', 1], ['gold', 2]], plot: 'timed', pfx: [['draw', 3]] },
     inventor: { name: 'Зодчий', role: 'scholar', cost: 4, fx: [['regDiscount', 4]], plot: 'timed', pfx: [['regDiscount', 6]] },
 
-    sappers: { name: 'Подкопщики', role: 'knight', cost: 2, fx: [['siege', 2]], plot: 'dice', pn: [3, 10], pfx: [['ambush', 4]] },
+    sappers: { name: 'Подкопщики', role: 'knight', cost: 2, fx: [['siege', 2]], plot: 'on', pon: { ev: 'anyRoll', dice: 'odd' }, pfx: [['ambush', 3]] }, // 11.1: было 3 или 10 — 4🪙
     siegeband: { name: 'Осадный отряд', role: 'knight', cost: 4, fx: [['siege', 3]], plot: 'timed', pfx: [['siege', 5]] },
 
     blackmailer: { name: 'Вымогатель', role: 'spy', cost: 5, fx: [['spy', 3, 'estate', 4]], plot: 'timed', pfx: [['spy', 5, 'estate', 6]] },
 
     // ---------- Осадные орудия: Разрушение — владение соперника уходит из игры навсегда ----------
-    ram: { name: 'Таран', role: 'knight', cost: 3, fx: [['raze', 2, 3, 'wall']], plot: 'dice', pn: [4, 10], pfx: [['raze', 3, 3]] },
+    ram: { name: 'Таран', role: 'knight', cost: 3, fx: [['raze', 2, 3, 'wall']], plot: 'on', pon: { ev: 'anyRoll', dice: 'adj' }, pfx: [['raze', 3, 3]] }, // 11.1: было 4 или 10
     trebuchet: { name: 'Требушет', role: 'knight', cost: 6, fx: [['raze', 4, 99]], plot: 'timed', pfx: [['raze', 6, 99]], copies: 1 },
 
     // ---------- новые шпионы ----------
     recruiter: { name: 'Вербовщик', role: 'spy', cost: 5, fx: [['spy', 5, 'poach', 1]], copies: 2, plot: 'timed', pfx: [['spy', 5, 'steal', 4]] },
+    // 11.1, очередь 2: карты-замыслы (модуль «Замыслы»). Сыграть — слабо; отложить — сработает на бросок или покупку
+    tollkeeper: { name: 'Мытник', role: 'merchant', cost: 3, plotCard: true, fx: [['gold', 2]], plot: 'on', pon: { ev: 'oppBuy', what: 'estate' }, pfx: [['ambush', 3]] },
+    reseller: { name: 'Перекупщик', role: 'merchant', cost: 4, plotCard: true, fx: [['gold', 2]], plot: 'on', pon: { ev: 'oppBuy', what: 'court' }, pfx: [['gold', 4], ['draw', 1]] },
+    lender: { name: 'Ростовщик', role: 'merchant', cost: 2, plotCard: true, fx: [['gold', 2]], plot: 'on', pon: { ev: 'buy', what: 'estate' }, pfx: [['gold', 3], ['draw', 1]] },
+    firebugs: { name: 'Поджигатели', role: 'spy', cost: 5, plotCard: true, fx: [['gold', 1], ['draw', 1]], plot: 'on', pon: { ev: 'oppBuy', what: 'estate' }, pfx: [['ruinBought']] },
+    eavesdrop: { name: 'Наушник', role: 'spy', cost: 3, plotCard: true, fx: [['draw', 1], ['gold', 1]], plot: 'on', pon: { ev: 'oppBuy', what: 'court' }, pfx: [['ambush', 2], ['draw', 1]] },
+    dicer: { name: 'Игрок в кости', role: 'spy', cost: 2, plotCard: true, fx: [['gold', 2]], plot: 'on', pon: { ev: 'anyRoll', dice: 'adj' }, pfx: [['ambush', 2]] },
+    tallyman: { name: 'Счетовод', role: 'scholar', cost: 3, plotCard: true, fx: [['draw', 1], ['gold', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'even' }, pfx: [['draw', 2], ['gold', 1]] },
+    almoner: { name: 'Сборщик милостыни', role: 'priest', cost: 3, plotCard: true, fx: [['gold', 2]], plot: 'on', pon: { ev: 'anyRoll', dice: 'odd' }, pfx: [['gold', 3], ['draw', 1]] },
+    ambushers: { name: 'Засадный отряд', role: 'knight', cost: 3, plotCard: true, fx: [['temp', 'war', 2], ['gold', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'dbl' }, pfx: [['ambush', 4]] },
     courtesan: { name: 'Куртизанка', role: 'spy', cost: 3, fx: [['spy', 4, 'lock', 1]], copies: 2 },
     agitator: { name: 'Смутьян', role: 'spy', cost: 3, fx: [['spy', 4, 'tax', 1]], copies: 2 },
 
@@ -272,7 +282,7 @@ const DATA = (() => {
 
     // Фамильные карты Домов (только в стартовой колоде)
     goldhorn: { name: 'Золотой рог', role: 'merchant', cost: 0, sig: true, fx: [['buys', 1]] },
-    owlsight: { name: 'Совиный взгляд', role: 'scholar', cost: 0, sig: true, fx: [['draw', 2]], plot: 'dice', pn: [3, 11], pfx: [['gold', 5]] },
+    owlsight: { name: 'Совиный взгляд', role: 'scholar', cost: 0, sig: true, fx: [['draw', 2]], plot: 'on', pon: { ev: 'anyRoll', dice: 'dbl' }, pfx: [['gold', 4]] }, // 11.1: было 3 или 11 — 5🪙
     wolfpack: { name: 'Волчья стая', role: 'knight', cost: 0, sig: true, fx: [['siege', 2]], plot: 'timed', pfx: [['siege', 4]] },
     boarding: { name: 'Абордаж', role: 'knight', cost: 0, sig: true, fx: [['goldPerRaid', 1], ['gold', 1]], plot: 'timed', pfx: [['gold', 4]] },
     bearhoard: { name: 'Медвежий запас', role: 'merchant', cost: 0, sig: true, fx: [['goldPerLand', 1], ['gold', 1]], plot: 'timed', pfx: [['goldPerLand', 1], ['gold', 2]] },
@@ -716,7 +726,8 @@ const DATA = (() => {
       case 'trash': return `уберите из игры до ${a} ${plural(a, 'карты', 'карт', 'карт')} из руки`;
       case 'trashGold': return `уберите из игры до ${a} ${plural(a, 'карты', 'карт', 'карт')} из руки, +${b}🪙 за каждую`;
       case 'board': return `возьмите ${a}🪙 у самого богатого соперника, если ваша ⚔️ не меньше его (иначе 1🪙)`;
-      case 'ambush': return `засада: +${a}🪙`;
+      case 'ambush': return `+${a}🪙 у того, кто его запустил (свой бросок или покупка — из банка)`;
+      case 'ruinBought': return 'купленное соперником владение — сразу в руинах';
       case 'fire': return `ваши ${a === 'craft' ? '🟩 Ремёсла' : a === 'land' ? '🟦 Земли' : a} приносят доход прямо сейчас`;
       case 'echo': return 'повторите эффект последней карты двора, сыгранной вами в этот ход';
       case 'siegeGold': return `каждая ваша удачная осада в этот ход — ещё +${a}🪙 с соперника`;
@@ -794,7 +805,7 @@ const DATA = (() => {
     lords: { hidden: true, name: 'Лорды', short: 'Лорды', icon: '👑', desc: 'Ряд из 3 лордов и Наследник Дома: сильные свойства, +1 место при дворе. Для победы — ещё 4 лорда.' },
     great: { hidden: true, name: 'Великие лорды', short: 'Великие', icon: '🧭', desc: 'Ряд из 3 великих лордов: власть над столом, но содержание каждый ход. Для победы — ещё 2.' },
     faith: { name: 'Вера', short: 'Вера', icon: '🕯', desc: '8 вер, в партии — 4: по одной каждого направления. Принимают бесплатно, когда хватает значков. У каждой — три ступени блага, обряд, обет и две карты веры для того, кто примет её первым.' },
-    plots: { member: 'court', hidden: true, name: 'Замыслы', short: 'Двор', icon: '🪑', ownIcon: '⏳', desc: 'Карты с ⏳ и 🎲 можно отложить ради усиленного эффекта; у 🎲 — два числа.' },
+    plots: { member: 'court', hidden: true, name: 'Замыслы', short: 'Двор', icon: '🪑', ownIcon: '⏳', desc: 'Карты с ⏳ и замыслом можно отложить рубашкой вверх ради усиленного эффекта.' },
     seats: { member: 'court', hidden: true, name: 'Придворные', short: 'Двор', icon: '🪑', ownIcon: '🪑', desc: 'Карту можно не сыграть, а посадить ко двору ради постоянного свойства. Мест: 2 + 1 за каждого лорда.' },
     unions: { hidden: true, name: 'Союзы провинций', short: 'Союзы', icon: '🏔', desc: 'Каждые 3 владения провинции — союз: 2 значка и золото сразу.' },
     balance: { hidden: true, name: 'Зависть и поддержка', short: 'Баланс', icon: '🫱', desc: 'Лидер по знамёнам платит, отстающие получают золото.' },
@@ -805,7 +816,7 @@ const DATA = (() => {
     holds: { name: 'Твердыни', short: 'Твердыни', icon: '🟪', desc: 'Ряд 🟪 твердынь: на вашем броске каждая забирает золото у самого богатого соперника.' },
     // объединённые модули: включаются целиком, внутри — правила двух прежних
     // 11.0: «Придворные» убраны — в модуле остались замыслы
-    court: { group: ['plots'], name: 'Замыслы', short: 'Замыслы', icon: '⏳', desc: 'Карту двора с ⏳ или 🎲 можно не сыграть, а отложить замыслом ради сильного эффекта: ⏳ — в начале вашего следующего хода, 🎲 — когда выпадет число.' },
+    court: { group: ['plots'], name: 'Замыслы', short: 'Замыслы', icon: '⏳', desc: 'Карту двора с ⏳ или замыслом можно не сыграть, а отложить рубашкой вверх ради сильного эффекта: ⏳ подготовка — в начале вашего следующего хода, замысел — на бросок (дубль, оба чётные, оба нечётные, соседние числа) или покупку соперника.' },
   };
   const MODULE_KEYS = Object.keys(MODULES).filter(k => !MODULES[k].group); // внутренние ключи правил
   // модули на выбор: лорды теперь в основе, «Баланс» убран (его заменил догоняющий наём)
@@ -837,7 +848,7 @@ const DATA = (() => {
   for (const id in BAN) if (BAN[id].needs) NEEDS.ban[id] = BAN[id].needs;
   NEEDS.ritual = {}; for (const id in RITUALS) if (RITUALS[id].needs) NEEDS.ritual[id] = 'faith&' + RITUALS[id].needs; // ритуал без своего модуля в партию не выходит
   for (const id in COURT) if (COURT[id].faith) NEEDS.court[id] = 'faith';
-  Object.assign(NEEDS.court, { sin_pride: 'faith', sin_greed: 'faith', sin_wrath: 'faith', sin_envy: 'faith', sin_gluttony: 'faith', sin_sloth: 'faith', sin_lust: 'faith', penance: 'faith', arson: 'bad', denounce: 'bad', slander: 'bad', poisonfeast: 'bad', courtesan: 'spy', agitator: 'spy', torchman: 'spy', trebuchet: 'sieges', dreamer: 'seats', astrologer: 'seats', chronicler: 'seats',
+  Object.assign(NEEDS.court, { tollkeeper: 'plots', reseller: 'plots', lender: 'plots', firebugs: 'plots', eavesdrop: 'plots', dicer: 'plots', tallyman: 'plots', almoner: 'plots', ambushers: 'plots', sin_pride: 'faith', sin_greed: 'faith', sin_wrath: 'faith', sin_envy: 'faith', sin_gluttony: 'faith', sin_sloth: 'faith', sin_lust: 'faith', penance: 'faith', arson: 'bad', denounce: 'bad', slander: 'bad', poisonfeast: 'bad', courtesan: 'spy', agitator: 'spy', torchman: 'spy', trebuchet: 'sieges', dreamer: 'seats', astrologer: 'seats', chronicler: 'seats',
     chamberlain: 'seats', revels: 'seats', augur: 'seats', gatekeeper: 'seats', huntsman: 'seats', cupbearer: 'seats', confessor: 'seats', gossip: 'seats' });
   // 11.0: «Придворных» нет — их карты остаются обычными картами двора (основной эффект при розыгрыше)
   if (RULES.off11.includes('seats')) for (const id in NEEDS.court) if (NEEDS.court[id] === 'seats') delete NEEDS.court[id];

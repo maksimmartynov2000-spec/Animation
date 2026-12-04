@@ -113,7 +113,8 @@
         case 'spy': return { pre: 'spy', v: `+${a}`, i: 'int', c: `удача — ${spyCap(b, c)}` };
         case 'trash': return { v: `до ${a}`, i: 'trash', c: `${plural(a, 'карты', 'карт', 'карт')} из руки уберите из игры навсегда` };
         case 'board': return { v: `+${a}`, i: 'gold', c: 'заберите у самого богатого соперника, если ваших ⚔️ не меньше, чем у него; иначе — 1🪙' };
-        case 'ambush': return { v: `+${a}`, i: 'gold', c: 'засада' };
+        case 'ambush': return { v: `+${a}`, i: 'gold', c: 'у того, кто запустил; ваш бросок или покупка — из банка' };
+        case 'ruinBought': return { i: 'raze', c: 'это владение — в руинах' };
         case 'fire': return { i: a, c: a === 'craft' ? 'ваши Ремёсла приносят доход прямо сейчас' : 'ваши Земли приносят доход прямо сейчас' };
         case 'echo': return { i: 'card', c: 'ещё раз эффект предыдущей карты двора, сыгранной вами в этот ход' };
         case 'snatch': return { v: '+1', i: 'card', c: 'из сброса соперника — вам в руку' };
@@ -146,6 +147,8 @@
   const ATTACKS = ['siege', 'raze', 'spy'];
   function court(c) {
     let plot = c.plot ? fx(c.pfx) : null;
+    // замысел-засада: золото у того, кто бросил или купил (свой бросок, своя покупка — из банка)
+    if (plot && c.pon) { const by = c.pon.dice || c.pon.sum ? 'у бросившего' : 'у купившего'; plot = plot.map((x, k) => (c.pfx[k] && c.pfx[k][0] === 'ambush' ? Object.assign({}, x, { c: by }) : x)); }
     if (plot && c.pfx.length === 1 && c.fx.length === 1 && ATTACKS.includes(c.pfx[0][0]) && c.pfx[0][0] === c.fx[0][0]) {
       const [k, a, b, cc] = c.pfx[0], [, a0, b0, c0] = c.fx[0];
       const same = k === 'spy' ? b === b0 : true;
@@ -160,7 +163,7 @@
     const R11 = typeof RULES11 !== 'undefined' ? RULES11 : require('./rules11.js');
     const al = c.ally || (DD.RULES.roleAlly && c.role && R11.ROLE_ALLY[c.role]) || null;
     const ally = !al ? null : JSON.stringify(al) === JSON.stringify(c.fx) && c.fx.length === 1 && c.fx[0][0] === 'forage' ? [{ c: 'ещё раз то же' }] : fx(al);
-    return { play: fx(c.fx), ally, plot: c.plot ? { kind: c.plot, n: c.pn || null, chips: plot } : null,
+    return { play: fx(c.fx), ally, plot: c.plot ? { kind: c.plot, on: c.pon || null, cond: c.pon ? R11.trigShort(c.pon).replace(/^./, (x) => x.toUpperCase()) : '', chips: plot } : null,
       seat: c.seat ? mods(c.seat.mods, c.seat.prod).map(x => (x.c === 'постоянно' ? Object.assign({}, x, { c: 'значок, пока сидит' }) : x)) : null };
   }
 
