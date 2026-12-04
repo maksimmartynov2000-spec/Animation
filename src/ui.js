@@ -57,7 +57,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.3'; // очередь 4: грехи лежат открыто и уходят в колоду двора по своему условию (берёт только тот, у кого оно выполнено), грех — обычная карта колоды; беды (проклятия и козни) не покупаются — бьют при открытии на рынке; 5 чёрных знамён. Было 11.2 — очередь 3: 70 знамён (вассал / барон / герцог) с триггерами, золото Интриг — у соперника, модуль «Странники». Было 11.1 — очередь 2: замыслы на бросок (дубль, чётные, нечётные, соседние) и покупку, ⏳ подготовка, 9 карт-замыслов. Было: // новая игра: свита по ролям, Отставка «1 → 2», купленное — в колоду, осада оставляет руины, беды одноразовые; без Придворных, Твердынь и бонусов значков
+  const VERSION = '11.4'; // очередь 5: 10 новых вер — у каждой своё условие принятия, 3 ступени, обет, бесплатный обряд раз в ход, 2 карты веры; ритуал за один ход (5 карт ролей веры и 5 владений из игры, 20🪙 самому бедному) → чудо до конца игры; грех мешает, кроме Алой Чаши и Целестина; в партии 4 случайные веры
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -332,9 +332,7 @@
       }
       case 'ritual': {
         const W = d.id ? D.RITUALS[d.id] : null, who = d.p === ME ? 'Вы' : esc(H(S.players[d.p]).short);
-        if (d.start && W) toast(`✨ ${who} начали ритуал «${esc(W.name)}» — 5 условий, награда — чудо «${esc(W.miracle.name)}»`, 3600);
-        else if (d.burn && W) toast(`✨ ${d.p === ME ? 'Ваш ритуал' : `Ритуал ${esc(E.shortG(S.players[d.p]))}`} «${esc(W.name)}» прерван — отметки сгорели`, 3600);
-        else if (d.step != null && W && d.p === ME && d.n < W.steps.length) toast(`✨ «${esc(W.name)}»: ${esc(D.STEP_NAME[W.steps[d.step].k].toLowerCase())} — готово, отметок ${d.n} из ${W.steps.length}`, 2600);
+        if (d.cards && W) { if (d.poor === ME) toast(`✨ ${who} провели ритуал «${esc(W.name)}» — вам ${d.alms}🪙`, 3600); } // 11.4: чудо покажет следующее событие
         else if (d.borrow && d.from === ME) toast(`🌑 ${who} взяли на ход вашу карту «${esc(D.COURT[d.borrow].name)}» — в конце хода она вернётся`, 3800);
         else if (d.dictate === ME) toast(`🌑 ${who}: в ваш следующий ход — ${d.n === 2 ? 'два кубика' : 'один кубик'}`, 3800);
         break;
@@ -1149,12 +1147,8 @@
       case 'lustTake': return askLustTake(p, q);
       case 'lustFrom': return choiceSheet(`😈 Похоть: итог ${q.total} — откуда ${esc(H(S.players[q.to]).short)} возьмут карту?`, `<p class="note">Соперник вслепую берёт одну вашу карту — она уходит в его сброс. Откуда — решаете вы.</p>`,
         [{ icon: '✋', value: 'hand', right: '', html: `<b>Из руки</b><br><span class="muted">в руке ${D.cards(q.hand)} — какая уйдёт, решит случай</span>` }, { icon: '🂠', value: 'discard', right: '', html: `<b>Из сброса</b><br><span class="muted">в сбросе ${D.cards(q.discard)}, с сыгранными в этот ход</span>` }]);
-      case 'ritualEstate': return choiceSheet(q.give ? `✨ ${esc(q.label)}: какое владение отдать?` : `✨ ${esc(q.label)}: какое владение уходит из игры?`, `<p class="note">${q.give ? 'Владение уйдёт самому бедному сопернику и будет приносить доход ему.' : 'Владение уходит из игры навсегда.'}</p>`,
-        q.options.map(uid => { const e = p.estates.find(x => x.uid === uid); const d = D.ESTATES[e.id]; return { icon: D.ETYPE[d.t].mark, value: uid, right: `${d.cost}🪙`, html: `<b>${esc(d.name)}</b>${e.ruined ? ' · в руинах' : ''}<br><span class="muted">${esc(D.estateText ? D.estateText(d) : '')}</span>` }; }));
-      case 'ritualCard': return choiceSheet(q.give ? `✨ ${esc(q.label)}: какую карту отдать?` : `✨ ${esc(q.label)}: какую карту убрать из игры?`, `<p class="note">${q.give ? 'Карта уйдёт в сброс самому бедному сопернику.' : `Карта двора ценой от ${q.min}🪙 уходит из игры навсегда.`}</p>`,
-        q.options.map(k => { const c = D.COURT[p.hand[k]]; return { icon: '🂠', value: k, right: `${c.cost}🪙`, html: `<b>${esc(c.name)}</b><br><span class="muted">${D.fxText(c.fx)}</span>` }; }));
-      case 'ritualVassal': return choiceSheet(`✨ ${esc(q.label)}: кого из вассалов отпустить?`, '<p class="note">Вассала замешивают в колоду вассалов — его можно будет нанять снова, когда он откроется в ряду.</p>',
-        q.options.map(id => ({ icon: D.SYM[D.BAN[id].dir], value: id, right: '', html: banLine(id) })));
+      case 'ritualCards': return askRitualCards(p, q);
+      case 'ritualEstates': return askRitualEstates(p, q);
       case 'borrow': return choiceSheet('🌑 Чужими руками: какую карту взять на ход?', '<p class="note">Карта из сброса соперника — вам в руку до конца хода. Сыграть можно, убрать из игры, в отставку, ко двору и замыслом — нельзя. В конце хода она вернётся в его сброс.</p>',
         [...q.options.map((o, k) => { const c = D.COURT[o.id]; return { icon: H(S.players[o.i]).sigil, value: k, right: '', html: `<b>${esc(c.name)}</b><br><span class="muted">${D.fxText(c.fx)}</span>` }; }), { icon: '✕', value: null, right: '', html: '<b>Не брать</b>' }]);
       case 'dictate': return choiceSheet('🌑 Нашёптанная судьба', '<p class="note">Решите, сколько кубиков бросит соперник в свой следующий ход. Один кубик — его владения на 7–12 молчат; два — молчат владения на 1.</p>',
@@ -1293,6 +1287,7 @@
     if (q.kind === 'lust') return choiceSheet('😈 Похоть: из чьего сброса взять карты?', `<p class="note">До ${R.lustTake || 4} карт из его сброса — вам в руку, сколько захотите. Грехи не берутся.</p>`, q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: '', html: `<b>${esc(H(t).short)}</b><br><span class="muted">в сбросе ${D.cards(o.n)}</span>` }; }));
     if (q.kind === 'wrath') return choiceSheet('😈 Гнев: у кого забрать владение?', `<p class="note">Владение до ${R.wrathLoot || 8}🪙 — без нападения, оно придёт к вам целым.</p>`, q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: '', html: `<b>${esc(H(t).short)}</b><br><span class="muted">можно забрать: ${o.loot}</span>` }; }));
     if (q.kind === 'beda') { const def = q.bkind === 'estate' ? D.ESTATES[q.beda] : D.COURT[q.beda]; return choiceSheet(`☠️ Лукреция: кого бьёт беда «${esc(def.name)}»?`, `<p class="note">${esc(def.badText)}</p>`, q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `${o.gold}🪙`, html: `<b>${esc(H(t).short)}</b><br><span class="muted">знамён ${E.regCount(t)}</span>` }; })); }
+    if (q.kind === 'hex') return choiceSheet('🦇 Чёрная порча: чьё владение — в руины?', '<p class="note">Владение на ваш выбор будет в руинах — отстроится, когда выпадет его число.</p>', q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `${o.gold}🪙`, html: `<b>${esc(H(t).short)}</b><br><span class="muted">можно разорить: ${o.loot}</span>` }; }));
     if (q.kind === 'penancePoor' || q.kind === 'ritualPoor') return choiceSheet(q.kind === 'ritualPoor' ? '✨ Милостыня: кому отдать?' : 'Кому отдать?', '<p class="note">Самых бедных несколько — выберите любого.</p>', q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `${o.gold}🪙`, html: `<b>${esc(H(t).short)}</b>` }; }));
     if (q.kind === 'plantEstate') {
       const bad = D.ESTATES[q.estate];
@@ -1533,6 +1528,42 @@
         if (e.target.closest('[data-ok]') && !short()) { sh.close(); res(sel); }
       });
     });
+  }
+
+  // 11.4: выбрать ровно need пунктов (ритуал: 5 карт, 5 владений); distinct — не больше одного пункта каждой группы
+  function pickN({ title, note, items, need, distinct, verb }) {
+    return new Promise(res => {
+      let sel = [];
+      const grp = (i) => items[i].grp;
+      const can = (i) => sel.includes(i) || (sel.length < need && !(distinct && sel.some(k => grp(k) === grp(i))));
+      const list = () => items.map((it, i) => `<button class="opt" data-i="${i}" ${can(i) ? '' : 'disabled'}><span class="big">${sel.includes(i) ? '☑️' : '⬜'}</span><span>${it.html}</span><span class="r">${it.right || ''}</span></button>`).join('');
+      const okTxt = () => (sel.length < need ? `Выберите ещё ${need - sel.length}` : verb);
+      const body = `<p class="note">${note}</p><div class="optlist">${list()}</div><div class="acts"><button class="btn primary wide" data-ok disabled>${okTxt()}</button></div>`;
+      const sh = openSheet({ title, body, dismiss: false });
+      sh.el.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-i]');
+        if (b) {
+          const i = +b.dataset.i;
+          if (sel.includes(i)) sel = sel.filter(x => x !== i); else if (can(i)) sel.push(i);
+          sh.el.querySelector('.optlist').innerHTML = list();
+          const ok = sh.el.querySelector('[data-ok]'); ok.textContent = okTxt(); ok.disabled = sel.length < need;
+          return;
+        }
+        if (e.target.closest('[data-ok]') && sel.length >= need) { sh.close(); res(sel.map(i => items[i].value)); }
+      });
+    });
+  }
+  const ZONE_NAME = { deck: 'в колоде', hand: 'в руке', discard: 'в сбросе', inPlay: 'сыграна в этот ход' };
+  function askRitualCards(p, q) {
+    const W = D.RITUALS[q.id], ord = { hand: 0, inPlay: 1, discard: 2, deck: 3 };
+    const items = q.options.slice().sort((a, b) => ord[a.z] - ord[b.z] || (D.COURT[a.id].cost || 0) - (D.COURT[b.id].cost || 0)).map(o => { const c = D.COURT[o.id], r = D.ROLES[c.role] || {};
+      return { value: { z: o.z, k: o.k }, grp: c.role, right: `${c.cost || 0}🪙`, html: `<b>${esc(c.name)}</b> · ${esc(r.name || '')}<br><span class="muted">${ZONE_NAME[o.z] || ''} · ${D.fxText(c.fx)}</span>` }; });
+    return pickN({ title: `✨ ${esc(q.label)}: ${q.need} ${D.plural(q.need, 'карта', 'карты', 'карт')} ${q.distinct ? 'пяти разных ролей' : W.roles.map(r => D.ROLE_GEN[r]).join(' или ')}`, note: 'Выбранные карты уходят из игры навсегда — из колоды, руки или сброса, откуда выберете.', items, need: q.need, distinct: q.distinct, verb: 'Дальше — владения' });
+  }
+  function askRitualEstates(p, q) {
+    const items = q.options.map(uid => { const e = p.estates.find(x => x.uid === uid), d = D.ESTATES[e.id];
+      return { value: uid, right: `${d.cost}🪙`, html: `${D.ETYPE[d.t].mark} <b>${esc(d.name)}</b>${e.ruined ? ' · в руинах' : ''}<br><span class="muted">${esc(D.estateText ? D.estateText(d) : '')}</span>` }; });
+    return pickN({ title: `✨ ${esc(q.label)}: ${q.need} ${D.plural(q.need, 'владение', 'владения', 'владений')}`, note: 'Выбранные владения уходят из игры навсегда. Подходят любые ваши, и в руинах тоже.', items, need: q.need, verb: 'Провести ритуал' });
   }
 
   // ---------- листы и тосты ----------
@@ -2215,33 +2246,30 @@
   }
   // места при дворе (модуль «Придворные»): кто сидит и что даёт; пустое место — подсказка
   // ритуалы (v10.16): текущий — с отметками и кнопками жертвы и милостыни; доступные — «Начать»; готовые чудеса
+  // 11.4: у веры один ритуал — всё за один ход: карты ролей веры, владения, золото самому бедному → чудо
   function ritualHtml(p, mine, my) {
-    const ids = E.ritualsOf(S, p), slots = E.ritualSlots(p), miracles = p.miracles || [];
+    const ids = E.ritualsOf(S, p), miracles = p.miracles || [];
     if (!ids.length && !miracles.length) return '';
-    const on = E.miraclesOn(p), two = E.twoRit(p), safe = E.sinSafe(p);
-    let h = `<div class="sec-h"><h3>✨ Ритуалы</h3><span>${two ? 'два сразу — Аббатиса Гертруда' : '5 условий → чудо'}</span></div>`;
-    for (const k of slots) { // v10.21: у Гертруды идут два ритуала — у каждого свои отметки и кнопки
-      const cur = p[k], pr = E.ritualProgress(S, p, k) || [], W = D.RITUALS[cur.id], n = cur.marks.filter(Boolean).length;
-      const row = (x) => {
-        let st;
-        if (x.done) st = '<span class="rst ok">✓</span>';
-        else if (x.act) st = mine ? `<button class="btn small ${x.why || !my ? '' : 'primary'}" data-act="ritact" data-i="${x.i}" data-s="${k}" ${!my || x.why || busy || adjustReq ? 'disabled' : ''}>${!my ? 'в свой ход' : x.why ? esc(x.why) : x.k === 'trash' ? 'Принести' : 'Подать'}</button>` : '<span class="rst">ещё нет</span>';
-        else if (x.k === 'abst') st = `<span class="rst${x.viol ? ' bad' : ''}">${x.cur} из ${x.need}${x.viol ? ' · сейчас нарушено' : ''}</span>`;
-        else if (x.cur != null) st = `<span class="rst">${x.cur} из ${x.need}</span>`;
-        else st = '<span class="rst">ещё нет</span>';
-        return `<li class="${x.done ? 'done' : ''}"><span class="rk">${esc(x.name)}</span><span class="rt">${esc(x.t)}</span>${st}</li>`;
-      };
-      h += `<div class="ritw">${pcard('ritual', cur.id)}<div class="ritp"><p class="rh"><b>${esc(W.name)}</b> · отметок ${n} из ${W.steps.length}</p><ol class="ritl">${pr.map(row).join('')}</ol>`
-        + `${E.cursed(p, 'relic') ? '<p class="note">⬛ Проклятая реликвия: ритуал стоит — отметки не ставятся.</p>' : safe ? '<p class="muted rnote">Магистр Целестин: грех не сожжёт отметки.</p>' : '<p class="muted rnote">Возьмёте грех — отметки сгорят.</p>'}</div></div>`;
-    }
-    if (mine) {
-      const run = slots.map(k => p[k].id), room = !slots.length || (two && slots.length < 2);
-      const free = ids.filter(id => !miracles.includes(id) && !run.includes(id));
-      const label = !slots.length ? '✨ Начать ритуал' : room ? '✨ Начать второй ритуал' : 'Начать вместо текущего';
-      if (free.length) h += `<div class="pgrid mini">${free.map(id => { const why = my ? E.ritualBlock(S, p, id) : 'Начать — в свой ход'; return pslot(pcard('ritual', id), `<button class="btn small ${why ? '' : 'primary'}" data-act="ritstart" data-id="${id}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : label}</button>`); }).join('')}</div>${room ? '' : `<p class="note">Начнёте другой ритуал — отметки ${two ? 'более раннего' : 'текущего'} сгорят.</p>`}`;
+    const on = E.miraclesOn(p), safe = E.sinSafe(p), c = E.ritualCost(S, p);
+    const todo = ids.filter(id => !E.faithDone(p, D.RITUALS[id].faith));
+    let h = '';
+    if (todo.length) h += `<div class="sec-h"><h3>✨ Ритуал</h3><span>за один ход → чудо до конца игры</span></div>`;
+    for (const id of todo) {
+      const W = D.RITUALS[id], pr = E.ritualProgress(S, p, id);
+      const rows = [
+        [W.roles === 'distinct' ? 'Карты пяти разных ролей' : `Карты ${W.roles.map(r => D.ROLE_GEN[r]).join(' или ')}`, pr.cards, c.cards, W.roles === 'distinct' ? 'по одной каждой роли · колода, рука, сброс' : 'из колоды, руки и сброса — из игры'],
+        ['Владения', pr.estates, c.estates, 'любые ваши, и в руинах — из игры'],
+        ['Самому бедному', pr.gold, c.alms, 'сопернику — золото из вашей казны'],
+      ];
+      const row = ([name, have, need, t]) => `<li class="${have >= need ? 'done' : ''}"><span class="rk">${esc(name)}</span><span class="rt">${esc(t)}</span><span class="rst${have >= need ? ' ok' : ''}">${have >= need ? '✓' : `${have} из ${need}${name === 'Самому бедному' ? '🪙' : ''}`}</span></li>`;
+      const why = my ? E.ritualBlock(S, p, id) : 'Провести — в свой ход';
+      const sinNote = E.cursed(p, 'relic') ? '⬛ Проклятая реликвия: ритуал не провести.' : D.FAITHS[W.faith].sinOk ? 'Грех этому ритуалу не мешает.' : safe ? 'Магистр Целестин: грех не мешает.' : 'С грехом ритуал не провести — сначала уберите его из игры.';
+      h += `<div class="ritw">${pcard('ritual', id)}<div class="ritp"><p class="rh"><b>${esc(W.name)}</b> · без действия</p><ol class="ritl">${rows.map(row).join('')}</ol>`
+        + (mine ? `<button class="btn small ${why ? '' : 'primary'}" data-act="ritstart" data-id="${id}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : '✨ Провести ритуал'}</button>` : '')
+        + `<p class="muted rnote">${sinNote}</p></div></div>`;
     }
     if (miracles.length) {
-      const quiet = E.sinsOf(p).length && !safe ? 'молчат, пока у вас грех' : E.cursed(p, 'relic') ? 'молчат: Проклятая реликвия' : 'действуют до конца игры';
+      const quiet = E.cursed(p, 'relic') ? 'молчат: Проклятая реликвия' : on.length < miracles.length ? 'молчат, пока у вас грех' : 'действуют до конца игры';
       h += `<div class="sec-h"><h3>🌟 Чудеса</h3><span>${quiet}</span></div><div class="pgrid mini">${miracles.map(id => pcard('ritual', id, { cls: on.includes(id) ? 'built' : 'dim', badge: `<span class="pcb tag">${on.includes(id) ? '🌟 чудо' : 'молчит'}</span>` })).join('')}</div>`;
     }
     return h;
@@ -2273,12 +2301,11 @@
   // hard — о чём переспросить при завершении хода; мягкие (принять веру, начать ритуал) — только подсветка и строка
   function extrasOf(p) {
     if (!S || !p || !p.turn || WATCH || !isMyTurn() || S.players[S.cur] !== p) return [];
-    const out = [], rs = E.ritualSlots(p);
+    const out = [];
     if (modOn('faith')) {
       const many = (p.faiths || []).length > 1; // s — короткая подпись для строки хода (лёжа)
       for (const f of p.faiths || []) if (!E.riteBlock(S, p, f)) out.push({ k: 'rite', f, t: many ? `обряд «${D.FAITHS[f].rite.name}»` : 'обряд', s: many ? `обряд ${D.FAITHS[f].icon}` : 'обряд', hard: true });
-      if (rs.some(k => (E.ritualProgress(S, p, k) || []).some(x => x.act && !x.done && !x.why))) out.push({ k: 'ritual', t: 'жертва/милостыня', s: 'ритуал', hard: true });
-      if ((!rs.length || (E.twoRit(p) && rs.length < 2)) && E.ritualsOf(S, p).some(id => !E.ritualBlock(S, p, id))) out.push({ k: 'ritstart', t: rs.length ? 'второй ритуал' : 'начать ритуал', s: 'ритуал' });
+      if (E.ritualsOf(S, p).some(id => !E.ritualBlock(S, p, id))) out.push({ k: 'ritstart', t: 'ритуал готов', s: 'ритуал' }); // 11.4: всё для ритуала есть — мягкая подсказка
       if (!(p.faiths || []).length || (E.faithMax && (p.faiths || []).length < E.faithMax(S, p))) if ((S.faithRow || []).some(f => !(p.faiths || []).includes(f) && !E.canAdopt(S, p, f))) out.push({ k: 'adopt', t: 'принять веру', s: 'вера' });
     }
     if (E.fetchLeft(S, p) > 0 && E.discardOf(p).length) out.push({ k: 'fetch', t: 'взять из сброса', s: 'из сброса', hard: true });
@@ -2644,7 +2671,7 @@
   }
   function myBarHtml(p) {
     const n = E.regCount(p), g = E.goal(S);
-    const extra = [modOn('seats') && (p.seats || []).length ? `${gico('seat')}${p.seats.length}` : '', modOn('plots') && p.plots.length ? `${gico('plot')}${p.plots.length}` : '', E.sinsOf(p).length ? `😈${E.sinsOf(p).length}` : '', E.ritualSlots(p).map(k => `✨${p[k].marks.filter(Boolean).length}/5`).join(' '), (p.miracles || []).length ? `🌟${p.miracles.length}` : ''].filter(Boolean).join(' '); // грехи, покаяние, ритуал и чудеса — на кнопке «Двор»
+    const extra = [modOn('seats') && (p.seats || []).length ? `${gico('seat')}${p.seats.length}` : '', modOn('plots') && p.plots.length ? `${gico('plot')}${p.plots.length}` : '', E.sinsOf(p).length ? `😈${E.sinsOf(p).length}` : '', (p.miracles || []).length ? `🌟${p.miracles.length}` : ''].filter(Boolean).join(' '); // грехи, покаяние, ритуал и чудеса — на кнопке «Двор»
     return `<button class="crestb${S.first === p.i ? ' first' : ''}" data-act="my" aria-label="${esc(H(p).name)}: мой двор${S.first === p.i ? ', первый игрок круга' : ''}"><img class="crest" src="${crestOf(p)}" alt=""></button><button class="goldbig" data-act="res" data-s="gold" data-i="${p.i}" data-gold="${p.i}" aria-label="Золото: ${shownGold(p)}">${gico('gold')}<b>${shownGold(p)}</b>${popHtml(p.i, 'gold-pop')}</button>${barCoins(p.i)}<button class="pipsb" data-act="drawer" data-d="regalia" aria-label="Знамёна: ${n} из ${g}">${pipsOf(p)}<small>знамёна · ${n} из ${g}</small></button><span class="sp"></span><button class="myb${extrasOf(p).some(x => x.k === 'ritual' || x.k === 'ritstart') ? ' glow' : ''}" data-act="my">${extra ? `<i>${extra}</i>` : ''}${WATCH || hotseat() ? esc(H(p).short) : 'Двор'}</button>`;
   }
 
@@ -3174,7 +3201,7 @@
       const freeOk = !!E.fairOf(S, p, src === 'est' || src === 'estateTop' ? 'estate' : src === 'courtTop' ? 'court' : src, id);
       let why = '';
       const sinFree = !isEstate && !!def.sin; // грех (v10.30) — без действия
-      if (!my) why = ' '; else if (!p.turn.rolled) why = 'после броска'; else if (sinFree && !E.sinCond(S, p, def.sin)) why = 'нет условия'; else if (left <= 0 && !freeOk && !sinFree) why = 'действий нет';
+      if (!my) why = ' '; else if (!p.turn.rolled) why = 'после броска'; else if (sinFree && !E.sinTake(S, p, def.sin)) why = 'нет условия'; else if (left <= 0 && !freeOk && !sinFree) why = 'действий нет';
       else if (isEstate && !E.canOwnEstate(p, id)) why = D.ESTATES[id].t === 'hold' ? 'уже есть твердыня' : 'уже есть'; else if (src === 'basic' && E.basicLeft(S, id) <= 0) why = 'кончились'; else if (p.gold < price) why = `не хватает ${price - p.gold}`;
       return `<button class="buyb${why ? '' : ' ok'}" data-act="buy" data-src="${src}" data-key="${key}" ${why || busy || adjustReq ? 'disabled' : ''} aria-label="${why.trim() ? esc(why) : `Купить за ${price}`}"><span>${freeOk && !why ? 'Ярмарка · ' : ''}${pr}</span>${why.trim() ? `<span>${esc(why)}</span>` : ''}</button>`;
     };
@@ -3239,6 +3266,20 @@
     if (panel) return drawerHead('Знамёна', p, panelSub(p, `${E.regCount(p)} из ${E.goal(S)}`), true) + `<div class="dbody ${panel.cls}">${out}</div>`;
     return drawerHead('Знамёна', p, `${window.innerWidth < 360 ? '' : `${E.regCount(p)} из ${E.goal(S)} · `}${turnSub(p, 1)}`) + `<div class="dbody">${out}<p class="dnote">Нужно ${goalTxt()}. Наём тратит действие, цена — на карте.${needT('w') ? ' Странники — не знамёна: для победы не считаются, у вас их не больше двух.' : ''}${needT('l') && p.heir ? ' Карта в золотой рамке — ваш Наследник: он есть только у вас и считается бароном.' : ''}</p></div>`;
   }
+  // 11.4: условие веры коротко — «🟦 2/3», «12🪙», «😈»
+  function reqShort(F, r) {
+    const q = F.req || {}, of = (n) => (r.need > 1 ? `${Math.min(r.have, r.need)}/${r.need}` : '');
+    switch (q.k) {
+      case 'sym': return `${gico(q.s)}${of()}`;
+      case 'est': return `${D.ETYPE[q.t].mark} ${of()}`;
+      case 'sin': return '😈 грех';
+      case 'beda': return '⬛ беда';
+      case 'gold': return `${r.have}/${r.need}🪙`;
+      case 'role': return `${D.ROLES[q.r].icon} ${of()}`;
+      case 'cards': return `🂠 ${of()}`;
+    }
+    return 'условие';
+  }
   function faithRow(p, my) {
     const mx = E.faithMax(S, p), st = E.faithStage(S, p), cn = E.faithCandles(S, p);
     const cards = (S.faithRow || []).map(f => {
@@ -3249,14 +3290,14 @@
         const rw = my ? E.riteBlock(S, p, f) : ' ';
         below = (my ? `<button class="buyb${rw ? '' : ' ok'}" data-act="rite" data-id="${f}" ${rw || busy ? 'disabled' : ''}><span>Обряд</span>${rw && rw.trim() ? `<span>${esc(rw)}</span>` : ''}</button>` : '') + `<span class="mmeta">ступень ${['I', 'II', 'III'][st - 1] || 'I'} · ${gico('faith')}${cn}</span>` + (my && !(F.oath === 'no_renounce' && !E.oathFree(p)) ? `<button class="link small" data-act="renounce" data-id="${f}" ${busy ? 'disabled' : ''}>Отречься</button>` : '');
       } else {
-        const need = `${r.need.faith ? `${gico('faith')}${r.need.faith}` : ''}${r.dir && r.need.dir ? ` ${gico(r.dir)}${r.need.dir}` : ''}` || 'ничего';
-        below = (my ? `<button class="buyb${why ? '' : ' ok'}" data-act="adopt" data-id="${f}" ${why || busy ? 'disabled' : ''} aria-label="${why ? 'Не хватает значков' : 'Принять веру'}"><span>${why ? need : 'Принять'}</span></button>` : `<span class="buyb"><span>${need}</span></span>`)
-          + (why && my && !/знач|🕯|нужн/i.test(why) ? `<span class="mmeta">${esc(why)}</span>` : '');
+        const need = reqShort(F, r);
+        below = (my ? `<button class="buyb${why ? '' : ' ok'}" data-act="adopt" data-id="${f}" ${why || busy ? 'disabled' : ''} aria-label="${why ? `Условие: ${esc(r.text)}` : 'Принять веру'}"><span>${why ? need : 'Принять'}</span></button>` : `<span class="buyb"><span>${need}</span></span>`)
+          + `<span class="mmeta">${esc(why && !/^Условие/.test(why) ? why : r.text)}</span>`;
       }
       const who = S.players.filter(q => q !== p && (q.faiths || []).includes(f)).map(q => esc(H(q).short));
       return `<div class="mslot">${mcard('faith', f, { cls: mine ? 'mine' : '' })}${below}${who.length ? `<span class="mmeta">${who.join(', ')}</span>` : ''}</div>`;
     }).join('');
-    return `<div class="drow"><div class="dlab"><b>Вера</b><span>${p.faiths.length ? p.faiths.map(f => esc(D.FAITHS[f].name)).join(' и ') : 'принять — бесплатно, когда хватает значков'}${mx > 1 ? ` · можно ${mx}` : ''}</span></div><div class="dcards">${cards}</div></div>`;
+    return `<div class="drow"><div class="dlab"><b>Вера</b><span>${p.faiths.length ? p.faiths.map(f => esc(D.FAITHS[f].name)).join(' и ') : 'принять — бесплатно, по условию веры'}${mx > 1 ? ` · можно ${mx}` : ''}</span></div><div class="dcards">${cards}</div></div>`;
   }
 
   // ---------- лист «Мой двор»: всё, что работает постоянно, и колода ----------
@@ -3645,9 +3686,8 @@
   }
   // лист веры (v10.16): два её ритуала; лист ритуала — как проходят условия
   function faithRitualsHtml(f) {
-    const ids = Object.keys(D.RITUALS || {}).filter(id => D.RITUALS[id].faith === f);
-    if (!ids.length) return '';
-    return `<div class="fcards"><div class="fch"><b>Ритуалы</b><span>два на выбор, чудо — с каждого</span></div><div class="pgrid">${ids.map(id => pslot(pcard('ritual', id), ritBtn(id, true))).join('')}</div></div>`;
+    if (!D.RITUALS[f]) return '';
+    return `<div class="fcards"><div class="fch"><b>Ритуал</b><span>один на веру — чудо до конца игры</span></div><div class="pgrid">${pslot(pcard('ritual', f), ritBtn(f, true))}</div></div>`;
   }
   // v10.17 (ответ владельца 2.3): карта веры на столе открывает лист веры, обряд — этой кнопкой, без подтверждения
   function riteBtn(f) {
@@ -3663,20 +3703,17 @@
     if (!S || WATCH || !modOn('faith')) return '';
     const p = S.players[ME], W = D.RITUALS[id];
     if (!p || !W || !(p.faiths || []).includes(W.faith) || !E.ritualOn(S, id)) return '';
-    const run = E.ritualSlots(p).map(k => p[k]).find(r => r.id === id), n = run ? run.marks.filter(Boolean).length : 0;
-    if ((p.miracles || []).includes(id)) return compact ? '<span class="pmeta"><span class="own">🌟 чудо ваше</span></span>' : '<p class="note">🌟 Ритуал пройден — чудо ваше.</p>';
-    if (run) return compact ? `<span class="pmeta"><span class="own">✨ идёт · ${n} из ${W.steps.length}</span></span>` : `<p class="note">✨ Ритуал идёт: отметок ${n} из ${W.steps.length}. Жертва и милостыня — на странице «Двор».</p>`;
-    const why = isMyTurn() ? E.ritualBlock(S, p, id) : 'Начать — в свой ход';
-    const room = !p.ritual || (E.twoRit(p) && !p.ritual2); // Гертруда: второй ритуал рядом с первым
-    const b = `<button class="btn small ${why ? '' : 'primary'}" data-act="ritstart" data-id="${id}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : !p.ritual ? '✨ Начать ритуал' : room ? '✨ Начать второй ритуал' : 'Начать вместо текущего'}</button>`;
-    return compact ? b : `<p class="note">${b}${!room && !why ? ' Отметки текущего ритуала сгорят.' : ''}</p>`;
+    if (E.faithDone(p, W.faith)) return compact ? '<span class="pmeta"><span class="own">🌟 чудо ваше</span></span>' : '<p class="note">🌟 Ритуал пройден — чудо ваше.</p>';
+    const why = isMyTurn() ? E.ritualBlock(S, p, id) : 'Провести — в свой ход';
+    const b = `<button class="btn small ${why ? '' : 'primary'}" data-act="ritstart" data-id="${id}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : '✨ Провести ритуал'}</button>`;
+    return compact ? b : `<p class="note">${b}</p>`;
   }
   function ritualRows(id) {
-    const W = D.RITUALS[id];
-    return exHtml([['Начать', `в свой ход, без действия: вы приняли «${esc(D.FAITHS[W.faith].name)}», на вас нет грехов и Проклятой реликвии`],
-      ['Один на веру', 'у каждой веры можно пройти только один из двух её ритуалов; оба — с Аббатисой Гертрудой'],
-      ['Условия', 'в любом порядке. Жертва и милостыня — кнопкой на странице «Двор»; сбор — как только это у вас есть (руины не в счёт); подвиг — после начала ритуала; воздержание — ходы подряд'],
-      ['Грех', 'сжигает отметки ритуала, а готовое чудо молчит, пока грех лежит. Отреклись от веры — чудеса этой веры уходят', 'hl']]);
+    const W = D.RITUALS[id], c = S && S.players[ME] ? E.ritualCost(S, S.players[ME]) : { cards: D.RULES.ritualCards, estates: D.RULES.ritualEstates, alms: D.RULES.ritualAlms };
+    return exHtml([['Когда', `в свой ход, без действия: вы исповедуете «${esc(D.FAITHS[W.faith].name)}», нет Проклятой реликвии${D.FAITHS[W.faith].sinOk ? '' : ' и грехов'}`],
+      ['Что отдать', `${esc(D.ritualText(W, c.cards, c.estates, c.alms))} — всё сразу. Карты — из колоды, руки и сброса, на ваш выбор; владения — любые ваши, и в руинах`],
+      ['Награда', `чудо «${esc(W.miracle.name)}» — до конца игры. Один ритуал на веру`],
+      ['Грех', D.FAITHS[W.faith].sinOk ? 'этой вере не мешает: ни ритуалу, ни чуду' : 'с грехом ритуал не провести, а готовое чудо молчит, пока грех не убран из игры. Отреклись от веры — её чудо уходит', 'hl']]);
   }
   const exHtml = (rows) => !rows.filter(Boolean).length ? '' : `<div class="ex">${rows.filter(Boolean).map(([k, v, cls]) => `<div class="ex-r${cls ? ' ' + cls : ''}"><div class="ex-k">${k}</div><div class="ex-v">${v}</div></div>`).join('')}</div>`;
 
@@ -3695,7 +3732,7 @@
   function courtRows(id) {
     const c = D.COURT[id], atk = attackOf(id);
     if (c && c.scheme) return [['Что это', 'Беда: не покупается. Открылась в ряду двора — один раз бьёт того, чья покупка её открыла (или того, чей ход), и уходит из игры.', 'hl']];
-    if (c && c.sin) { const me = S && S.players[ME], ok = me && !WATCH && E.sinCond(S, me, c.sin); return [['Как взять', `Грех лежит открыто. Условие выполнено у кого-то — он уходит в колоду двора; из ряда двора его берёт только тот, у кого условие выполнено: 0🪙, без действия.${S && !WATCH ? ` Сейчас у вас условие ${ok ? 'выполнено' : 'не выполнено'}.` : ''}`, 'hl'], ['Потом', 'Взяли — «Сейчас», и грех замешивается в вашу колоду. Сыграли — эффект сверху карты. Наказание — пока грех ваш: в колоде, руке или сбросе. Отставка не убирает; убрать — только «уберите из игры», и грех снова лежит открыто.']]; }
+    if (c && c.sin) { const me = S && S.players[ME], ok = me && !WATCH && E.sinTake(S, me, c.sin); return [['Как взять', `Грех лежит открыто. Условие выполнено у кого-то — он уходит в колоду двора; из ряда двора его берёт только тот, у кого условие выполнено: 0🪙, без действия.${S && !WATCH ? ` Сейчас у вас условие ${ok ? 'выполнено' : 'не выполнено'}.` : ''}`, 'hl'], ['Потом', 'Взяли — «Сейчас», и грех замешивается в вашу колоду. Сыграли — эффект сверху карты. Наказание — пока грех ваш: в колоде, руке или сбросе. Отставка не убирает; убрать — только «уберите из игры», и грех снова лежит открыто.']]; }
     if (atk === 'spy') return [['Нападение', 'Подсылает шпиона: сыграйте в свой ход — игра спросит, к кому.', 'hl']];
     if (atk) return [['Нападение', 'Начинает осаду: сыграйте в свой ход — игра спросит, кого осаждать.', 'hl']];
     return [];
@@ -4443,8 +4480,8 @@
       return `<p class="note">Карты общего стола в колоды не замешиваются.</p>`
         + (() => { const ids = part('faith'); if (!ids.length) return '';
           // каждая вера — со своими двумя картами: их кладёт в сброс первый, кто её примет
-          return `${sec('Веры', `${cnt(ids.length)}, в партии — ${R.faithInGame || 4}: по одной каждого направления`)}<p class="note">Рядом с каждой верой — её карты веры. На рынок они не идут: первый, кто примет веру, кладёт их в свой сброс. Отрёкся — карты возвращаются к вере.</p>`
-            + ids.map(f => { const F = D.FAITHS[f]; return `<div class="fgroup"><h4 class="fgh">${esc(F.name)}<span>${D.SYM[F.dir] || ''} ${esc((D.DIRS[F.dir] || {}).name || '')}</span></h4>${grid([slot('faith', f), ...(F.cards || []).filter(id => D.COURT[id]).map(id => slot('court', id, '<span>карта веры</span>')), ...Object.keys(D.RITUALS || {}).filter(id => D.RITUALS[id].faith === f && show('ritual', id)).map(id => slot('ritual', id, '<span>ритуал</span>'))])}</div>`; }).join(''); })()
+          return `${sec('Веры', `${cnt(ids.length)}, в партии — ${R.faithInGame || 4} случайные`)}<p class="note">Рядом с каждой верой — её карты веры. На рынок они не идут: первый, кто примет веру, кладёт их в свой сброс. Отрёкся — карты возвращаются к вере.</p>`
+            + ids.map(f => { const F = D.FAITHS[f]; return `<div class="fgroup"><h4 class="fgh">${F.icon || ''} ${esc(F.name)}<span>${esc(F.theme || '')}</span></h4>${grid([slot('faith', f), ...(F.cards || []).filter(id => D.COURT[id]).map(id => slot('court', id, '<span>карта веры</span>')), ...Object.keys(D.RITUALS || {}).filter(id => D.RITUALS[id].faith === f && show('ritual', id)).map(id => slot('ritual', id, '<span>ритуал</span>'))])}</div>`; }).join(''); })()
         + ((D.MODULES.unions || {}).hidden ? '' : blk('prov', 'Провинции', () => 'союз — каждые 3 владения'))
         + blk('rule', 'Зависть и поддержка', cnt)
         + blk('module', 'Карты модулей', cnt)
@@ -4858,7 +4895,6 @@
       case 'fetch': return { ok: !!(await E.fetchCard(S, p, String(m.id))) };
       case 'sinpurge': { let k = m.k | 0; if (m.id && p.hand[k] !== m.id) k = p.hand.indexOf(String(m.id)); return Object.assign({}, E.sinPurge(S, p, k)); }
       case 'ritstart': return Object.assign({}, await E.startRitual(S, p, String(m.id)));
-      case 'ritact': return Object.assign({}, await E.ritualAct(S, p, m.i | 0, m.s === 'ritual2' ? 'ritual2' : 'ritual'));
       case 'loan': return Object.assign({}, E.takeLoan(S, p));
       case 'deposit': { const r = Object.assign({}, E.depositGold(S, p)); if (r.ok) r.note = `🏦 Во вкладе ${r.total}🪙 — в начале каждого хода +${r.total}🪙`; return r; }
       case 'delist': { const r = Object.assign({}, await E.delistCard(S, p, String(m.src), m.k | 0, m.id != null ? String(m.id) : null)); if (r.ok && r.now) r.note = `На рынке вместо неё — «${(m.src === 'court' ? D.COURT[r.now] : D.ESTATES[r.now]).name}»`; return r; }
@@ -5064,7 +5100,7 @@
     // нажатие мимо кнопок на столе снимает выбор с карты руки
     if (!el) { if (selCard && e.target.closest('.board') && !e.target.closest('.handz .hcard')) { selCard = null; schedule(); } return; }
     if (el.disabled) return;
-    if (el.closest('.scrim') && !['new', 'info-estate', 'info-court', 'info-ban', 'zoom', 'fetch', 'discard-seat', 'res', 'pile', 'sinpurge', 'ritstart', 'ritact', 'rite-go', 'loan', 'deposit', 'delist', 'cycle', 'swap'].includes(el.dataset.act)) return;
+    if (el.closest('.scrim') && !['new', 'info-estate', 'info-court', 'info-ban', 'zoom', 'fetch', 'discard-seat', 'res', 'pile', 'sinpurge', 'ritstart', 'rite-go', 'loan', 'deposit', 'delist', 'cycle', 'swap'].includes(el.dataset.act)) return;
     const a = el.dataset.act;
     const p = S ? S.players[ME !== null ? ME : S.cur] : null;
     switch (a) {
@@ -5179,7 +5215,6 @@
         else if (k === 'adopt' || k === 'fair') { if (!L.big) { drawer = k === 'adopt' ? 'regalia' : 'market'; selCard = null; schedule(); } else { const c = document.querySelector(k === 'adopt' ? '.shopcol > .shop.rg' : '.shopcol > .shop.mk'); if (c) c.scrollIntoView({ block: 'nearest' }); } }
       } break;
       case 'ritstart': if (isMyTurn()) { e.stopPropagation(); const id = el.dataset.id; closeLooseSheets(); if (guest()) netDo('ritstart', { id }); else guarded(async () => { const r = await E.startRitual(S, p, id); if (!r.ok) toast(esc(r.why || 'Нельзя')); }); } break;
-      case 'ritact': if (isMyTurn()) { e.stopPropagation(); const i = +el.dataset.i, rs = el.dataset.s === 'ritual2' ? 'ritual2' : 'ritual'; closeLooseSheets(); if (guest()) netDo('ritact', { i, s: rs }); else guarded(async () => { const r = await E.ritualAct(S, p, i, rs); if (!r.ok) toast(esc(r.why || 'Нельзя')); }); } break;
       case 'loan': if (isMyTurn()) { e.stopPropagation(); closeLooseSheets(); doLoan(p); } break; // v10.21: Клара, Евстафий, Ортензия — кнопки в «Дворе»
       case 'deposit': if (isMyTurn()) { e.stopPropagation(); closeLooseSheets(); doDeposit(p); } break;
       case 'cycle': if (isMyTurn()) { e.stopPropagation(); closeLooseSheets(); doCycle(p); } break;
@@ -5224,6 +5259,7 @@
   // (v10.11: шесть бед двора убраны; беда на рынке или в колоде двора раньше проходила проверку и могла сломать партию)
   function saveFits(x) {
     if (x.rv !== 11) return false; // 11.0 — новая игра: партии 10.x не продолжаются (решение владельца)
+    if ((x.rq || 0) < 4) return false; // 11.4 — новые веры и ритуалы: партии 11.3 и раньше не продолжаются (решение владельца)
     try {
       // v10.14: карту проверяем и по виду — беды двора «Сглаз», «Проклятая реликвия» и «Заговор» стали проклятиями-владениями,
       // и такая карта в руке или колоде двора из прошлой версии сломала бы партию

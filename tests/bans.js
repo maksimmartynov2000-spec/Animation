@@ -56,19 +56,12 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   const s4 = await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; return { hand: a.hand.includes('spicer'), row: S.courtRow[0] }; });
   ok('Ортензия: обмен сделан', s4.hand && s4.row === 'scribe', JSON.stringify(s4));
   await closeAll();
-  // 5. Гертруда: два ритуала; кнопка «Начать второй ритуал»
-  await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; S.faithRow[0] = 'grain'; a.faiths = ['grain']; a.lords = ['gertrude']; a.ritual = null; a.ritual2 = null; a.miracles = []; V.redraw(); });
+  // 5. 11.4, Гертруда: ритуалу хватит 3 карт ролей веры и 3 владений
+  await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; S.faithRow[0] = 'grain'; a.faiths = ['grain']; a.lords = ['gertrude']; a.miracles = []; for (const z of ['deck', 'hand', 'discard']) a[z] = a[z].filter(id => !['merchant', 'priest'].includes((DATA.COURT[id] || {}).role)); V.redraw(); });
   await p.waitForTimeout(400);
   await p.click('.myb'); await p.waitForTimeout(700);
-  await me(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const b = s && s.querySelector('[data-act="ritstart"][data-id="grain_a"]'); if (b) b.click(); }); await p.waitForTimeout(700); await myTurn();
-  await p.click('.myb'); await p.waitForTimeout(700);
-  const s5 = await me(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const b = s && s.querySelector('[data-act="ritstart"][data-id="grain_b"]'); return b ? b.innerText : null; });
-  ok('Гертруда: «Начать второй ритуал»', /второй ритуал/.test(s5 || ''), s5);
-  await me(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const b = s && s.querySelector('[data-act="ritstart"][data-id="grain_b"]'); if (b) b.click(); }); await p.waitForTimeout(700); await myTurn();
-  await p.click('.myb'); await p.waitForTimeout(700);
-  const s6 = await me(() => { const V = window.__VD, a = V.S.players[V.ME], s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return { r1: a.ritual && a.ritual.id, r2: a.ritual2 && a.ritual2.id, blocks: s ? s.querySelectorAll('.ritw').length : 0, acts: s ? [...s.querySelectorAll('[data-act="ritact"]')].map(x => x.dataset.s).join(',') : '', badge: (document.querySelector('.myb') || {}).innerText || '' }; });
-  ok('Гертруда: два ритуала идут, на «Дворе» оба', s6.r1 === 'grain_a' && s6.r2 === 'grain_b' && s6.blocks === 2 && /ritual2/.test(s6.acts), JSON.stringify(s6));
-  ok('кнопка «Двор»: отметки обоих ритуалов', (s6.badge.match(/✨/g) || []).length === 2, s6.badge);
+  const s5 = await me(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return s ? [...s.querySelectorAll('.ritl li .rst')].map(x => x.innerText.trim()) : []; });
+  ok('Гертруда: ритуалу нужно 3 карты и 3 владения', s5.length === 3 && s5[0] === '0 из 3' && (s5[1] === '✓' || /из 3$/.test(s5[1])), JSON.stringify(s5));
   await closeAll();
   // 6. 11.3, Климент: раз в ход, без действия — грех из руки уходит из игры и снова лежит открыто
   await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; a.lords = ['clement']; S.sinPool = S.sinPool.filter(x => x !== 'sin_sloth'); a.hand.push('sin_sloth'); a.turn.sinPurged = false; V.redraw(); });

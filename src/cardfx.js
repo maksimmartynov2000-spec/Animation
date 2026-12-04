@@ -91,6 +91,7 @@
       switch (k) {
         case 'gold': return { v: `+${a}`, i: 'gold' };
         case 'envyGold': return { v: `+${a}`, i: 'gold', c: 'за каждое знамя отставания от лидера' };
+        case 'goldPerSin': return { v: `+${a}`, i: 'gold', c: 'за каждый ваш грех' };
         case 'draw': return { v: `+${a}`, i: 'card', c: plural(a, 'карта', 'карты', 'карт') };
         case 'temp': return { v: `+${b}`, i: a, c: 'до конца хода' };
         case 'goldPerCraft': return { v: `+${a}`, i: 'gold', x: 'craft', c: 'за каждое ваше Ремесло' };
