@@ -53,7 +53,7 @@ const MODS = (ARGS.mods || 'lords,great,faith,plots,seats,unions,balance,sieges,
           if (sh.classList.contains('mini')) { const rb = sh.querySelector('[data-ret]'), shown = !!rb && rb.getClientRects().length > 0; if (shown && Math.random() < 0.7) { rb.click(); return 'sheet-return'; } const dc = document.querySelector('.board.d-open .drawer [data-act="drawer-close"]'); if (vis(dc)) { dc.click(); return 'drawer-close'; } if (shown) { rb.click(); return 'sheet-return'; } }
           const opts = [...sh.querySelectorAll('[data-v]')].filter(vis);
           if (opts.length) { pick(opts).click(); return 'sheet:' + title.slice(0, 40); }
-          const acts = [...sh.querySelectorAll('[data-act="purge"], [data-act="fetch"], [data-act="discard-seat"]')].filter(vis);
+          const acts = [...sh.querySelectorAll('[data-act="sinpurge"], [data-act="fetch"], [data-act="discard-seat"]')].filter(vis);
           if (acts.length && Math.random() < 0.5) { const el = pick(acts); el.click(); return 'sheetact:' + el.dataset.act; }
           const tog = [...sh.querySelectorAll('[data-i], [data-id].opt')].filter(vis);
           if (tog.length && Math.random() < 0.6) { pick(tog).click(); return 'toggle:' + title.slice(0, 40); }

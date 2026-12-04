@@ -57,7 +57,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   ok('Ортензия: обмен сделан', s4.hand && s4.row === 'scribe', JSON.stringify(s4));
   await closeAll();
   // 5. Гертруда: два ритуала; кнопка «Начать второй ритуал»
-  await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; S.faithRow[0] = 'grain'; a.faiths = ['grain']; a.lords = ['gertrude']; a.sins = []; a.ritual = null; a.ritual2 = null; a.miracles = []; V.redraw(); });
+  await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; S.faithRow[0] = 'grain'; a.faiths = ['grain']; a.lords = ['gertrude']; a.ritual = null; a.ritual2 = null; a.miracles = []; V.redraw(); });
   await p.waitForTimeout(400);
   await p.click('.myb'); await p.waitForTimeout(700);
   await me(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const b = s && s.querySelector('[data-act="ritstart"][data-id="grain_a"]'); if (b) b.click(); }); await p.waitForTimeout(700); await myTurn();
@@ -70,17 +70,16 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   ok('Гертруда: два ритуала идут, на «Дворе» оба', s6.r1 === 'grain_a' && s6.r2 === 'grain_b' && s6.blocks === 2 && /ritual2/.test(s6.acts), JSON.stringify(s6));
   ok('кнопка «Двор»: отметки обоих ритуалов', (s6.badge.match(/✨/g) || []).length === 2, s6.badge);
   await closeAll();
-  // 6. Климент: после броска — снять проклятие бесплатно
-  await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; a.lords = ['clement']; a.estates.push({ uid: S.uid++, id: 'evileye', by: 1 }); V.redraw(); });
-  await p.evaluate(() => { const r = document.querySelector('.abar [data-act="roll"][data-n="2"]') || document.querySelector('.abar [data-act="roll"]'); if (r) r.click(); }); await p.waitForTimeout(2600);
-  await p.evaluate(() => { const b = document.querySelector('.abar [data-act="adj-ok"]'); if (b) b.click(); }); await p.waitForTimeout(900); await myTurn();
+  // 6. 11.3, Климент: раз в ход, без действия — грех из руки уходит из игры и снова лежит открыто
+  await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; a.lords = ['clement']; S.sinPool = S.sinPool.filter(x => x !== 'sin_sloth'); a.hand.push('sin_sloth'); a.turn.sinPurged = false; V.redraw(); });
+  await p.waitForTimeout(400);
   const b0 = await me(() => window.__VD.S.players[window.__VD.ME].turn.buysUsed);
   await p.click('.myb'); await p.waitForTimeout(700);
-  const s7 = await me(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const b = s && s.querySelector('[data-act="purge"]'); return b ? `${b.innerText}:${b.disabled}` : null; });
-  ok('Климент: «Снять · бесплатно»', /бесплатно:false/.test(s7 || ''), s7);
-  await p.click('.scrim:not(.out) [data-act="purge"]'); await p.waitForTimeout(700); await myTurn();
-  const s8 = await me(() => { const V = window.__VD, a = V.S.players[V.ME]; return { bad: a.estates.some(e => DATA.ESTATES[e.id].bad), used: a.turn.buysUsed }; });
-  ok('Климент: проклятие снято, действие не потрачено', !s8.bad && s8.used === b0, JSON.stringify(s8));
+  const s7 = await me(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const b = s && s.querySelector('[data-act="sinpurge"]'); return b ? `${b.innerText.replace(/\s+/g, ' ')}:${b.disabled}` : null; });
+  ok('Климент: на «Дворе» — «Убрать из игры» у греха в руке', /Убрать из игры:false/.test(s7 || ''), s7);
+  await p.click('.scrim:not(.out) [data-act="sinpurge"]'); await p.waitForTimeout(700); await myTurn();
+  const s8 = await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; return { hand: a.hand.includes('sin_sloth'), open: S.sinPool.includes('sin_sloth') || S.courtDeck.includes('sin_sloth'), used: a.turn.buysUsed }; });
+  ok('Климент: грех убран из игры и снова открыт, действие не потрачено', !s8.hand && s8.open && s8.used === b0, JSON.stringify(s8));
   await closeAll();
   // 7. окна вопросов: Вольфрада и Мирон
   await me(() => { const V = window.__VD, a = V.S.players[V.ME]; a.greats = ['wolfrada']; a.vassals = ['miron']; window.__q7 = V.ask({ type: 'freeSiege', bonus: 4, fee: 3, options: [{ i: 1 - V.ME, p: 0.42, A: 9, D: 10, loot: 2, gold: 5 }] }); });
