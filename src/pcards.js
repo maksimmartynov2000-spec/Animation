@@ -43,7 +43,7 @@
   const ROLE_ICO = { merchant: 'trade', scholar: 'sci', knight: 'war', spy: 'int', priest: 'faith' };
   // направления знамён: цвет полосы; ярусы: металл рамки
   const DIRC = { trade: ['#a8781c', '#6e4d0c'], sci: ['#2b5ca3', '#1d3f72'], war: ['#ab3434', '#7a2222'], int: ['#683c88', '#48295f'], faith: ['#1f7a74', '#134f4b'] };
-  const TIERM = { v: { name: 'Вассал', metal: '#b07a43', icon: '🚩' }, l: { name: 'Лорд', metal: '#c8ccd4', icon: '👑' }, g: { name: 'Великий лорд', metal: '#e8c45a', icon: '🧭' } };
+  const TIERM = { v: { name: 'Вассал', metal: '#b07a43', icon: '🚩' }, l: { name: 'Барон', metal: '#c8ccd4', icon: '👑' }, g: { name: 'Герцог', metal: '#e8c45a', icon: '🧭' } };
   const FAITHC = { grain: ['#b8902a', '#6e5414'], star: ['#3e5fa8', '#22346b'], flame: ['#b5462a', '#6e2412'], shade: ['#4a3f63', '#271f38'],
     bounty: ['#c49a3a', '#7a5a14'], seer: ['#4f7cc0', '#284780'], blade: ['#c0603e', '#7a3018'], circle: ['#6d5a8f', '#3a2c55'],
     cathedral: ['#2f8c84', '#165550'], ash: ['#5f6a72', '#30383e'], harvest: ['#5f9a5a', '#2f5a2c'], mercy: ['#6aa6a0', '#2f5f5a'] };
@@ -55,7 +55,7 @@
   const MODC = { lords: GREAT, great: FOREIGN, faith: ['#1f7a74', '#134f4b'], plots: ['#4f5fa8', '#2a3166'], balance: ['#6e5a8a', '#3f3152'], unions: PROVC.N,
     sieges: ['#ab3434', '#7a2222'], spy: ['#683c88', '#48295f'], bad: ['#5a4f53', '#221d1e'], holds: ['#5a3f9a', '#2c1f55'], seats: ['#8a2f55', '#5a1a37'], sets: ['#7a5e40', '#523e29'],
     conflict: ['#ab3434', '#7a2222'], court: ['#8a2f55', '#5a1a37'] };
-  const MOD_CARDS = ['sets', ...(D.MODULE_PICK || D.MODULE_KEYS)]; // лорды — в основе, «Баланс» убран
+  const MOD_CARDS = ['sets', ...(D.MODULE_PICK || D.MODULE_KEYS)]; // бароны — в основе, «Баланс» убран
   const PROV = { N: 'Север', S: 'Юг', E: 'Восток', W: 'Запад' };
   // плотные карты: мелкий текст эффектов ужат, чтобы влезло с запасом 3% (считает cards/fit.js)
   const FIT = {"h:rose":10.82,"h:sun":10.88,"e:throneroom":0.86,"e:belltower":0.95,"b:heir_rose":0.82,"b:heir_sun":0.82,"r:grain_a":10.96,"r:grain_b":10.9,"r:harvest_a":10.9,"r:harvest_b":10.96,"r:seer_a":10.9,"r:seer_b":10.87,"r:star_a":10.96,"r:star_b":10.9,"r:flame_a":10.9,"r:flame_b":10.9,"r:blade_a":10.96,"r:blade_b":10.9,"r:shade_a":10.9,"r:shade_b":10.9,"r:cathedral_a":10.96,"r:cathedral_b":10.96,"e:shrine":0.86,"e:citadel":10.99,"e:harvesttemple":0.86,"e:granary":0.89,"e:runestone":0.86,"e:chancery":11,"e:port":0.86,"e:thieves":0.89,"e:embassy":0.89,"e:falsetax":10.82,"e:blight":10.82,"e:plaguehouse":10.93,"e:banditpost":10.8,"e:ashes":10.82,"c:trebuchet":11,"c:firebugs":11,"c:eavesdrop":11,"c:tallyman":11,"c:ambushers":11,"c:wolfpack":11,"c:reliquary":11,"c:ordershield":11,"c:sappers":11,"c:siegeband":11,"c:blackmailer":10.97,"c:ram":11,"c:recruiter":11,"c:dreamer":0.91,"c:astrologer":0.99,"c:chronicler":10.9,"c:augur":0.99,"c:huntsman":0.97,"c:cupbearer":0.93,"c:bearhoard":0.98,"h:deer":10.76,"h:owl":11,"h:wolf":0.82,"h:serpent":10.85,"h:bear":11,"h:lion":11,"b:martin":11,"b:anselm":0.91,"b:alberich":11,"b:albin":0.9,"b:theodor":11,"b:gottfried":10.85,"b:bertrand":0.9,"b:robert":0.9,"b:hagen":11,"b:maurice":0.9,"b:isolde":11,"b:guillaume":0.9,"b:rowena":11,"b:irmina":0.9,"b:bruno":11,"b:warden":0.9,"b:gregory":11,"b:sebastian":11,"b:heir_deer":0.9,"b:heir_owl":0.91,"b:heir_wolf":11,"b:heir_serpent":0.9,"b:heir_bear":11,"b:heir_lion":11,"b:aldo":10.99,"b:edward":10.93,"b:otto":10.99,"b:oberon":0.93,"f:grain":10.84,"f:harvest":10.84,"f:seer":10.8,"f:star":10.8,"f:flame":10.96,"f:blade":10.8,"f:shade":10.84,"f:cathedral":10.87,"p:N":10.9,"p:S":10.84,"p:E":10.9,"p:W":10.9,"m:sets":0.89,"m:faith":10.87,"m:sieges":0.84,"m:bad":0.84,"m:court":0.84,"e:evileye":10.82,"e:cursedrelic":10.82,"e:schemer":10.82,"c:sin_pride":10.95,"c:sin_wrath":10.95,"c:sin_envy":10.95,"c:sin_sloth":10.95,"c:sin_lust":10.95,"c:penance":10.9,"b:beatrice":11,"b:eustace":11,"b:morena":11,"b:clement":11,"b:gautier":10.86,"b:valdemar":11,"b:gertrude":11,"b:dietrich":11,"b:morvena":11,"b:hieronymus":11,"b:lucrezia":10.8,"b:ortensia":11,"b:wolfrada":11,"b:celestin":11};
@@ -137,7 +137,7 @@
       <div class="pc-foot">${c.rule ? `<span class="pc-fl">${mtagOf('faith')}<span class="pc-basic">у каждой веры</span></span><span></span>` : left + right}</div>`));
   }
 
-  // ---------- Дома, вассалы, лорды, сезоны, титулы, провинции — общий шаблон ----------
+  // ---------- Дома, вассалы, бароны, сезоны, титулы, провинции — общий шаблон ----------
   const reqHtml = (req) => {
     if (req && req.unions) return `<span class="pc-req"><span class="pc-k">Нужно</span>${req.unions} союза провинций</span>`;
     const icons = ['sci', 'war', 'int'].flatMap(s => Array((req && req[s]) || 0).fill(s)).map(k => ico(k)).join('');
@@ -171,7 +171,7 @@
       const pr = Object.assign({}, b.prod); pr[b.dir] = (pr[b.dir] || 0) + 1;
       // условия найма — одной строкой: награда, содержание, надбавка (пояснения — в памятке и правилах)
       // условия найма — строками: скидка за значки, награда, содержание, надбавка
-      const TW = { v: 'вассалы', l: 'лорды', g: 'великие лорды' };
+      const TW = { v: 'вассалы', l: 'бароны', g: 'герцоги' };
       const line = (k, t) => `<div class="pc-tline"><b>${k}</b> ${t}</div>`;
       const takeTxt = b.take ? b.take.map(op => op[0] === 'gold' ? `+${op[1]}🪙` : op[0] === 'draw' ? `возьмите ${D.cards(op[1])}` : op[0] === 'unseat' ? 'опала — прогоните одного придворного соперника в его сброс' : D.fxLine(op)).join(', ') : '';
       const terms = [
@@ -229,8 +229,8 @@
         const P = D.PRESETS, goal = (ks) => R.needV + (ks.includes('lords') ? R.needL : 0) + (ks.includes('great') ? R.needG : 0);
         return { key: 'm_sets', c: MODC.sets, icon: '🎲', name: 'Длина партии', type: 'Как собрать партию', fx: `<div class="pc-mod">
           ${row('Короткая', `Только вассалы (содержание ${R.vassalUpkeep}🪙). Цель — ${R.needV} вассалов.`)}
-          ${row('Средняя', `+ лорды (содержание ${R.lordUpkeep}🪙). Цель — ${R.needV} вассалов и ${R.needL} лорда.`)}
-          ${row('Длинная', `+ великие лорды (содержание ${R.greatUpkeep}🪙). Цель — ещё ${R.needG} великих лорда.`)}
+          ${row('Средняя', `+ бароны (содержание ${R.lordUpkeep}🪙). Цель — ${R.needV} вассалов и ${R.needL} барона.`)}
+          ${row('Длинная', `+ герцоги (содержание ${R.greatUpkeep}🪙). Цель — ещё ${R.needG} герцога.`)}
           <p>Модули «Вера», «Осады», «Шпионаж», «Беды», «Твердыни», «Двор» — с любой длиной: добавьте карты с их меткой.</p></div>`, left: 'памятка' };
       }
       const M = D.MODULES[id];
@@ -238,7 +238,7 @@
       const ids = (g) => Object.keys(N[g] || {}).filter(x => String(N[g][x]).split(/[|&]/).some(y => mem.includes(y)));
       const hs = ids('house').map(h => D.HOUSES[h].name), ct = ids('court').filter(x => !D.COURT[x].sig).map(x => q(D.COURT[x].name)), hl = ids('estate').filter(x => D.ESTATES[x].t === 'hold'), cu = ids('estate').filter(x => D.ESTATES[x].t === 'bad'), es = ids('estate').filter(x => D.ESTATES[x].t !== 'hold' && (cu.length <= 2 || D.ESTATES[x].t !== 'bad')).map(x => q(D.ESTATES[x].name)).concat(cu.length > 2 ? [`${cu.length} проклятий в колоду владений`] : []).concat(hl.length ? [`ряд 🟪 Твердынь (${hl.length} видов)`] : []); // v10.25: длинный список проклятий — числом
       const nT = (t) => Object.keys(D.BAN).filter(b => D.BAN[b].tier === t && !D.BAN[b].heir).length;
-      const OWN = { lords: `колоду лордов (${nT('l')}), в ряду открыто ${R.lRow}; Наследников Домов`, great: `колоду великих лордов (${nT('g')}), в ряду открыто ${R.gRow}`, faith: `${Object.keys(D.FAITHS).length} карт вер, в партии ${R.faithInGame} — по одной каждого направления; по 3 карты каждой веры (лежат у веры)`,
+      const OWN = { lords: `колоду баронов (${nT('l')}), в ряду открыто ${R.lRow}; Наследников Домов`, great: `колоду герцогов (${nT('g')}), в ряду открыто ${R.gRow}`, faith: `${Object.keys(D.FAITHS).length} карт вер, в партии ${R.faithInGame} — по одной каждого направления; по 3 карты каждой веры (лежат у веры)`,
         balance: 'карты «Зависть» и «Народная поддержка»', unions: `${Object.keys(D.PROV).length} карты провинций`,
         seats: `${ids('court').filter(x => !D.COURT[x].sig).length} видов карт двора с меткой ${M.icon}, по 2 фамильных придворных на Дом`,
         court: `${ids('court').filter(x => !D.COURT[x].sig && !D.COURT[x].fam).length} видов карт двора с меткой ${M.icon}, по фамильному придворному на Дом` };
@@ -247,8 +247,8 @@
       const add = [OWN[id], ...hs, ...ctl, ...es, tagged].filter(Boolean);
       const RULE = {
         court: `Карту двора можно не сыграть, а отложить <b>замыслом</b> (мест ${R.plotSlots}): ⏳ подготовка сработает в начале вашего хода, замысел — на бросок (🎲) или покупку (🏷️), как написано на карте.`,
-        lords: `Для победы нужно ещё ${R.needL} лорда. Нанимают их действием, как вассалов; скидка за значки — до ${R.discCap.l}🪙. Каждый лорд даёт ещё место при дворе.`,
-        great: `Для победы нужно ещё ${R.needG} великих лорда. Каждый сразу даёт награду, но в начале каждого вашего хода — ${R.greatUpkeep}🪙 содержания; нечем платить — уходит, его замешивают в колоду. <b>Второе действие:</b> раз в ход можно заплатить ${R.extraAction}🪙 и сделать ещё одно действие.`,
+        lords: `Для победы нужно ещё ${R.needL} барона. Нанимают их действием, как вассалов, по напечатанной цене.`,
+        great: `Для победы нужно ещё ${R.needG} герцога. Каждый сразу даёт награду, но в начале каждого вашего хода — ${R.greatUpkeep}🪙 содержания; нечем платить — уходит, его замешивают в колоду. <b>Второе действие:</b> раз в ход можно заплатить ${R.extraAction}🪙 и сделать ещё одно действие.`,
         faith: `Хватает значков с карты веры — примите её в свой ход, бесплатно; вера у вас одна. Принявший первым кладёт в сброс 3 её карты. Ступени II и III — при 🕯${R.faithStage2} и 🕯${R.faithStage3}; обряд — раз в ход у каждой веры; обет — пока вы в вере. Отречься — ${R.renounceCost}🪙.`,
         plots: `Карту с ⏳ или замыслом можно не сыграть, а отложить рубашкой вверх. ⏳ подготовка сработает в начале вашего следующего хода; замысел — когда выполнится его условие: 🎲 бросок любого игрока или 🏷️ покупка. Потом карта — в сброс. Мест — ${R.plotSlots}.`,
         balance: `Единственный лидер по знамёнам в начале своего хода платит 1🪙 за каждое знамя отрыва. Кто отстаёт на ${R.supportGap} знамени и больше, берёт ${R.supportGold}🪙.`,
@@ -257,7 +257,7 @@
         spy: `Число на карте шпиона прибавьте к своим 🔗; у соперника — его 🔗 и 🧱. Каждый бросает 🎲: больше — удача. До броска жертва может откупиться.`,
         bad: `Проклятие покупают для соперника и сразу подбрасывают: шпионаж +${R.plantSpy || 3}🔗 против его 🔗 и 🧱. Удача — проклятие у него на столе, провал — его замешивают в колоду. Снять — действие и ${R.purgeCost || 2}🪙. Козни — разовые: сыграли — шпионаж +3🔗.`,
         holds: `Ряд из ${R.holdRow} твердынь. На вашем броске твердыня забирает золото у самого богатого соперника. Каждой — по одной у игрока, копий — по числу игроков.`,
-        seats: `Мест при дворе: ${R.courtSeats} + 1 за каждого лорда. Первый фамильный придворный сидит с начала, второй в колоде. Карту с блоком «При дворе» можно посадить вместо розыгрыша. Мест нет — сбросьте одного.`,
+        seats: `Мест при дворе: ${R.courtSeats} + 1 за каждого барона. Первый фамильный придворный сидит с начала, второй в колоде. Карту с блоком «При дворе» можно посадить вместо розыгрыша. Мест нет — сбросьте одного.`,
       };
       const none = id === 'plots' || id === 'court' ? ' Замыслы уже напечатаны на картах двора.' : '';
       return { key: `m_${id}`, c: MODC[id] || MODC.sets, icon: M.icon, name: M.name, type: 'Модуль', fx: `<div class="pc-mod">
@@ -435,7 +435,7 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
 .pc-misc .pc-lad img.ic { width: 3mm; height: 3mm; vertical-align: -0.5mm; }
 .pc-misc .pc-mod { width: 100%; display: grid; gap: 1.1mm; font-size: 2.65mm; line-height: 1.24; color: #3d3428; text-align: left; padding: 0 0.6mm; }
 .pc-misc .pc-mod p { margin: 0; }
-/* ярусы знамён: металл рамки — бронза (вассал), серебро (лорд), золото (великий лорд); цвет — направление */
+/* ярусы знамён: металл рамки — бронза (вассал), серебро (барон), золото (герцог); цвет — направление */
 .pcard.pc-tv { box-shadow: inset 0 0 0 1.1mm #b07a43, inset 0 0 0 1.4mm rgba(0,0,0,.25); }
 .pcard.pc-tl { box-shadow: inset 0 0 0 1.1mm #d9dde4, inset 0 0 0 1.4mm rgba(0,0,0,.25), inset 0 0 0 1.9mm #9aa1ad; }
 .pcard.pc-tg { box-shadow: inset 0 0 0 1.2mm #f1cf6b, inset 0 0 0 1.5mm rgba(0,0,0,.3), inset 0 0 0 2.1mm #c9952c; }
@@ -459,8 +459,8 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
   const BACKS = {
     estates: { label: 'ВЛАДЕНИЯ', c: ['#3f8c55', '#1f5531', '#0b2615'], emblem: 'castle', what: 'все владения' },
     court: { label: 'ДВОР', c: ['#9a2a31', '#611419', '#33080c'], emblem: 'fleur', what: 'Подать, карты двора, фамильные карты' },
-    lords: { label: 'ЛОРДЫ', c: ['#7a4ea3', '#43255f', '#1d0c2f'], emblem: 'crown', what: 'лорды' },
-    foreign: { label: 'ВЕЛИКИЕ ЛОРДЫ', c: ['#2f7f86', '#17474d', '#082226'], emblem: 'imperial', what: 'великие лорды' },
+    lords: { label: 'ЛОРДЫ', c: ['#7a4ea3', '#43255f', '#1d0c2f'], emblem: 'crown', what: 'бароны' },
+    foreign: { label: 'ВЕЛИКИЕ ЛОРДЫ', c: ['#2f7f86', '#17474d', '#082226'], emblem: 'imperial', what: 'герцоги' },
     houses: { label: 'ДОМА', c: ['#3a62a0', '#1c375f', '#0a172f'], emblem: 'banner', what: 'карты Домов и Наследники' },
     vassals: { label: 'ВАССАЛЫ', c: ['#8a5a2e', '#55341a', '#26160a'], emblem: 'shield', what: 'вассалы' },
     seasons: { label: 'СЕЗОНЫ', c: ['#b8642e', '#74391a', '#33170a'], emblem: 'hourglass', what: 'сезоны' },
@@ -569,7 +569,7 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
   }
 
   // ---------- печатный набор: сколько каких карт в коробке (на партию до maxPlayers игроков) ----------
-  // ключи — как у рисунков: e_ владения, c_ двор, f_ фамильные, h_ Дома, v_ вассалы, g_ лорды, s_ сезоны, t_ титулы, p_ провинции
+  // ключи — как у рисунков: e_ владения, c_ двор, f_ фамильные, h_ Дома, v_ вассалы, g_ бароны, s_ сезоны, t_ титулы, p_ провинции
   //   { n — всего; deck — в колоде рынка; start — стартовые копии по Домам; stock — общий запас; each — у каждого игрока }
   function kit() {
     const R = D.RULES, P = R.maxPlayers || 4, out = {};

@@ -36,7 +36,7 @@ for (const np in o.bySize) {
     const fmt = (m, nameOf) => Object.entries(m).sort((p, q) => q[1].win - p[1].win).map(([id, v]) => `${nameOf(id)} ${v.win}% (есть у ${v.own}%)`).join(' · ');
     console.log('владения к концу (победы владельцев):\n  ' + fmt(a.estates, id => DATA.ESTATES[id].name));
     console.log('двор (купившие):\n  ' + fmt(a.court, id => DATA.COURT[id].name));
-    console.log('великие лорды (взявшие):\n  ' + fmt(a.great, id => DATA.GREAT[id].name));
+    console.log('герцоги (взявшие):\n  ' + fmt(a.great, id => DATA.GREAT[id].name));
   }
   if (sec.includes('regalia')) {
     for (const h in DATA.HOUSES) console.log(`  ${H(h)} ` + DATA.HOUSES[h].regalia.map(r => { const v = a.regalia[r.id]; return v ? `${r.name}: №${v.order} р.${v.round} (${v.per})` : `${r.name}: —`; }).join(' · '));

@@ -20,7 +20,7 @@
     land: 'Земля', craft: 'Ремесло', raid: 'Набег', hold: 'Твердыня', bad: 'беда', provN: 'Север', provS: 'Юг', provE: 'Восток', provW: 'Запад', none: 'без роли',
     deer: 'Олени', owl: 'Совы', wolf: 'Волки', rose: 'Розы', serpent: 'Змеи', moon: 'Лунные', bear: 'Медведи', lion: 'Львы', eagle: 'Орлы', sun: 'Солнечные', econ: 'экономика',
     seat: 'место при дворе', guard: 'стража', card: 'карта', action: 'действие', siege: 'осада', trash: 'убрать из игры', reroll: 'переброс', shift: 'сдвиг броска', tag: 'скидка', dawn: 'в начале хода',
-    crown: 'лорд', foreign: 'великий лорд', spring: 'Весна', summer: 'Лето', autumn: 'Осень', winter: 'Зима', treasurer: 'Казначей', magister: 'Магистр', marshal: 'Маршал', whisperer: 'Тайный советник', landlord: 'Землевладелец', unifier: 'Объединитель', courtier: 'Первый при дворе', seigneur: 'Сеньор' };
+    crown: 'барон', foreign: 'герцог', spring: 'Весна', summer: 'Лето', autumn: 'Осень', winter: 'Зима', treasurer: 'Казначей', magister: 'Магистр', marshal: 'Маршал', whisperer: 'Тайный советник', landlord: 'Землевладелец', unifier: 'Объединитель', courtier: 'Первый при дворе', seigneur: 'Сеньор' };
   const src = Object.keys(MAP).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
   const RE = new RegExp(src, 'gu'), HAS = new RegExp(src, 'u');
   // слово вместе со значком («+2🪙», «⏳-замыслы») не разрывается переносом строки
