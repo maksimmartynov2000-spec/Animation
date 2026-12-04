@@ -16,7 +16,7 @@ const RULES11 = (() => {
     goldPerBanner: 'n', goldPerEstate: 'n', goldPerPlay: 'n', goldPerCapture: 'n n', perPlayed: 'card n', stageGold: 'n',
     drawPerStage: 'n', drawPerSym: 'sym n', siege: 'n', raze: 'n n? flag?', spy: 'n spyfx n?', ambush: 'n', levy: 'n', forage: 'sym n', board: 'n',
     fire: 'etype', landUp: 'n', sleep: 'n', raidNow: 'n?', truce: 'n?', trash: 'n', trashGold: 'n n',
-    siegeGold: 'n', spyGold: 'n', again: '', ruinBought: '',
+    siegeGold: 'n', spyGold: 'n', again: '', ruinBought: '', trashDiscard: 'n',
     echo: '', fetchOne: '', snatch: '', shield: '', ownRoll: '', swapEstate: '', swapHand: '', unseat: '',
   };
   const SPYFX = ['steal', 'sabotage', 'estate', 'poach', 'distract', 'lock', 'tax', 'riot', 'arson', 'denounce', 'slander', 'feast', 'handCard', 'grab', 'burn'];
@@ -41,10 +41,12 @@ const RULES11 = (() => {
   };
   const OPP = { oppRoll: 'roll', oppBuy: 'buy', oppHire: 'hire', oppRite: 'rite' };
   const WHAT = { court: 'карту двора', estate: 'владение', bad: 'проклятие', sin: 'грех' };
+  const ETNAME = { land: '🟦 Землю', craft: '🟩 Ремесло', raid: '🟥 Набег' };
   const DICE = { dbl: 'выпал дубль', even: 'оба кубика чётные', odd: 'оба кубика нечётные', adj: 'на кубиках соседние числа' };
 
   // условие двух кубиков; на одном кубике ни одно из них не выполняется
   function diceOk(cond, vals) {
+    if (Array.isArray(cond)) return cond.some(c => diceOk(c, vals)); // 11.2: список условий — подходит любое
     if (!vals || vals.length !== 2) return false;
     const [a, b] = vals;
     switch (cond) {
@@ -62,10 +64,11 @@ const RULES11 = (() => {
     else if (OPP[on.ev]) { if (OPP[on.ev] !== ev || mine !== false) return false; }
     else if (on.ev !== ev || mine === false) return false;
     if (on.what && ctx.what !== on.what) return false;
+    if (on.etype && ctx.etype !== on.etype) return false; // 11.2: вид владения (Аббат Освин — 🟦 Земля)
     // условие броска: дубль / чётные / нечётные / соседние или сумма — подходит любое из указанных
     if (on.dice || on.sum) {
       const tot = ctx.total != null ? ctx.total : (ctx.vals || []).reduce((t, v) => t + v, 0);
-      if (!((on.dice && !(on.dice === 'dbl' && ctx.noDbl) && diceOk(on.dice, ctx.vals)) || (on.sum && on.sum.includes(tot)))) return false;
+      if (!((on.dice && !(on.dice === 'dbl' && ctx.noDbl) && diceOk(ctx.noDbl && Array.isArray(on.dice) ? on.dice.filter(c => c !== 'dbl') : on.dice, ctx.vals)) || (on.sum && on.sum.includes(tot)))) return false;
     }
     if (on.n && ctx.round !== on.n) return false;
     return true;
@@ -73,8 +76,8 @@ const RULES11 = (() => {
   function trigText(on) {
     if (!on) return '';
     let t = EVENTS[on.ev] || on.ev;
-    if ((on.ev === 'buy' || on.ev === 'oppBuy')) t += ' ' + (WHAT[on.what] || 'что-то на рынке');
-    if (on.dice || on.sum) t += ': ' + [on.dice ? DICE[on.dice] : '', on.sum ? `выпало ${on.sum.join(' или ')}` : ''].filter(Boolean).join(' или ');
+    if ((on.ev === 'buy' || on.ev === 'oppBuy')) t += ' ' + (on.etype ? ETNAME[on.etype] : WHAT[on.what] || 'что-то на рынке');
+    if (on.dice || on.sum) t += ': ' + [on.dice ? [].concat(on.dice).map(x => DICE[x]).join(' или ') : '', on.sum ? `выпало ${on.sum.join(' или ')}` : ''].filter(Boolean).join(' или ');
     if (on.n) t = `На ${on.n}-м круге, в начале вашего хода`;
     return t;
   }
@@ -83,10 +86,10 @@ const RULES11 = (() => {
   function trigShort(on) {
     if (!on) return '';
     if (on.dice || on.sum) {
-      const c = [on.dice ? DICE_SHORT[on.dice] : '', on.sum ? `выпало ${on.sum.join(' или ')}` : ''].filter(Boolean).join(' или ');
+      const c = [on.dice ? [].concat(on.dice).map(x => DICE_SHORT[x]).join(' или ') : '', on.sum ? `выпало ${on.sum.join(' или ')}` : ''].filter(Boolean).join(' или ');
       return SHORT_EV[on.ev] ? `${SHORT_EV[on.ev]}: ${c}` : c;
     }
-    if (on.ev === 'buy' || on.ev === 'oppBuy') return `${SHORT_EV[on.ev]} ${WHAT[on.what] || 'что-то'}`;
+    if (on.ev === 'buy' || on.ev === 'oppBuy') return `${SHORT_EV[on.ev]} ${on.etype ? ETNAME[on.etype] : WHAT[on.what] || 'что-то'}`;
     return trigText(on).toLowerCase();
   }
   const DICE_SHORT = { dbl: 'дубль', even: 'оба чётные', odd: 'оба нечётные', adj: 'соседние числа' };
@@ -129,7 +132,8 @@ const RULES11 = (() => {
     const out = [];
     if (!EVENTS[on.ev]) out.push(`неизвестное событие «${on.ev}»`);
     if (on.what && !WHAT[on.what]) out.push(`неизвестное «что купили»: ${on.what}`);
-    if (on.dice && !DICE[on.dice]) out.push(`неизвестное условие кубиков: ${on.dice}`);
+    if (on.dice && ![].concat(on.dice).every(x => DICE[x])) out.push(`неизвестное условие кубиков: ${on.dice}`);
+    if (on.etype && !ETYPES.includes(on.etype)) out.push(`неизвестный вид владения: ${on.etype}`);
     if (on.sum && !(Array.isArray(on.sum) && on.sum.every(x => Number.isInteger(x) && x >= 1 && x <= 12))) out.push('сумма кубиков — список чисел 1–12');
     return out;
   }
