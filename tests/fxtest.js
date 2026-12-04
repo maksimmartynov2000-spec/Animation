@@ -77,10 +77,10 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const c = (k, p = a) => E.sinCond(S, p, k);
     ok(!c('pride'), 'Гордыня: знамён поровну — условия нет'); b.vassals = ['fuller', 'grain', 'baltazar']; ok(c('pride') && !c('pride', b), 'Гордыня: у соперника на 3 знамени больше');
     b.vassals = ['fuller', 'grain']; ok(!c('pride'), 'Гордыня: на 2 больше — мало'); b.vassals = [];
-    await fx(S, a, [['gold', 9]]); ok(!c('greed'), 'Алчность: за ход +9🪙 — мало'); await fx(S, a, [['gold', 1]]); ok(c('greed'), 'Алчность: за ход +10🪙');
+    await fx(S, a, [['gold', 14]]); ok(!c('greed'), 'Алчность: за ход +14🪙 — мало'); await fx(S, a, [['gold', 1]]); ok(c('greed'), 'Алчность: за ход +15🪙');
     ok(!c('greed', b), 'Алчность: только в свой ход');
     a.gold -= 5; ok(c('greed'), 'Алчность: потраченное не отнимается от полученного');
-    a.turn.played = Array(5).fill('tax'); ok(!c('gluttony'), 'Чревоугодие: 5 сыгранных — мало'); a.turn.played.push('tax'); ok(c('gluttony') && !c('gluttony', b), 'Чревоугодие: 6 сыгранных, только в свой ход');
+    a.turn.played = Array(7).fill('tax'); ok(!c('gluttony'), 'Чревоугодие: 7 сыгранных — мало'); a.turn.played.push('tax'); ok(c('gluttony') && !c('gluttony', b), 'Чревоугодие: 8 сыгранных, только в свой ход');
     b.discard = Array(5).fill('tax'); ok(!c('lust'), 'Похоть: в сбросе соперника 5'); b.discard.push('tax'); ok(c('lust') && !c('lust', b), 'Похоть: в сбросе соперника 6');
     ok(!c('wrath') && !c('envy') && !c('sloth'), 'Гнев, Зависть, Лень: по умолчанию условий нет'); }
   { // Лень: прошлый ход без покупок и найма; Гнев и Зависть сбрасываются в конце своего хода
@@ -102,7 +102,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.gold = 10; const id = SIN('greed'); S.courtRow = [id]; S.sinPool = S.sinPool.filter(x => x !== id);
     const r0 = await E.buy(S, a, 'court', 0); ok(!r0.ok && /условие/.test(r0.why), 'грех без условия не взять');
     ok(!E.marketOk(S, a, { src: 'court', id }), 'бот: грех без условия не в списке');
-    await fx(S, a, [['gold', 10]]); const b0 = E.buysLeft(S, a), g0 = a.gold;
+    await fx(S, a, [['gold', 15]]); const b0 = E.buysLeft(S, a), g0 = a.gold;
     const r = await E.buy(S, a, 'court', 0); ok(r.ok && a.deck.includes(id) && E.buysLeft(S, a) === b0 && a.gold === 2 * g0, 'Алчность: взяли — золото удвоено, грех в колоде, действие не потрачено');
     ok(E.sinned(a, 'greed') && E.sinsOf(a).length === 1, 'грех ваш, пока в колоде'); a.deck = a.deck.filter(x => x !== id); a.hand.push(id); ok(E.sinned(a, 'greed'), 'и в руке'); }
   { // «Сейчас»: Гордыня — любое знамя из рядов бесплатно и без действия
@@ -116,7 +116,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.envied = true; b.vassals = ['fuller', 'grain']; S.courtRow = [SIN('envy')];
     await E.buy(S, a, 'court', 0); ok(a.vassals.length === 1 && b.vassals.length === 1, 'Зависть: вассал лидера — ваш'); }
   { // Чревоугодие: вся колода в руку
-    const S = mk(), [a] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.turn.played = Array(6).fill('tax'); a.deck = Array(9).fill('tax'); a.discard = ['tax']; S.courtRow = [SIN('gluttony')]; const h0 = a.hand.length;
+    const S = mk(), [a] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.turn.played = Array(8).fill('tax'); a.deck = Array(9).fill('tax'); a.discard = ['tax']; S.courtRow = [SIN('gluttony')]; const h0 = a.hand.length;
     await E.buy(S, a, 'court', 0); ok(a.hand.length === h0 + 9 && a.deck.length === 1 && a.deck[0] === SIN('gluttony') && a.discard.length === 1, 'Чревоугодие: 9 карт колоды в руке, сброс на месте, грех — в колоде'); }
   { // Лень: ещё один ход, в нём +1 действие
     const S = mk(), [a] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.idleLast = true; S.courtRow = [SIN('sloth')];
@@ -160,7 +160,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; b.vassals = ['melania']; b.discard = Array(6).fill('tax'); S.courtRow = [SIN('lust')]; const gb = b.gold;
     ans = (q) => (q.type === 'lustTake' ? [] : null); await E.buy(S, a, 'court', 0); ans = null; eq(b.gold - gb, 4, 'Мелания: +4🪙'); }
   { // все семь грехов — призыв: до 7 знамён бесплатно; один раз
-    const S = mk(), [a] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.discard = ['pride', 'wrath', 'envy', 'gluttony', 'sloth', 'lust'].map(SIN); S.courtRow = [SIN('greed')]; a.turn.gain = 10;
+    const S = mk(), [a] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.discard = ['pride', 'wrath', 'envy', 'gluttony', 'sloth', 'lust'].map(SIN); S.courtRow = [SIN('greed')]; a.turn.gain = 15;
     const r0 = E.regCount(a); await E.buy(S, a, 'court', 0); ok(a.summoned && E.regCount(a) - r0 >= 5, `призыв: +${E.regCount(a) - r0} знамён бесплатно`); }
   { // правила модулей открываются все (v10.14: «Вражда» падала — раздел о шпионаже ссылался на убранную в v10.11 беду «Долг»)
     const M = require(G + 'modrules.js'), bad = [];

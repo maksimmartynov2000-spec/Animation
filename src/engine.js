@@ -2474,10 +2474,10 @@ const Engine = (() => {
     const mine = S.players[S.cur] === p;
     switch (key) {
       case 'pride': return opps(S, p).some(o => regCount(o) - regCount(p) >= (R.sinPrideGap || 3));
-      case 'greed': if (mine) goldTrack(S); return mine && !!p.turn && (p.turn.gain || 0) >= (R.sinGreedGold || 10);
+      case 'greed': if (mine) goldTrack(S); return mine && !!p.turn && (p.turn.gain || 0) >= (R.sinGreedGold || 15);
       case 'wrath': return !!p.wronged;
       case 'envy': return !!p.envied;
-      case 'gluttony': return mine && !!p.turn && (p.turn.played || []).length >= (R.sinGlutCards || 6);
+      case 'gluttony': return mine && !!p.turn && (p.turn.played || []).length >= (R.sinGlutCards || 8);
       case 'sloth': return !!p.idleLast;
       case 'lust': return opps(S, p).some(o => o.discard.length >= (R.sinLustPile || 6));
     }
