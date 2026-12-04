@@ -14,6 +14,15 @@ const DATA = (() => {
   const TIERS = { v: { name: 'Вассал', many: 'вассалов' }, l: { name: 'Лорд', many: 'лордов' }, g: { name: 'Великий лорд', many: 'великих лордов' } };
 
   const RULES = {
+    // ---- 11.0, очередь 1 (решения владельца, src/V11.md) ----
+    roleAlly: true,       // свита по ролям: одна на роль (RULES11.ROLE_ALLY), усиленная — дважды; своих свит у карт нет
+    gainTo: 'deck',       // купленные и полученные карты двора — замешиваются в колоду
+    retireTo: 'discard',  // Отставка: раз в ход, без действия — сбросить одну, взять две
+    retireDraw: 2,
+    badOnce: true,        // карты беды одноразовые: сработала, ушла в Отставку или не легла — уходит из игры
+    siegeRuin: true,      // осада: владение соперника в руинах (без захвата и разрушения), нападающему — siegeGold🪙 из кошелька соперника
+    siegeGold: 2,
+    off11: ['seats', 'holds'], // модули «Придворные» и «Твердыни» убраны
     startGold: 3,
     maxPlayers: 4,        // за престол борются 2–4 Дома
     courtCapOff: true,    // разовые карты двора «за каждое …» — без предела
@@ -49,9 +58,9 @@ const DATA = (() => {
     faithNeed: 2, faithDir: 2, faithPure: 3, faithInGame: 4, faithStage2: 3, faithStage3: 5, renounceCost: 3, // вера: 🕯🕯 + 2 значка своего направления («чистая» — 🕯🕯🕯); в партии 4 веры; отречение −3🪙
     basicStock: {},       // отдельного запаса «всегда в продаже» больше нет: Пашня, Пекарня и Каменная стена — обычные карты колоды владений
     // значки: у каждого своё правило (⚔️ — нападение, 🔗 — шпионаж и стража)
-    tradeStep: 2,         // ⚖️ Торг: каждые 2⚖️ — всё на рынке вам на 1🪙 дешевле
-    sciStep: 4,           // 📜 Знания: каждые 4📜 — +1 карта в руку
-    faithStep: 2,         // 🕯 Подаяния: каждые 2🕯 — +1🪙 в начале хода
+    tradeStep: 0,  /* 11.0: бонусы значков убраны; было 2 */         // ⚖️ Торг: каждые 2⚖️ — всё на рынке вам на 1🪙 дешевле
+    sciStep: 0,  /* 11.0: бонусы значков убраны; было 4 */           // 📜 Знания: каждые 4📜 — +1 карта в руку
+    faithStep: 0,  /* 11.0: бонусы значков убраны; было 2 */         // 🕯 Подаяния: каждые 2🕯 — +1🪙 в начале хода
     shiftCost: 2,         // Гадатель при дворе: сдвиг суммы броска на 1 стоит 2🪙
     purgeCost: 2,         // снять проклятие: действие + 2🪙, проклятие замешивается в колоду владений
     plantSpy: 3,          // подбросить проклятие: шпионаж +3🔗 (удача — у соперника, провал — в колоду владений)
@@ -119,7 +128,7 @@ const DATA = (() => {
     falsetax: { name: 'Самозваный мытарь', n: [], t: 'bad', bad: 'tax', inc: 0, cost: 2, copies: 1, badText: 'Доход его 🟩 Ремёсел получает тот, кто подбросил.' },
     blight: { name: 'Неурожай', n: [], t: 'bad', bad: 'blight', inc: 0, cost: 2, copies: 1, badText: 'Его 🟦 Земли не приносят дохода.' },
     plaguehouse: { name: 'Чумная слобода', n: [], t: 'bad', bad: 'quarantine', inc: 0, cost: 2, copies: 1, badText: 'Он не покупает владения.' },
-    banditpost: { name: 'Разбойничий стан', n: [], t: 'bad', bad: 'bandits', inc: 0, cost: 2, copies: 1, badText: 'Его 🟥 Набеги и 🟪 Твердыни не срабатывают.' },
+    banditpost: { name: 'Разбойничий стан', n: [], t: 'bad', bad: 'bandits', inc: 0, cost: 2, copies: 1, badText: 'Его 🟥 Набеги не срабатывают.' },
     ashes: { name: 'Пепелище', n: [], t: 'bad', bad: 'walls', walls: -2, inc: 0, cost: 2, copies: 1, badText: 'Его 🧱 Стены слабее на 2.' },
     evileye: { name: 'Сглаз', n: [], t: 'bad', bad: 'evileye', inc: 0, cost: 2, copies: 1, badText: 'Он бросает только один кубик.' },
     cursedrelic: { name: 'Проклятая реликвия', n: [], t: 'bad', bad: 'relic', inc: 0, cost: 2, copies: 1, badText: 'Его вера не действует: ни ступени, ни обряд, ни карты веры.' },
@@ -171,27 +180,27 @@ const DATA = (() => {
     herald: { name: 'Вестник', role: null, cost: 1, fx: [['draw', 2], ['gold', 1]], plot: 'dice', pn: [2, 12], pfx: [['draw', 3]] },
 
     // свита Сборщика — Подати: сыграли до него хоть одну «Подать» — +2🪙 за каждую
-    collector: { name: 'Сборщик податей', role: 'merchant', cost: 2, fx: [['gold', 1]], ally: [['perPlayed', 'tax', 1]], allyBy: 'tax', plot: 'timed', pfx: [['gold', 5]] },
-    spicer: { name: 'Торговец пряностями', role: 'merchant', cost: 2, fx: [['gold', 2], ['draw', 1]], ally: [['gold', 2]], plot: 'dice', pn: [4, 7], pfx: [['gold', 6]] },
-    guildmaster: { name: 'Старшина гильдии', role: 'merchant', cost: 7, fx: [['buys', 1], ['discount', 2]], ally: [['gold', 2]] },
+    collector: { name: 'Сборщик податей', role: 'merchant', cost: 2, fx: [['gold', 1]], plot: 'timed', pfx: [['gold', 5]] },
+    spicer: { name: 'Торговец пряностями', role: 'merchant', cost: 2, fx: [['gold', 2], ['draw', 1]], plot: 'dice', pn: [4, 7], pfx: [['gold', 6]] },
+    guildmaster: { name: 'Старшина гильдии', role: 'merchant', cost: 7, fx: [['buys', 1], ['discount', 2]] },
 
-    scribe: { name: 'Писарь', role: 'scholar', cost: 1, fx: [['draw', 1], ['gold', 1]], ally: [['draw', 1]], plot: 'timed', pfx: [['draw', 3]] },
-    archivist: { name: 'Хранитель свитков', role: 'scholar', cost: 3, fx: [['draw', 1], ['gold', 2]], ally: [['draw', 1]], plot: 'timed', pfx: [['draw', 3]] },
-    inventor: { name: 'Зодчий', role: 'scholar', cost: 4, fx: [['regDiscount', 4]], ally: [['gold', 2]], plot: 'timed', pfx: [['regDiscount', 6]] },
+    scribe: { name: 'Писарь', role: 'scholar', cost: 1, fx: [['draw', 1], ['gold', 1]], plot: 'timed', pfx: [['draw', 3]] },
+    archivist: { name: 'Хранитель свитков', role: 'scholar', cost: 3, fx: [['draw', 1], ['gold', 2]], plot: 'timed', pfx: [['draw', 3]] },
+    inventor: { name: 'Зодчий', role: 'scholar', cost: 4, fx: [['regDiscount', 4]], plot: 'timed', pfx: [['regDiscount', 6]] },
 
-    sappers: { name: 'Подкопщики', role: 'knight', cost: 2, fx: [['siege', 2]], plot: 'dice', pn: [3, 10], pfx: [['ambush', 4]], ally: [['gold', 2]] },
-    siegeband: { name: 'Осадный отряд', role: 'knight', cost: 4, fx: [['siege', 3]], plot: 'timed', pfx: [['siege', 5]], ally: [['draw', 1]] },
+    sappers: { name: 'Подкопщики', role: 'knight', cost: 2, fx: [['siege', 2]], plot: 'dice', pn: [3, 10], pfx: [['ambush', 4]] },
+    siegeband: { name: 'Осадный отряд', role: 'knight', cost: 4, fx: [['siege', 3]], plot: 'timed', pfx: [['siege', 5]] },
 
-    blackmailer: { name: 'Вымогатель', role: 'spy', cost: 5, fx: [['spy', 3, 'estate', 4]], plot: 'timed', pfx: [['spy', 5, 'estate', 6]], ally: [['gold', 2]] },
+    blackmailer: { name: 'Вымогатель', role: 'spy', cost: 5, fx: [['spy', 3, 'estate', 4]], plot: 'timed', pfx: [['spy', 5, 'estate', 6]] },
 
     // ---------- Осадные орудия: Разрушение — владение соперника уходит из игры навсегда ----------
-    ram: { name: 'Таран', role: 'knight', cost: 3, fx: [['raze', 2, 3, 'wall']], ally: [['gold', 2]], plot: 'dice', pn: [4, 10], pfx: [['raze', 3, 3]] },
+    ram: { name: 'Таран', role: 'knight', cost: 3, fx: [['raze', 2, 3, 'wall']], plot: 'dice', pn: [4, 10], pfx: [['raze', 3, 3]] },
     trebuchet: { name: 'Требушет', role: 'knight', cost: 6, fx: [['raze', 4, 99]], plot: 'timed', pfx: [['raze', 6, 99]], copies: 1 },
 
     // ---------- новые шпионы ----------
-    recruiter: { name: 'Вербовщик', role: 'spy', cost: 5, fx: [['spy', 5, 'poach', 1]], copies: 2, ally: [['draw', 1]], plot: 'timed', pfx: [['spy', 5, 'steal', 4]] },
-    courtesan: { name: 'Куртизанка', role: 'spy', cost: 3, fx: [['spy', 4, 'lock', 1]], ally: [['gold', 2]], copies: 2 },
-    agitator: { name: 'Смутьян', role: 'spy', cost: 3, fx: [['spy', 4, 'tax', 1]], ally: [['draw', 1]], copies: 2 },
+    recruiter: { name: 'Вербовщик', role: 'spy', cost: 5, fx: [['spy', 5, 'poach', 1]], copies: 2, plot: 'timed', pfx: [['spy', 5, 'steal', 4]] },
+    courtesan: { name: 'Куртизанка', role: 'spy', cost: 3, fx: [['spy', 4, 'lock', 1]], copies: 2 },
+    agitator: { name: 'Смутьян', role: 'spy', cost: 3, fx: [['spy', 4, 'tax', 1]], copies: 2 },
 
     // ---------- козни (v10.14): разовая пакость сопернику. Сыграли — шпионаж +3🔗: удача — вред сразу.
     // Удача или провал — карта уходит в колоду двора (scheme). Модуль «Шпионаж»
@@ -222,9 +231,9 @@ const DATA = (() => {
     fortune: { name: 'Гадалка', role: 'priest', cost: 0, faith: 'seer', copies: 1, fx: [['draw', 2]] },
     dream: { name: 'Вещий сон', role: 'priest', cost: 0, faith: 'seer', copies: 1, fx: [['reroll', 1], ['gold', 2]] },
     strada: { name: 'Страда', role: 'priest', cost: 0, faith: 'harvest', copies: 1, fx: [['fire', 'craft']] },
-    copyist: { name: 'Переписчик', role: 'priest', cost: 0, faith: 'star', copies: 1, fx: [['draw', 1], ['gold', 2]], ally: [['draw', 1]] },
+    copyist: { name: 'Переписчик', role: 'priest', cost: 0, faith: 'star', copies: 1, fx: [['draw', 1], ['gold', 2]] },
     magister: { name: 'Магистр', role: 'priest', cost: 0, faith: 'star', copies: 1, fx: [['regDiscount', 4], ['draw', 1]] },
-    wake: { name: 'Огненная тризна', role: 'priest', cost: 0, faith: 'flame', copies: 1, fx: [['goldPerRaid', 1]], ally: [['gold', 2]] },
+    wake: { name: 'Огненная тризна', role: 'priest', cost: 0, faith: 'flame', copies: 1, fx: [['goldPerRaid', 1]] },
     forge: { name: 'Горн предков', role: 'priest', cost: 0, faith: 'flame', copies: 1, fx: [['goldPerSym', 'war', 1, 99]] },
     orderbanner: { name: 'Знамя ордена', role: 'priest', cost: 0, faith: 'blade', copies: 1, fx: [['goldPerBanner', 1]] },
     ordershield: { name: 'Щит ордена', role: 'priest', cost: 0, faith: 'blade', copies: 1, fx: [['shield'], ['draw', 1]] },
@@ -238,15 +247,15 @@ const DATA = (() => {
     fairwarden: { name: 'Ярмарочный староста', role: 'merchant', cost: 3, fx: [['gold', 2], ['draw', 1]], seat: { mods: { marketDiscount: 1 } }, stext: 'Рынок вам на 1🪙 дешевле.' },
     dreamer: { name: 'Толкователь снов', role: 'scholar', cost: 4, fx: [['reroll', 1], ['gold', 2]], seat: { mods: { dreamPeek: 2 } }, stext: 'Вещий сон: в начале хода посмотрите 2 верхние карты своей колоды — каждую оставьте сверху или положите под низ.' },
     astrologer: { name: 'Звездочёт', role: 'scholar', cost: 5, fx: [['reroll', 1], ['gold', 2]], seat: { mods: { extraTurn: 1 } }, stext: 'Выпал дубль на двух кубиках — сделайте ещё один ход.' },
-    chronicler: { name: 'Летописец', role: 'scholar', cost: 4, fx: [['draw', 1], ['regDiscount', 2]], ally: [['draw', 1]], plot: 'timed', pfx: [['draw', 3]], seat: { mods: { fetch: 1 } }, stext: 'Раз в ход возьмите карту из своего сброса в руку — даже сыгранную в этот ход.' },
+    chronicler: { name: 'Летописец', role: 'scholar', cost: 4, fx: [['draw', 1], ['regDiscount', 2]], plot: 'timed', pfx: [['draw', 3]], seat: { mods: { fetch: 1 } }, stext: 'Раз в ход возьмите карту из своего сброса в руку — даже сыгранную в этот ход.' },
 
     // v9: ещё 8 придворных (по одной копии) — у каждого своё постоянное свойство
     chamberlain: { name: 'Камергер', role: 'merchant', cost: 4, fx: [['gold', 2], ['draw', 1]], copies: 1, seat: { mods: { seatSlots: 1 } }, stext: 'Ещё одно место при дворе: Камергер садится, никого не сгоняя.' },
     revels: { name: 'Церемониймейстер', role: 'merchant', cost: 5, fx: [['gold', 1], ['draw', 1]], copies: 1, seat: { mods: { seatIncome: 1 } }, stext: 'В начале хода +1🪙 за каждого другого вашего придворного.' },
     augur: { name: 'Гадатель', role: 'scholar', cost: 5, fx: [['reroll', 1], ['gold', 1]], copies: 1, seat: { mods: { shift: 1 } }, stext: 'Раз в ход после броска: заплатите 2🪙 — и выпавшая сумма станет на 1 больше или меньше.' },
-    gatekeeper: { name: 'Привратник', role: 'knight', cost: 4, fx: [['gold', 2]], ally: [['gold', 1]], copies: 1, seat: { mods: { buyToll: 1 } }, stext: 'Соперник что-то купил на рынке — вам +1🪙 из банка.' },
-    huntsman: { name: 'Ловчий', role: 'knight', cost: 4, fx: [['goldPerRaid', 1], ['gold', 1]], ally: [['draw', 1]], copies: 1, seat: { mods: { redBonus: 1 } }, stext: 'Каждый ваш 🟥 Набег забирает на 1🪙 больше.' },
-    cupbearer: { name: 'Кравчий', role: 'merchant', cost: 4, fx: [['goldPerLand', 1]], ally: [['gold', 2]], copies: 1, seat: { mods: { blueBonus: 1 } }, stext: 'Каждая ваша 🟦 Земля приносит на 1🪙 больше.' },
+    gatekeeper: { name: 'Привратник', role: 'knight', cost: 4, fx: [['gold', 2]], copies: 1, seat: { mods: { buyToll: 1 } }, stext: 'Соперник что-то купил на рынке — вам +1🪙 из банка.' },
+    huntsman: { name: 'Ловчий', role: 'knight', cost: 4, fx: [['goldPerRaid', 1], ['gold', 1]], copies: 1, seat: { mods: { redBonus: 1 } }, stext: 'Каждый ваш 🟥 Набег забирает на 1🪙 больше.' },
+    cupbearer: { name: 'Кравчий', role: 'merchant', cost: 4, fx: [['goldPerLand', 1]], copies: 1, seat: { mods: { blueBonus: 1 } }, stext: 'Каждая ваша 🟦 Земля приносит на 1🪙 больше.' },
     confessor: { name: 'Духовник', role: 'priest', cost: 4, fx: [['goldPerSym', 'faith', 1, 99], ['gold', 1]], copies: 1, seat: { prod: { faith: 1 } }, stext: 'Даёт значок 🕯, пока сидит при дворе.' },
     gossip: { name: 'Сплетница', role: 'spy', cost: 4, fx: [['gold', 1], ['draw', 1]], copies: 1, seat: { mods: { oppRegGold: 1 } }, stext: 'Соперник нанял знамя — вам +1🪙 из банка.' },
 
@@ -266,8 +275,8 @@ const DATA = (() => {
     owlsight: { name: 'Совиный взгляд', role: 'scholar', cost: 0, sig: true, fx: [['draw', 2]], plot: 'dice', pn: [3, 11], pfx: [['gold', 5]] },
     wolfpack: { name: 'Волчья стая', role: 'knight', cost: 0, sig: true, fx: [['siege', 2]], plot: 'timed', pfx: [['siege', 4]] },
     boarding: { name: 'Абордаж', role: 'knight', cost: 0, sig: true, fx: [['goldPerRaid', 1], ['gold', 1]], plot: 'timed', pfx: [['gold', 4]] },
-    bearhoard: { name: 'Медвежий запас', role: 'merchant', cost: 0, sig: true, fx: [['goldPerLand', 1], ['gold', 1]], ally: [['gold', 2]], plot: 'timed', pfx: [['goldPerLand', 1], ['gold', 2]] },
-    lionroar: { name: 'Львиный рык', role: 'merchant', cost: 0, sig: true, fx: [['draw', 1]], ally: [['gold', 2]] },
+    bearhoard: { name: 'Медвежий запас', role: 'merchant', cost: 0, sig: true, fx: [['goldPerLand', 1], ['gold', 1]], plot: 'timed', pfx: [['goldPerLand', 1], ['gold', 2]] },
+    lionroar: { name: 'Львиный рык', role: 'merchant', cost: 0, sig: true, fx: [['draw', 1]] },
 
     // v10.22 (Блок 5 «Дома»): по две фамильные карты у каждого из 8 Домов — свои механики, не повторяют рынок.
     // Прежние фамильные карты (выше) в колоды Домов больше не входят — остались для партий, сохранённых до 10.22
@@ -378,7 +387,7 @@ const DATA = (() => {
   ban('v', 'war', 'brand', 'Бранд Каменный', 'кастелян', 10, { walls: 3 }, '🧱 Стены +3.', { needs: 'sieges' });
   ban('v', 'war', 'eirik', 'Эйрик Быстрый', 'предводитель конницы', 12, { redBonus: 1 }, '🟥 Набеги забирают +1🪙.');
   ban('v', 'war', 'halvdan', 'Бьорн Секира', 'вожак набегов', 14, { raidSym: 1, raidPer: 2 }, 'Каждые 2 ваших 🟥 Набега дают +1⚔️.'); // v10.26: было — за каждый Набег
-  ban('v', 'war', 'olaf', 'Олаф Щитоносец', 'начальник стражи', 12, { raidShield: 2 }, 'Чужие 🟥 Набеги и 🟪 Твердыни забирают у вас на 2🪙 меньше.');
+  ban('v', 'war', 'olaf', 'Олаф Щитоносец', 'начальник стражи', 12, { raidShield: 2 }, 'Чужие 🟥 Набеги забирают у вас на 2🪙 меньше.');
   ban('v', 'war', 'vigo', 'Вигго Следопыт', 'вожак разъездов', 13, { raidDraw: 1 }, 'Сработал ваш 🟥 Набег — возьмите карту.');
   // 🔗 Интриги — золото из чужих рук
   ban('v', 'int', 'sabina', 'Госпожа Сабина', 'хозяйка соглядатаев', 10, { provBonus_W: 1 }, 'Ваши владения Запада приносят +1🪙.');
@@ -415,7 +424,7 @@ const DATA = (() => {
   ban('l', 'sci', 'albin', 'Альбин Провидец', 'королевский астролог', 23, { plotSlots: 1, plotGold: 2 }, '+1 место для замысла. Сработавший замысел даёт ещё +2🪙.', { needs: 'plots' });
   ban('l', 'sci', 'theodor', 'Теодор Учёный', 'наместник Востока', 24, { provBonus_E: 2 }, 'Ваши владения Востока приносят +2🪙.');
 
-  ban('l', 'war', 'gottfried', 'Готфрид Грозный', 'лорд-командующий', 25, { siege: 2, lootPlus: 2 }, 'Каждое ваше нападение +2⚔️, и захватом можно взять владение до 6🪙.', { needs: 'sieges' });
+  ban('l', 'war', 'gottfried', 'Готфрид Грозный', 'лорд-командующий', 25, { siege: 2, siegeLoot: 1 }, 'Каждое ваше нападение +2⚔️, удачная осада — ещё +1🪙 с соперника.', { needs: 'sieges' }); // 11.0: было «захватом — до 6🪙»
   ban('l', 'war', 'bertrand', 'Бертран Рыжий', 'капитан наёмников', 23, { redBonus: 2 }, '🟥 Набеги забирают +2🪙.');
   ban('l', 'war', 'robert', 'Робер Лесной', 'хранитель лесов', 22, { freeRaidBuy: 1 }, 'Ярмарка: раз в ход 🟥 Набег можно купить, не тратя действие.');
   ban('l', 'war', 'hagen', 'Хаген Железнобокий', 'наместник Севера', 24, { provBonus_N: 2 }, 'Ваши владения Севера приносят +2🪙.');
@@ -438,13 +447,13 @@ const DATA = (() => {
   ban('l', 'war', 'gautier', 'Готье Кровавый', 'мастер турниров', 25, { siege: 3, siegeLossFee: 3 }, 'Ваше нападение сильнее на 3⚔️. Проиграли нападение — отдайте 3🪙 тому, на кого нападали.', { needs: 'sieges' });
   ban('l', 'int', 'valdemar', 'Князь Вальдемар', 'князь пороков', 25, { sinGold: 1 }, 'В начале хода +1🪙 за каждый ваш грех.', { needs: 'faith' });
   ban('l', 'sci', 'gertrude', 'Аббатиса Гертруда', 'настоятельница обители', 25, { twoRituals: 1 }, 'Можно пройти оба ритуала своей веры и вести два ритуала сразу.', { needs: 'faith' });
-  ban('l', 'war', 'dietrich', 'Капитан Дитрих', 'мастер осад', 24, { cleanCapture: 1 }, 'Захваченное вами владение приходит без руин.', { needs: 'sieges' });
+  ban('l', 'war', 'dietrich', 'Капитан Дитрих', 'мастер осад', 24, { repairStart: 1 }, 'В начале вашего хода одно ваше владение в руинах отстраивается.', { needs: 'sieges' }); // 11.0: было «захваченное — без руин»
   ban('l', 'int', 'morvena', 'Владычица Морвена', 'мать пороков', 25, { sinDouble: 1 }, 'Наказания всех грехов — у соперников и у вас — срабатывают дважды (кроме «Лени»).', { needs: 'faith' });
 
   // Наследники Домов — личные лорды: лежат у планшета с начала партии и усиливают стратегию Дома
   ban('l', 'trade', 'heir_deer', 'Леди Элинор', 'наследница Дома Оленя', 31, { freeEstateBuy: 1 }, 'Ярмарка: раз в ход владение можно купить, не тратя действие.', { heir: 'deer' });
   ban('l', 'sci', 'heir_owl', 'Аделард', 'наследник Дома Совы', 25, { lordUpkeep1: 1 }, 'Содержание ваших лордов и великих — по 1🪙.', { heir: 'owl' }); // v10.27: было «+1 карта в руку»
-  ban('l', 'war', 'heir_wolf', 'Сэр Ульрик', 'наследник Дома Волка', 25, { lootPlus: 99 }, 'Захватом можно взять владение любой цены.', { heir: 'wolf' });
+  ban('l', 'war', 'heir_wolf', 'Сэр Ульрик', 'наследник Дома Волка', 25, { siegeLoot: 2 }, 'Удачная осада — ещё +2🪙 с соперника.', { heir: 'wolf' }); // 11.0: было «захватом — любой цены»
   ban('l', 'war', 'heir_serpent', 'Дуглас', 'наследник Дома Змея', 25, { redIncome: 2 }, 'В начале хода +2🪙 за каждый ваш 🟥 Набег.', { heir: 'serpent' });
   ban('l', 'faith', 'heir_bear', 'Уна', 'наследница Дома Медведя', 25, { landIncome: 1 }, 'В начале хода +1🪙 за каждые 2 ваши 🟦 Земли.', { heir: 'bear' });
   ban('l', 'trade', 'heir_lion', 'Леонора', 'наследница Дома Льва', 25, { allyAll: 1 }, 'Свита срабатывает у всех ваших карт двора — даже у первой за ход.', { heir: 'lion' });
@@ -458,7 +467,7 @@ const DATA = (() => {
   ban('g', 'sci', 'aldo', 'Магистр Альдо', 'ректор университета', 36, { hand: 1, extraTurn: 1 }, '+1 карта в руку. Выпал дубль на двух кубиках — сделайте ещё один ход.', { take: [['draw', 2]] });
   ban('g', 'war', 'luca', 'Кондотьер Лука', 'вождь вольных отрядов', 37, { siege: 3, siegeWinGold: 3 }, 'Каждое ваше нападение +3⚔️. Победа в нападении +3🪙.', { take: [['gold', 3]], needs: 'sieges' });
   ban('g', 'war', 'conrad', 'Коннетабль Конрад', 'предводитель войска', 34, { shield: 3 }, 'Нападения и шпионы против вас слабее на 3.', { take: [['gold', 3]] });
-  ban('g', 'war', 'edward', 'Лорд-протектор Эдуард', 'хранитель границ', 34, { walls: 10, raidShield: 2 }, '🧱 Стены +10. Чужие 🟥 Набеги и 🟪 Твердыни забирают у вас на 2🪙 меньше.', { take: [['gold', 3]] });
+  ban('g', 'war', 'edward', 'Лорд-протектор Эдуард', 'хранитель границ', 34, { walls: 10, raidShield: 2 }, '🧱 Стены +10. Чужие 🟥 Набеги забирают у вас на 2🪙 меньше.', { take: [['gold', 3]] });
   ban('g', 'int', 'otto', 'Маркграф Оттон', 'повелитель пограничья', 37, { buyToll: 1, oppRegGold: 3 }, 'Соперник купил что-то на рынке — вам +1🪙; нанял знамя — +3🪙.', { take: [['gold', 3]] });
   ban('g', 'int', 'wilhelm', 'Соглядатай Вильгельм', 'глава шпионов', 34, { spy: 3, spyWinGold: 3 }, 'Каждый ваш шпионаж +3🔗. Удачный шпионаж — ещё +3🪙.', { take: [['gold', 3]], needs: 'spy' });
   ban('g', 'faith', 'oberon', 'Хранитель мощей Оберон', 'страж реликвий', 34, { blueBonus: 1 }, '🟦 Земли приносят +1🪙.', { take: [['gold', 3]] });
@@ -510,7 +519,7 @@ const DATA = (() => {
       cards: ['wake', 'forge'] },
     blade: { name: 'Братство Клинка', icon: '🗡', dir: 'war',
       mods: { vasCheap: 2 }, mods2: { raidShield: 1 }, mods3: { banIncome: 1 },
-      text: 'Вассалы вам на 2🪙 дешевле.', text2: 'Чужие 🟥 Набеги и 🟪 Твердыни забирают у вас на 1🪙 меньше.', text3: 'В начале хода +1🪙 за каждые 2 ваших знамени.',
+      text: 'Вассалы вам на 2🪙 дешевле.', text2: 'Чужие 🟥 Набеги забирают у вас на 1🪙 меньше.', text3: 'В начале хода +1🪙 за каждые 2 ваших знамени.',
       rite: { name: 'Клятва верности', cost: {}, fx: [['regDiscount', 3]] }, oath: 'no_renounce', oathText: 'Отречься от этой веры нельзя.',
       cards: ['orderbanner', 'ordershield'] },
     shade: { name: 'Тихая Тень', icon: '🌑', dir: 'int',
@@ -684,8 +693,10 @@ const DATA = (() => {
       case 'regDiscount': return `следующее знамя в этот ход дешевле на ${a}🪙`;
       case 'reroll': return `до броска: в этот ход можно перебросить кубики`;
       case 'forage': return `возьмите ${b}🪙 у самого богатого из соперников, у кого ${SYM[a]} меньше, чем у вас`;
-      case 'siege': return `Захват (+${a}⚔️): победа — возьмите любое его владение до ${RULES.siegeLoot}🪙 (оно в руинах)`;
-      case 'raze': return `Разрушение (+${a}⚔️): победа — его владение на ваш выбор${b >= 99 ? '' : ` до ${b}🪙`} ${c === 'wall' ? 'и одна стена разрушаются' : 'разрушается'}${c === 'nowalls' ? '; стены цели не в счёт' : ''}`;
+      case 'siege': if (RULES.siegeRuin) return `Осада (+${a}⚔️): победа — его владение на ваш выбор в руинах, +${RULES.siegeGold}🪙 с соперника`;
+        return `Захват (+${a}⚔️): победа — возьмите любое его владение до ${RULES.siegeLoot}🪙 (оно в руинах)`;
+      case 'raze': if (RULES.siegeRuin) return `Осада (+${a}⚔️): победа — его владение на ваш выбор${c === 'wall' ? ' и Каменная стена' : ''} в руинах, +${RULES.siegeGold}🪙 с соперника${c === 'nowalls' ? '; стены цели не в счёт' : ''}`;
+        return `Разрушение (+${a}⚔️): победа — его владение на ваш выбор${b >= 99 ? '' : ` до ${b}🪙`} ${c === 'wall' ? 'и одна стена разрушаются' : 'разрушается'}${c === 'nowalls' ? '; стены цели не в счёт' : ''}`;
       case 'spy':
         if (b === 'steal') return `Шпионаж (+${a}🔗): удача — украдите ${c}🪙`;
         if (b === 'sabotage') return `Шпионаж (+${a}🔗): удача — сорвите его замысел или прогоните придворного`;
@@ -708,9 +719,12 @@ const DATA = (() => {
       case 'ambush': return `засада: +${a}🪙`;
       case 'fire': return `ваши ${a === 'craft' ? '🟩 Ремёсла' : a === 'land' ? '🟦 Земли' : a} приносят доход прямо сейчас`;
       case 'echo': return 'повторите эффект последней карты двора, сыгранной вами в этот ход';
+      case 'siegeGold': return `каждая ваша удачная осада в этот ход — ещё +${a}🪙 с соперника`;
+      case 'spyGold': return `каждый ваш удачный шпионаж в этот ход — ещё +${a}🪙 с соперника`;
+      case 'again': return 'первый эффект карты — ещё раз';
       case 'snatch': return 'возьмите карту из сброса соперника себе в руку';
       case 'goldPerBanner': return `+${a}🪙 за каждое ваше знамя`;
-      case 'shield': return 'до вашего следующего хода чужие 🟥 Набеги и 🟪 Твердыни у вас ничего не забирают';
+      case 'shield': return 'до вашего следующего хода чужие 🟥 Набеги у вас ничего не забирают';
       case 'fetchOne': return 'возьмите карту из своего сброса в руку — не сыгранную в этот ход';
       case 'levy': return `возьмите ${a}🪙 у самого богатого соперника`;
       // v10.22: фамильные карты Домов
@@ -718,7 +732,7 @@ const DATA = (() => {
       case 'swapEstate': return 'обменяйте своё владение на владение из ряда рынка; новое дороже — доплатите разницу';
       case 'drawPerSym': return `возьмите по карте за каждые ${b} ваших ${SYM[a]}`;
       case 'ownRoll': return 'бросьте кубики ещё раз — этот бросок только для вас: срабатывают ваши владения, у соперников — ничего';
-      case 'goldPerCapture': return `+${a}🪙 за каждое владение, захваченное вами за партию (пока ни одного — +${b}🪙)`;
+      case 'goldPerCapture': return RULES.siegeRuin ? `+${a}🪙 за каждую вашу удачную осаду за партию (пока ни одной — +${b}🪙)` : `+${a}🪙 за каждое владение, захваченное вами за партию (пока ни одного — +${b}🪙)`;
       case 'raidNow': return a ? `каждый ваш 🟥 Набег прямо сейчас забирает у каждого соперника ${a}🪙` : 'ваши 🟥 Набеги срабатывают прямо сейчас — у каждого соперника';
       case 'landUp': return `одна ваша 🟦 Земля до конца партии приносит на ${a}🪙 больше`;
       case 'sleep': return `до броска: в этот ход не бросайте кубики — вместо этого +${a}🪙 за каждую вашу 🟦 Землю`;
@@ -785,16 +799,17 @@ const DATA = (() => {
     unions: { hidden: true, name: 'Союзы провинций', short: 'Союзы', icon: '🏔', desc: 'Каждые 3 владения провинции — союз: 2 значка и золото сразу.' },
     balance: { hidden: true, name: 'Зависть и поддержка', short: 'Баланс', icon: '🫱', desc: 'Лидер по знамёнам платит, отстающие получают золото.' },
     // v10.25 (решение владельца): «Вражда» разделена на четыре модуля — Осады, Шпионаж, Беды, Твердыни
-    sieges: { name: 'Осады', short: 'Осады', icon: '⚔️', desc: 'Нападения на владения: захват и разрушение. Защита — 🧱 Стены.' },
+    sieges: { name: 'Осады', short: 'Осады', icon: '⚔️', desc: 'Нападения на владения: победа — владение соперника в руинах и 2🪙 с него. Защита — 🧱 Стены.' },
     spy: { name: 'Шпионаж', short: 'Шпионаж', icon: '🗝', desc: 'Кража, вымогательство, переманивание вассалов, запрет найма. Бросок «🔗 против стражи», откуп.' },
     bad: { name: 'Беды', short: 'Беды', icon: '⬛', desc: 'Проклятия на рынке владений и козни: подбросить сопернику — бросок «🔗 против стражи». Тёмные знамёна.' },
     holds: { name: 'Твердыни', short: 'Твердыни', icon: '🟪', desc: 'Ряд 🟪 твердынь: на вашем броске каждая забирает золото у самого богатого соперника.' },
     // объединённые модули: включаются целиком, внутри — правила двух прежних
-    court: { group: ['plots', 'seats'], name: 'Двор', short: 'Двор', icon: '🪑', desc: 'Карту двора можно не сыграть: отложить замыслом (⏳ и 🎲) ради сильного эффекта или посадить ко двору ради постоянного свойства.' },
+    // 11.0: «Придворные» убраны — в модуле остались замыслы
+    court: { group: ['plots'], name: 'Замыслы', short: 'Замыслы', icon: '⏳', desc: 'Карту двора с ⏳ или 🎲 можно не сыграть, а отложить замыслом ради сильного эффекта: ⏳ — в начале вашего следующего хода, 🎲 — когда выпадет число.' },
   };
   const MODULE_KEYS = Object.keys(MODULES).filter(k => !MODULES[k].group); // внутренние ключи правил
   // модули на выбор: лорды теперь в основе, «Баланс» убран (его заменил догоняющий наём)
-  const MODULE_PICK = ['faith', 'sieges', 'spy', 'bad', 'holds', 'court']; // модули на выбор (Союзы убраны; великие лорды — это длина партии)
+  const MODULE_PICK = ['faith', 'sieges', 'spy', 'bad', 'court']; // 11.0: Твердыни убраны // модули на выбор (Союзы убраны; великие лорды — это длина партии)
   // длина партии: короткая — только вассалы, средняя — + лорды, длинная — + великие лорды
   const LENGTHS = {
     short: { name: 'Короткая', mods: [], desc: 'Только вассалы, каждый — 1🪙 содержания в ход. Цель — 6 вассалов, около 10 кругов.' },
@@ -805,7 +820,7 @@ const DATA = (() => {
   const PRESETS = {
     intro: { name: 'Знакомство', desc: 'Первая партия: владения, карты двора и вассалы, цель — 6 вассалов. Вдвоём берите Оленей и Львов — это равная пара.', modules: [] },
     basic: { name: 'Базовая', desc: 'Владения, карты двора, вассалы и лорды. Цель — 6 вассалов и 4 лорда.', modules: ['lords'] },
-    full: { name: 'Полная', desc: 'Все правила. Цель — 6 вассалов, 4 лорда и 2 великих лорда.', modules: MODULE_KEYS.filter(k => k !== 'balance' && k !== 'unions') },
+    full: { name: 'Полная', desc: 'Все правила. Цель — 6 вассалов, 4 лорда и 2 великих лорда.', modules: MODULE_KEYS.filter(k => k !== 'balance' && k !== 'unions' && !RULES.off11.includes(k)) },
   };
   // что без модуля теряет смысл: такие Дома недоступны, такие карты убираются из колод
   const NEEDS = {
@@ -824,6 +839,8 @@ const DATA = (() => {
   for (const id in COURT) if (COURT[id].faith) NEEDS.court[id] = 'faith';
   Object.assign(NEEDS.court, { sin_pride: 'faith', sin_greed: 'faith', sin_wrath: 'faith', sin_envy: 'faith', sin_gluttony: 'faith', sin_sloth: 'faith', sin_lust: 'faith', penance: 'faith', arson: 'bad', denounce: 'bad', slander: 'bad', poisonfeast: 'bad', courtesan: 'spy', agitator: 'spy', torchman: 'spy', trebuchet: 'sieges', dreamer: 'seats', astrologer: 'seats', chronicler: 'seats',
     chamberlain: 'seats', revels: 'seats', augur: 'seats', gatekeeper: 'seats', huntsman: 'seats', cupbearer: 'seats', confessor: 'seats', gossip: 'seats' });
+  // 11.0: «Придворных» нет — их карты остаются обычными картами двора (основной эффект при розыгрыше)
+  if (RULES.off11.includes('seats')) for (const id in NEEDS.court) if (NEEDS.court[id] === 'seats') delete NEEDS.court[id];
   // убранные карты — убрать и из списка зависимостей
   { const SRC = { court: COURT, estate: ESTATES, ban: BAN, house: HOUSES }; for (const k in SRC) for (const id in NEEDS[k] || {}) if (!SRC[k][id]) delete NEEDS[k][id]; }
   // имя знамени для журнала и подсказок: «Томас Хейл, смотритель дорог»

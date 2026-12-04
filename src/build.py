@@ -1,7 +1,7 @@
 import pathlib
 root = pathlib.Path(__file__).parent
 css = (root/'fonts'/'fonts.css').read_text() + '\n' + (root/'style.css').read_text() + '\n' + (root/'board.css').read_text() + '\n' + (root/'menu.css').read_text()
-js = '\n'.join((root/f).read_text() for f in ['symicons.js','cardfx.js','aid.js','data.js','pcards.js','modrules.js','art.js','engine.js','net.js','sfx.js','music.js','cnav.js','ui.js'])
+js = '\n'.join((root/f).read_text() for f in ['symicons.js','cardfx.js','aid.js','data.js','rules11.js','pcards.js','modrules.js','art.js','engine.js','net.js','sfx.js','music.js','cnav.js','ui.js'])
 # значки в тексте: путь к файлу, а в отдельной сборке — встроенная картинка (ASSET_URL)
 js += "\nSymIcons.observe(document.body, (k) => (typeof ASSET_URL === 'function' ? ASSET_URL(`icons/i_${k}.svg`) : `icons/i_${k}.svg`));\n"
 content = f'''<title>Претенденты</title>

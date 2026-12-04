@@ -42,7 +42,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   ok('Спячка после броска: «Только до броска», кнопка выключена', /Только до броска/.test(late) && /true$/.test(late), late);
   await p.evaluate(() => { const x = document.querySelector('[data-act="desel"]'); if (x) x.click(); }); await p.waitForTimeout(300);
   // 5. Меняла: два шага — что отдаём, что берём; доплата за дорогое
-  await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; a.gold = 10; a.estates = [{ uid: 9011, id: 'vineyard' }]; S.estateRow = ['field', 'mine', 'bakery', 'pasture']; a.hand = ['deer_swap']; V.redraw(); });
+  await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; a.gold = 10; a.turn.roles = {}; a.estates = [{ uid: 9011, id: 'vineyard' }]; S.estateRow = ['field', 'mine', 'bakery', 'pasture']; a.hand = ['deer_swap']; V.redraw(); });
   await p.waitForTimeout(400); await p.click('.handz .hcard[data-i="0"]'); await p.waitForTimeout(300); await p.click('[data-act="play"]'); await p.waitForTimeout(600);
   ok('Меняла: шаг 1 — какое владение отдаёте', /Меняла: какое владение отдаёте/.test(await sheet()));
   await pick(/Виноградник/); await p.waitForTimeout(500);
