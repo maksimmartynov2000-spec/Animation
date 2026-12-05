@@ -187,10 +187,10 @@
     doubleGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'выпал дубль на двух кубиках' }),
     allyAll: () => ({ i: 'card', c: 'свита срабатывает у всех ваших карт двора — даже у первой за ход' }),
     lootPlus: (n) => (n >= 50 ? { pre: 'siege', i: 'gold', c: 'захватом можно взять владение любой цены' } : { pre: 'siege', v: `${4 + n}`, i: 'gold', c: 'захватом можно взять владение до этой цены' }),
-    provBonus_N: (n) => ({ pre: 'provN', v: `+${n}`, i: 'gold', c: 'каждое ваше владение Севера приносит больше' }),
-    provBonus_S: (n) => ({ pre: 'provS', v: `+${n}`, i: 'gold', c: 'каждое ваше владение Юга приносит больше' }),
-    provBonus_E: (n) => ({ pre: 'provE', v: `+${n}`, i: 'gold', c: 'каждое ваше владение Востока приносит больше' }),
-    provBonus_W: (n) => ({ pre: 'provW', v: `+${n}`, i: 'gold', c: 'каждое ваше владение Запада приносит больше' }),
+    provBonus_N: (n) => ({ pre: 'provN', v: `+${n}`, i: 'gold', c: 'к бонусу провинции Севера — даже при одном владении' }),
+    provBonus_S: (n) => ({ pre: 'provS', v: `+${n}`, i: 'gold', c: 'к бонусу провинции Юга — даже при одном владении' }),
+    provBonus_E: (n) => ({ pre: 'provE', v: `+${n}`, i: 'gold', c: 'к бонусу провинции Востока — даже при одном владении' }),
+    provBonus_W: (n) => ({ pre: 'provW', v: `+${n}`, i: 'gold', c: 'к бонусу провинции Запада — даже при одном владении' }),
     oathFree: () => ({ i: 'faith', c: 'обет вашей веры на вас не действует' }),
     stageUp: (n) => ({ v: `+${n}`, i: 'faith', c: 'ступень вашей веры выше (не выше III)' }),
     craftAny: () => ({ i: 'craft', c: '🟩 Ремёсла приносят доход и в чужой ход' }),
@@ -236,7 +236,6 @@
     plotIncome: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждый ваш замысел' }),
     seatGuard: () => ({ i: 'seat', c: 'ваших придворных нельзя прогнать' }),
     redIncome: () => ({ dawn: 1, v: '+1', i: 'gold', x: 'raid', c: 'в начале хода — за каждый ваш Набег' }),
-    unionGold: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждый ваш союз' }),
     tithe: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — заберите у самого богатого соперника' }),
     buyToll: (n) => ({ v: `+${n}`, i: 'gold', c: 'у соперника, когда он что-то покупает на рынке' }), // 11.2: у покупателя
     tribute: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — заберите у самого богатого соперника, у кого ⚔️ меньше, чем у вас' }),
@@ -273,13 +272,8 @@
     landOwn: (n) => ({ pre: 'land', v: `+${n}`, i: 'gold', c: 'с каждой вашей Земли в ваш ход' }),
     courtCheap: (n) => ({ v: `−${n}`, i: 'tag', c: 'карты двора на рынке вам дешевле' }),
     courtToHand: () => ({ i: 'card', c: 'купленная карта двора идёт сразу в руку' }),
-    unionSize: (n) => ({ c: `союз — из ${n} владений провинции` }),
-    unionNoSym: () => null,
-    unionFast: (n, m) => ({ c: `ваши первые ${n} союза — из 2 владений провинции, дальше — из ${(m && m.unionLate) || 3}` }),
-    unionLate: null,
     ownCheap: (n) => ({ v: `−${n}`, i: 'gold', c: 'каждый вассал вам дешевле' }),
     greatCheap: (n) => ({ pre: 'foreign', v: `−${n}`, i: 'gold', c: 'каждый герцог вам дешевле' }),
-    unionBounty: (n) => ({ v: `+${n}`, i: 'gold', c: 'ещё сразу за каждый ваш новый союз' }),
     seasonBonus: (n) => ({ v: `+${n}`, i: 'gold', c: 'в начале каждого нового сезона' }),
     freeCheap: (n) => ({ i: 'action', c: `Ярмарка: раз в ход карта двора до ${n}🪙 без действия` }),
     // модуль «Придворные»
@@ -349,14 +343,14 @@
     seasonDouble: () => ({ i: 'spring', c: 'хорошее от сезона ×2, плохое — нет' }),
   };
   const ORDER = ['provBonus_N', 'provBonus_S', 'provBonus_E', 'provBonus_W', 'dice2', 'buys', 'advantage', 'peek', 'rerollOne', 'doubleDraw', 'extraTurn', 'raidSym', 'riteTwice', 'candleGold', 'estateGold', 'dreamPeek', 'freeCourtBuy', 'freeEstateBuy', 'freeLandBuy', 'freeRaidBuy', 'craftAny', 'banIncome', 'allyAll', 'doubleGold', 'stageUp', 'oathFree', 'lootPlus', 'fetch', 'hand', 'reroll', 'predict', 'shift', 'vasCheap', 'lordCheap', 'savings', 'retireDraw', 'retireGold', 'faithGold', 'faithEase', 'faithAdoptGold', 'freeRenounce', 'twoFaiths', 'infidelTithe', 'faithTithe', 'shield', 'spyWinGold', 'freeSpy', 'plotThird', 'symIncome_trade', 'symIncome_faith', 'symFee_trade', 'symFee_faith', 'regCheap', 'symBuy', 'tradeCheap', 'blueBonus', 'greenBonus', 'winter', 'redBonus', 'raidShield', 'redOwn', 'siege', 'defense', 'walls', 'spy', 'guard', 'stealBonus',
-    'warCry', 'startGold', 'tithe', 'buyToll', 'interest', 'symIncome_sci', 'symIncome_war', 'symIncome_int', 'landIncome', 'craftIncome', 'plotIncome', 'redIncome', 'unionGold', 'tribute', 'symFee_sci', 'symFee_int', 'symFee_war', 'siegeWinGold',
+    'warCry', 'startGold', 'tithe', 'buyToll', 'interest', 'symIncome_sci', 'symIncome_war', 'symIncome_int', 'landIncome', 'craftIncome', 'plotIncome', 'redIncome', 'tribute', 'symFee_sci', 'symFee_int', 'symFee_war', 'siegeWinGold',
     'fairPlus', 'freeBasic', 'allyScholar', 'lowRollGold', 'regGold', 'oppRegGold', 'seatSlots', 'seatIncome', 'seatGold', 'seatFromDiscard', 'seatGuard', 'provIncome', 'warmGold', 'holdBonus', 'raidDraw', 'lordIncome', 'landBuyGold',
-    'plotSlots', 'plotSpread', 'plotGold', 'timedPlotBonus', 'plotProtect', 'harbor', 'extraTurn', 'captureImmune', 'envyImmune', 'lordUpkeep1', 'marketDiscount', 'landOthers', 'landOwn', 'courtCheap', 'ownCheap', 'greatCheap', 'courtToHand', 'unionSize', 'unionFast', 'unionNoSym', 'unionBounty', 'seasonDouble', 'seasonBonus', 'freeCheap', 'seatGuard', 'riteExtra', 'riteGold', 'peekTop', 'darkSpy', 'darkWinGold', 'darkGuard', 'curseSure', 'curseIncome', 'loan', 'defendGold', 'sinFee', 'markGold', 'schemeKeep', 'cycle', 'freePurge', 'siegeLossFee', 'sinGold', 'twoRituals', 'cleanCapture', 'sinDouble', 'marketSwap', 'freeSiege', 'sinTax', 'sinSafe', 'deposit', 'delist'];
+    'plotSlots', 'plotSpread', 'plotGold', 'timedPlotBonus', 'plotProtect', 'harbor', 'extraTurn', 'captureImmune', 'envyImmune', 'lordUpkeep1', 'marketDiscount', 'landOthers', 'landOwn', 'courtCheap', 'ownCheap', 'greatCheap', 'courtToHand', 'seasonDouble', 'seasonBonus', 'freeCheap', 'seatGuard', 'riteExtra', 'riteGold', 'peekTop', 'darkSpy', 'darkWinGold', 'darkGuard', 'curseSure', 'curseIncome', 'loan', 'defendGold', 'sinFee', 'markGold', 'schemeKeep', 'cycle', 'freePurge', 'siegeLossFee', 'sinGold', 'twoRituals', 'cleanCapture', 'sinDouble', 'marketSwap', 'freeSiege', 'sinTax', 'sinSafe', 'deposit', 'delist'];
   // какой модуль нужен способности, чтобы она работала (остальные работают всегда)
   const MOD_NEEDS = { faithDraw: 'faith', stageDawn: 'faith', spyGrow: 'spy', lootPlus: 'sieges', oathFree: 'faith', stageUp: 'faith', riteTwice: 'faith', dreamPeek: 'seats', siege: 'sieges', defense: 'sieges', walls: 'sieges|spy|bad', siegeWinGold: 'sieges', captureImmune: 'sieges|spy', spyWinGold: 'spy', freeSpy: 'spy',
     faithGold: 'faith', faithEase: 'faith', faithAdoptGold: 'faith', freeRenounce: 'faith', infidelTithe: 'faith', faithTithe: 'faith', twoFaiths: 'faith', plotThird: 'plots', lordCheap: 'lords',
     spy: 'spy', guard: 'spy|bad', stealBonus: 'spy', plotSlots: 'plots', plotGold: 'plots', plotIncome: 'plots', timedPlotBonus: 'plots', plotProtect: 'plots', plotSpread: 'plots',
-    unionGold: 'unions', envyImmune: 'balance', unionSize: 'unions', unionFast: 'unions', greatCheap: 'great', unionNoSym: 'unions', unionBounty: 'unions', seatSlots: 'seats', lordIncome: 'lords', seatGuard: 'seats', seatIncome: 'seats', seatGold: 'seats', seatFromDiscard: 'seats',
+    envyImmune: 'balance', greatCheap: 'great', seatSlots: 'seats', lordIncome: 'lords', seatGuard: 'seats', seatIncome: 'seats', seatGold: 'seats', seatFromDiscard: 'seats',
     riteGold: 'faith', riteExtra: 'faith', darkGuard: 'bad', darkSpy: 'bad', darkWinGold: 'bad', defendGold: 'sieges|spy|bad', sinFee: 'faith', markGold: 'faith', schemeKeep: 'bad', freePurge: 'bad', bedaWard: 'bad', bedaPeek: 'bad', bedaGold: 'bad', bedaDraw: 'bad', sinPurge: 'faith', bedaRedirect: 'bad',
     siegeLossFee: 'sieges', sinGold: 'faith', twoRituals: 'faith', cleanCapture: 'sieges', sinDouble: 'faith', curseSure: 'bad', curseIncome: 'bad', freeSiege: 'sieges', sinTax: 'faith', sinSafe: 'faith' };
   // разделить способности на действующие и выключенные модулями: on(k) — включён ли модуль k
@@ -374,13 +368,11 @@
     for (const k of keys) { if (!m[k]) continue; const x = MOD[k] ? MOD[k](m[k], m) : k in MOD ? null : { c: k }; if (Array.isArray(x)) out.push(...x); else if (x) out.push(x); } // свойство может дать несколько значков (Клара: долг и возврат)
     return out;
   }
-  // титулы и союзы провинций — те же числа, что в движке (Engine.mods / prod / walls / startOfTurn)
+  // титулы — те же числа, что в движке (Engine.mods / prod / walls / startOfTurn)
   const TITLE_MODS = { treasurer: { startGold: 1 }, magister: { shift: 1 }, marshal: { redBonus: 1 }, whisperer: { hand: 1 }, landlord: { blueBonus: 1 }, unifier: { regCheap: 1 }, courtier: { courtCheap: 1 }, seigneur: { reroll: 1 } };
   const TITLE_WHAT = { treasurer: ['Ремёсел', null], magister: ['', 'sci'], marshal: ['', 'war'], whisperer: ['', 'int'], landlord: ['Земель', null], unifier: ['союзов', null], courtier: ['придворных', null], seigneur: ['владений', null] };
-  const UNION = { N: [{ v: '+2', i: 'war' }], S: [{ v: '+2', i: 'trade' }], E: [{ v: '+2', i: 'sci' }], W: [{ v: '+2', i: 'int' }] };
   // свойство титула — из данных игры; TITLE_MODS — запас на случай, если в данных его нет
   const title = () => [];
-  const union = (p) => { const R = (typeof DATA !== 'undefined' ? DATA : require('./data.js')).RULES; return UNION[p].map(x => Object.assign({}, x)).concat([{ v: `+${R.unionGold}`, i: 'gold', c: `сразу за каждый союз; первому за столом ещё +${R.unionFirst}🪙` }]); };
 
   // ---------- HTML ----------
   const esc = (s) => String(s == null ? '' : s).replace(/&(?!#?\w+;)/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -396,5 +388,5 @@
     if (t.who === 'none') return `<span class="${p}trig ${p}none">${esc(t.label)}</span>`;
     return `<span class="${p}trig ${p}${t.who}">${ico('dice')}${opts.nums ? `<b>${numText(t.nums)}</b>` : ''}<span>${esc(t.label)}</span></span>`;
   }
-  return { estate, court, fx, mods, splitMods, MOD_NEEDS, title, union, chips, chip, trig, numText, TITLE_MODS, TITLE_WHAT };
+  return { estate, court, fx, mods, splitMods, MOD_NEEDS, title, chips, chip, trig, numText, TITLE_MODS, TITLE_WHAT };
 });

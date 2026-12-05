@@ -51,7 +51,7 @@
   const RULEC = { envy: ['#8f3a33', '#5a1d19'], support: ['#3f7a4e', '#234a2e'], alms: ['#1f7a74', '#134f4b'], lore: ['#2b5ca3', '#1d3f72'], trade: ['#a8781c', '#6e4d0c'] };
   const PROVC = { N: ['#5e7690', '#3e5266'], S: ['#c99a2a', '#8a6218'], E: ['#5f4f99', '#3b2f66'], W: ['#4f6b3a', '#2f4422'] };
   // карта модуля — того же цвета, что карты, которые она добавляет
-  const MODC = { lords: GREAT, great: FOREIGN, faith: ['#1f7a74', '#134f4b'], plots: ['#4f5fa8', '#2a3166'], balance: ['#6e5a8a', '#3f3152'], unions: PROVC.N,
+  const MODC = { lords: GREAT, great: FOREIGN, faith: ['#1f7a74', '#134f4b'], plots: ['#4f5fa8', '#2a3166'], balance: ['#6e5a8a', '#3f3152'],
     sieges: ['#ab3434', '#7a2222'], spy: ['#683c88', '#48295f'], bad: ['#5a4f53', '#221d1e'], holds: ['#5a3f9a', '#2c1f55'], seats: ['#8a2f55', '#5a1a37'], sets: ['#7a5e40', '#523e29'],
     conflict: ['#ab3434', '#7a2222'], court: ['#8a2f55', '#5a1a37'] };
   const MOD_CARDS = ['sets', ...(D.MODULE_PICK || D.MODULE_KEYS)]; // бароны — в основе, «Баланс» убран
@@ -140,12 +140,11 @@
 
   // ---------- Дома, вассалы, бароны, сезоны, титулы, провинции — общий шаблон ----------
   const reqHtml = (req) => {
-    if (req && req.unions) return `<span class="pc-req"><span class="pc-k">Нужно</span>${req.unions} союза провинций</span>`;
     const icons = ['sci', 'war', 'int'].flatMap(s => Array((req && req[s]) || 0).fill(s)).map(k => ico(k)).join('');
     return `<span class="pc-req"><span class="pc-k">Нужно</span>${icons || 'без условий'}</span>`;
   };
-  // сверху — только условие «союзы»; значки показываются внизу рядом с ценой
-  const topReq = (req) => (req && req.unions ? reqHtml(req) : '');
+  // значки условия показываются внизу рядом с ценой (условие «союзы» убрано в 11.6)
+  const topReq = () => '';
   const reqIcons = (req) => ['sci', 'war', 'int'].flatMap(s => Array((req && req[s]) || 0).fill(s)).map(k => ico(k)).join('');
   // два модуля: значки обоих, подпись — только второго (первый ясен из типа карты)
   const mtag = (...ks) => { ks = [...new Set(ks.filter(Boolean).map(k => (D.MODULES[k] && D.MODULES[k].member) || k))]; return ks.length ? `<span class="pc-mtag">${ks.map(k => D.MODULES[k].icon).join('')} ${D.MODULES[ks[ks.length - 1]].short}</span>` : null; };
@@ -239,7 +238,7 @@
       const hs = ids('house').map(h => D.HOUSES[h].name), ct = ids('court').filter(x => !D.COURT[x].sig).map(x => q(D.COURT[x].name)), hl = ids('estate').filter(x => D.ESTATES[x].t === 'hold'), cu = ids('estate').filter(x => D.ESTATES[x].t === 'bad'), es = ids('estate').filter(x => D.ESTATES[x].t !== 'hold' && (cu.length <= 2 || D.ESTATES[x].t !== 'bad')).map(x => q(D.ESTATES[x].name)).concat(cu.length > 2 ? [`${cu.length} проклятий в колоду владений`] : []).concat(hl.length ? [`ряд 🟪 Твердынь (${hl.length} видов)`] : []); // v10.25: длинный список проклятий — числом
       const nT = (t) => Object.keys(D.BAN).filter(b => D.BAN[b].tier === t && !D.BAN[b].heir && !D.BAN[b].off).length;
       const OWN = { lords: `колоду баронов (${nT('l')}), в ряду открыто ${R.lRow}; Наследников Домов`, great: `колоду герцогов (${nT('g')}), в ряду открыто ${R.gRow}`, faith: `${Object.keys(D.FAITHS).length} карт вер, в партии ${R.faithInGame} случайные; у каждой веры — 2 карты веры и карта ритуала (лежат у веры)`,
-        balance: 'карты «Зависть» и «Народная поддержка»', unions: `${Object.keys(D.PROV).length} карты провинций`,
+        balance: 'карты «Зависть» и «Народная поддержка»',
         seats: `${ids('court').filter(x => !D.COURT[x].sig).length} видов карт двора с меткой ${M.icon}, по 2 фамильных придворных на Дом`,
         court: `${ids('court').filter(x => !D.COURT[x].sig && !D.COURT[x].fam).length} видов карт двора с меткой ${M.icon}, по фамильному придворному на Дом` };
       const tagged = ids('ban').length ? `знамёна с меткой ${M.icon}` : '';
@@ -252,7 +251,6 @@
         faith: `Хватает значков с карты веры — примите её в свой ход, бесплатно; вера у вас одна. Принявший первым кладёт в сброс 3 её карты. Ступени II и III — при 🕯${R.faithStage2} и 🕯${R.faithStage3}; обряд — раз в ход у каждой веры; обет — пока вы в вере. Отречься — ${R.renounceCost}🪙.`,
         plots: `Карту с ⏳ или замыслом можно не сыграть, а отложить рубашкой вверх. ⏳ подготовка сработает в начале вашего следующего хода; замысел — когда выполнится его условие: 🎲 бросок любого игрока или 🏷️ покупка. Потом карта — в сброс. Мест — ${R.plotSlots}.`,
         balance: `Единственный лидер по знамёнам в начале своего хода платит 1🪙 за каждое знамя отрыва. Кто отстаёт на ${R.supportGap} знамени и больше, берёт ${R.supportGold}🪙.`,
-        unions: `Каждые 3 владения одной провинции — союз: 2 значка провинции и сразу +${R.unionGold}🪙; первому союзу этой провинции за столом — ещё +${R.unionFirst}🪙. Союзы копятся.`,
         sieges: `Число на карте нападения прибавьте к своим ⚔️; у соперника — его ⚔️ и 🧱. Каждый бросает 🎲: больше — победа, поровну — он отбился. Захват — владение до ${R.siegeLoot}🪙 ваше, в руинах; разрушение — из игры. От замка у каждого ${R.baseWalls}🧱.`,
         spy: `Число на карте шпиона прибавьте к своим 🔗; у соперника — его 🔗 и 🧱. Каждый бросает 🎲: больше — удача. До броска жертва может откупиться.`,
         bad: `Проклятие покупают для соперника и сразу подбрасывают: шпионаж +${R.plantSpy || 3}🔗 против его 🔗 и 🧱. Удача — проклятие у него на столе, провал — его замешивают в колоду. Снять — действие и ${R.purgeCost || 2}🪙. Козни — разовые: сыграли — шпионаж +3🔗.`,
@@ -268,8 +266,9 @@
     // 11.5: владения рынка — по именам, стартовые владения Домов — одной строкой (с Воронами «Запад» перестал помещаться)
     const inP = Object.values(D.ESTATES).filter(d => d.p === id), hs = [...new Set(inP.filter(d => d.house && D.HOUSES[d.house]).map(d => d.house))];
     const ests = inP.filter(d => !d.house).map(d => `${D.ETYPE[d.t].mark} ${d.name}`).join(', ') + (hs.length ? `; и стартовые владения ${hs.map(h => D.HOUSES[h].gen).join(', ')}` : '');
-    return { key: `p_${id}`, c: PROVC[id], icon: x.icon, name: x.name, type: 'Провинция', pre: '<span class="pc-req"><span class="pc-k">Союз</span>каждые 3 ваших владения провинции (одинаковые тоже, руины — нет)</span>',
-      fx: chips(FX.union(id)), post: ests, left: mtag('unions') };
+    // 11.6: союзы убраны — карта провинции напоминает бонус провинции (основа игры)
+    return { key: `p_${id}`, c: PROVC[id], icon: x.icon, name: x.name, type: 'Провинция', pre: `<span class="pc-req"><span class="pc-k">Бонус</span>ваше владение провинции сработало</span>`,
+      fx: chips([{ v: `+${D.RULES.provPer}`, i: 'gold', c: 'за каждое другое ваше владение провинции' }, { c: `не больше +${D.RULES.provCap}🪙; руины не в счёт` }]), post: ests, left: BASE_TAG };
   }
   function misc(kind, id, o = {}) {
     const sp = spec(kind, id, o);
@@ -597,7 +596,7 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
     for (const h in D.HOUSES) out['h_' + h] = { n: 1 };
     for (const b in D.BAN) out['b_' + b] = { n: 1, tier: D.BAN[b].tier, heir: D.BAN[b].heir || null };
     for (const f in D.FAITHS) out['r_' + f] = { n: 1 };
-    if (!(D.MODULES.unions || {}).hidden) for (const pv in D.PROV) out['p_' + pv] = { n: 1 };
+    for (const pv in D.PROV) out['p_' + pv] = { n: 1 }; // 11.6: карты провинций — в основе (бонус провинции)
     if (!(D.MODULES.balance || {}).hidden) { out.r_envy = { n: 1 }; out.r_support = { n: 1 }; }
     for (const r of ['alms', 'lore', 'trade']) out['r_' + r] = { n: P }; // карты значков — по одной каждого вида на игрока
     for (const m of MOD_CARDS) out['m_' + m] = { n: 1 };

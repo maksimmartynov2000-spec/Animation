@@ -23,10 +23,11 @@ const FULL = [
   ['wand:i15', 'wand.js', ['i15']], ['wand:mini', 'wand.js', ['mini']],
   ['plots:i15', 'plots.js', ['i15']], ['plots:mini', 'plots.js', ['mini']],
   ['hact:i15', 'hact.js', ['i15']], ['hact:mini', 'hact.js', ['mini']], // 11.5: способность Дома
+  ['prov', 'prov.js', []], // 11.6: бонус провинции — полоска над своим рядом, плитки по провинциям, правила, карты провинций
   ['standalone', 'standalone.js', []],
   ['monkey', 'monkey.js', ['games=1', 'turns=100'], 500],
 ];
-const QUICK = ['info', 'cards', 'cardfit', 'buy:i15', 'wand:i15', 'plots:i15', 'hact:i15', 'handplay', 'prefs', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
+const QUICK = ['info', 'cards', 'cardfit', 'buy:i15', 'wand:i15', 'plots:i15', 'hact:i15', 'prov', 'handplay', 'prefs', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
 
 // разбор вывода теста: у тестов разные привычки, поэтому смотрим на все известные признаки провала
 function verdict(name, out, code, timedOut) {

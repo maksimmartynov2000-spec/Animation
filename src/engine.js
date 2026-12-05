@@ -218,56 +218,6 @@ const Engine = (() => {
     if (on(S, 'seats')) for (const id of p.seats || []) add((D.COURT[id].seat || {}).mods, D.COURT[id].name, 'seat:' + id);
     return out;
   }
-  // союз провинции: каждые 3 владения одной провинции (любые, можно одинаковые; руины не в счёт) — один союз; бонусы копятся
-  // u.S — сколько союзов Юга (0, 1, 2…), u.counts.S — сколько владений Юга
-  function unionsOf(p, extra) {
-    const c = { N: 0, S: 0, E: 0, W: 0 };
-    for (const e of p.estates) { if (e.ruined) continue; const d = ES(e); if (d.p) c[d.p]++; }
-    if (extra) c[extra]++;
-    const hm = D.HOUSES[p.house].mods || {};
-    const k = hm.unionSize || 3;
-    if (hm.unionFast) {
-      // Орлы: первые N союзов (всего, в любых провинциях) — из 2 владений, остальные — из unionLate (по умолчанию 3)
-      const late = hm.unionLate || 3, P = ['N', 'S', 'E', 'W'];
-      const g = (x, j) => j + Math.floor((x - 2 * j) / late);
-      let best = null;
-      const go = (i, left, acc) => {
-        if (i === P.length) { const t = P.reduce((a, q) => a + acc[q], 0); const used = P.reduce((a, q) => a + acc['j' + q], 0); if (!best || t > best.t || (t === best.t && used < best.used)) best = { t, used, ...acc }; return; }
-        const q = P[i];
-        for (let j = 0; j <= left && 2 * j <= c[q]; j++) go(i + 1, left - j, { ...acc, [q]: g(c[q], j), ['j' + q]: j });
-      };
-      go(0, hm.unionFast, {});
-      return { N: best.N, S: best.S, E: best.E, W: best.W, counts: c, size: 2, late, fast: hm.unionFast, fastLeft: hm.unionFast - best.used };
-    }
-    const f = (x) => Math.floor(x / k);
-    return { N: f(c.N), S: f(c.S), E: f(c.E), W: f(c.W), counts: c, size: k };
-  }
-  const PROV_EST = {}; for (const id in D.ESTATES) { const pv = D.ESTATES[id].p; if (pv && !PROV_EST[pv] && !D.ESTATES[id].house) PROV_EST[pv] = id; }
-  // сколько ещё владений провинции q нужно до следующего союза (Infinity — больше союзов в ней не будет)
-  function unionNeed(p, q) {
-    const base = unionsOf(p); const tot = (u) => u.N + u.S + u.E + u.W; const t0 = tot(base);
-    const fake = { house: p.house, estates: p.estates.slice() };
-    for (let d = 1; d <= 6; d++) { fake.estates.push({ id: PROV_EST[q] }); if (tot(unionsOf(fake)) > t0) return d; }
-    return Infinity;
-  }
-  const unionCount = (p) => { const u = unionsOf(p); return u.N + u.S + u.E + u.W; };
-  // новый союз: сразу +3🪙 (и способности), а первый союз этой провинции за столом — ещё +2🪙.
-  // Награда один раз за союз: потерянный и собранный снова не считается
-  function unionBounty(S, p) {
-    if (!on(S, 'unions')) return;
-    const u = unionsOf(p), m = mods(S, p);
-    p.useen = p.useen || {};
-    let g = 0; const firsts = [];
-    for (const q of ['N', 'S', 'E', 'W']) {
-      const seen = p.useen[q] || 0;
-      if (u[q] <= seen) continue;
-      g += (u[q] - seen) * ((R.unionGold || 0) + (m.unionBounty || 0));
-      p.useen[q] = u[q];
-      S.unionFirst = S.unionFirst || {};
-      if (!S.unionFirst[q]) { S.unionFirst[q] = p.i + 1; g += R.unionFirst || 0; firsts.push(D.PROV[q].name); }
-    }
-    if (g) { p.gold += g; log(S, `${nm(p)}: новый союз провинций — +${g}🪙${firsts.length ? ` (первый союз ${firsts.join(', ')} за столом)` : ''}`, p.i, 'gold'); emit(S, 'union', { p: p.i, gold: g }); }
-  }
   const emptySyms = () => ({ trade: 0, sci: 0, war: 0, int: 0, faith: 0 });
   // значки игрока; src — если передан, туда пишется, откуда каждый значок (для подсказки «откуда ресурс»)
   function prodCalc(S, p, src) {
@@ -279,8 +229,6 @@ const Engine = (() => {
     if (on(S, 'seats')) for (const id of p.seats || []) { const pr = (D.COURT[id].seat || {}).prod; for (const k in pr || {}) add(k, pr[k], { k: 'seat', id }); }
     // Бьорн Секира: ⚔️ за ваши Набеги — v10.26: +1 за каждые 2 (raidPer) (свойства знамён читаем прямо — mods() сам зависит от prod через ступень веры)
     for (const id of allBans(p)) { const bm = D.BAN[id].mods || {}, rs = bm.raidSym || 0; if (rs) add('war', rs * Math.floor(p.estates.filter(e => !e.ruined && ES(e).t === 'raid').length / (bm.raidPer || 1)), { k: 'raidSym', id }); }
-    // союз даёт 2 значка своей провинции: Север ⚔️, Юг ⚖️, Восток 📜, Запад 🔗
-    if (on(S, 'unions')) { const u = unionsOf(p); for (const q of ['N', 'S', 'E', 'W']) add(D.PROV[q].sym, u[q] * (R.unionSyms || 1), { k: 'union', id: q }); }
     // чудо «Святая земля» (ритуал «Великая жатва»): каждая ваша Земля — ещё и 🕯
     if (on(S, 'faith') && miracleOn(p, 'landFaith')) add('faith', p.estates.filter(e => !e.ruined && ES(e).t === 'land').length, { k: 'miracle', id: 'grain_a' });
     // ступени веры дают и значки (Пламя Предков II: +2⚔️); ступень считаем по свечам без этих значков
@@ -318,7 +266,7 @@ const Engine = (() => {
   function newGame(opts) {
     const S = {
       v: 2, rv: 11, rq: 4, seed: opts.seed != null ? opts.seed : (Math.random() * 2 ** 31) | 0, gid: Math.random().toString(36).slice(2, 10), uid: 1, round: 1, cur: 0, first: 0,
-      log: [], winner: null, lastRoll: null, players: [], turnNo: 0, extraTaken: false, unionFirst: {}, destroyed: [],
+      log: [], winner: null, lastRoll: null, players: [], turnNo: 0, extraTaken: false, destroyed: [],
     };
     // opts.modules: массив включённых модулей или объект {модуль: true/false}; нет — включено всё
     const om = opts.modules;
@@ -328,11 +276,10 @@ const Engine = (() => {
       const p = {
         i, house: po.house, name: po.name || H.short, isBot: !!po.isBot, persona: po.persona || 'base', skill: po.skill || 'normal', gold: R.startGold + (H.gold || 0),
         estates: [], vassals: [], lords: [], greats: [], wand: [], heir: null, faiths: [], deck: [], hand: [], discard: [], inPlay: [], plots: [], seats: [], trashed: [], sins: [], ritual: null, miracles: [],
-        temp: emptySyms(), turn: freshTurn(), useen: {},
+        temp: emptySyms(), turn: freshTurn(),
         stats: { stolen: 0, sieges: 0, captured: 0, lost: 0, rollInc: 0, raidInc: 0, cardGold: 0, startInc: 0, siegeWins: 0, upkeep: 0, released: 0, retired: 0, destroyed: 0 },
       };
       H.estates.forEach(id => p.estates.push({ uid: S.uid++, id }));
-      { const u = unionsOf(p); p.useen = { N: u.N, S: u.S, E: u.E, W: u.W }; } // союз, собранный уже на старте, награды не даёт
       if (H.heir && cardOn(S, 'ban', H.heir)) p.heir = H.heir;
       // модуль «Придворные»: второй фамильный придворный Дома лежит в стартовой колоде
       // 11.0: Придворных нет — оба фамильных придворных Дома лежат в стартовой колоде обычными картами
@@ -494,8 +441,6 @@ const Engine = (() => {
     if (m.stageDawn && faithsOf(S, p).length && faithActive(S, p)) { const v = m.stageDawn * faithStage(S, p); if (v) { g += v; src.push(`ступени веры +${v}`); } } // Элиан (v10.22)
     if (m.sinGold && sinsOf(p).length) { const v = m.sinGold * sinsOf(p).length; g += v; src.push(`за грехи +${v}`); } // Князь Вальдемар
     if (m.curseIncome) { const n = opps(S, p).reduce((t, o) => t + o.estates.filter(e => ES(e).bad && e.by === p.i).length, 0); if (n) { g += n * m.curseIncome; src.push(`за проклятия у соперников +${n * m.curseIncome}`); } } // Лукреция
-    const uc = unionCount(p);
-    if (m.unionGold && uc && on(S, 'unions')) { g += m.unionGold * uc; src.push(`за союзы +${m.unionGold * uc}`); }
     // «Плата»: +N🪙 из банка за каждого соперника, у кого значков этого вида меньше
     for (const s of SYMS) if (m['symFee_' + s]) { const v = R.oneRival === false ? m['symFee_' + s] * opps(S, p).filter(o => prod(S, o)[s] < pr[s]).length : (opps(S, p).every(o => prod(S, o)[s] < pr[s]) ? m['symFee_' + s] : 0); if (v) { g += v; src.push(`${D.SYM[s]} больше, чем у соперников, +${v}`); } }
     return { g, src };
@@ -744,11 +689,13 @@ const Engine = (() => {
         // Страда / Крестный ход: ваши Ремёсла или Земли приносят доход прямо сейчас (руины — отстраиваются)
         case 'fire': {
           const m = mods(S, p); let g = 0; const ev = [];
+          freezeRuins(S);
           for (const e of p.estates) {
             const d = ES(e); if (d.t !== a) continue;
             if (e.ruined) { repair(S, p, e, ev); continue; }
-            g += estateIncome(S, p, d, m) + (e.up || 0);
+            g += estateIncome(S, p, d, m, e) + (e.up || 0);
           }
+          PROV_FROZEN = null;
           if (g) { p.gold += g; log(S, `   ${a === 'craft' ? 'Ремёсла' : 'Земли'} принесли +${g}🪙`, p.i, 'gold'); }
           break;
         }
@@ -866,7 +813,6 @@ const Engine = (() => {
     if (k < 0) return null;
     const [e] = from.estates.splice(k, 1);
     to.estates.push(e);
-    unionBounty(S, to);
     return e;
   }
   async function doSiege(S, a, bonus, ctx) {
@@ -1656,7 +1602,6 @@ const Engine = (() => {
     p.estates.splice(p.estates.indexOf(e), 1);
     p.estates.push({ uid: S.uid++, id: rid });
     S.estateRow[ch.k] = oldId;
-    unionBounty(S, p);
     log(S, `   Меняла: ${nm(p)} отдали на рынок «${D.ESTATES[oldId].name}» и взяли «${D.ESTATES[rid].name}»${diff ? ` — доплатили ${diff}🪙` : ''}`, p.i, 'buy');
     emit(S, 'swapEstate', { p: p.i, give: oldId, take: rid, diff });
   }
@@ -1692,9 +1637,10 @@ const Engine = (() => {
         }
       }
     }
+    for (const e of raids) if (!e.ruined) provRaid(S, p, ES(e), e, ES(e).name, ev); // 11.6: бонус провинции — раз за Набег, из банка
     const got = ev.filter(x => x.amt > 0);
     for (const x of got) if (x.from !== x.to && S.players[x.from]) S.players[x.from].wronged = true; // 11.3: Гнев
-    log(S, got.length ? `   ${RN}: ${got.map(x => `+${x.amt}🪙 ${x.src} (у ${shortG(S.players[x.from])})`).join(', ')}` : `   ${RN}: взять нечего`, p.i, got.length ? 'steal' : 'quiet');
+    log(S, got.length ? `   ${RN}: ${got.map(x => `+${x.amt}🪙 ${x.src}${x.from != null ? ` (у ${shortG(S.players[x.from])})` : ''}`).join(', ')}` : `   ${RN}: взять нечего`, p.i, got.length ? 'steal' : 'quiet');
     emit(S, 'raidNow', { p: p.i, ev, src: src || null });
   }
   // Медовые соты: одной вашей Земле — метка «+1🪙» до конца партии (можно и на ту же ещё раз); метка лежит на карте
@@ -1903,15 +1849,23 @@ const Engine = (() => {
     emit(S, 'lust', { a: to.i, t: p.i, ids: [id], lose: true, total, from: src });
   }
 
-  // надбавка знамён к владениям провинции: «Ваши владения Севера приносят +1🪙»
+  // надбавка знамён к бонусу провинции (11.6): «Бонус провинции Севера у вас +1🪙»
   const provB = (m, d) => (d.p ? (m['provBonus_' + d.p] || 0) : 0);
+  // 11.6 (очередь 7): бонус провинции — владение сработало: +provPer🪙 за каждое другое ваше владение той же провинции
+  // (руины не считаются), не больше provCap. e — само владение (его не считаем); без e — как для нового, ещё не купленного
+  // PROV_FROZEN — руины на начало броска: владение, отстроенное этим же броском, в бонус ещё не идёт (порядок владений не важен)
+  let PROV_FROZEN = null;
+  const freezeRuins = (S) => { PROV_FROZEN = new Set(); for (const q of S.players) for (const x of q.estates) if (x.ruined) PROV_FROZEN.add(x.uid); };
+  const provMates = (q, d, e) => (d.p && d.t !== 'bad' && d.t !== 'hold' ? q.estates.filter(x => x !== e && !(PROV_FROZEN ? PROV_FROZEN.has(x.uid) : x.ruined) && ES(x).p === d.p).length : 0);
+  const provSyn = (q, d, e) => Math.min(R.provCap || 0, (R.provPer || 0) * provMates(q, d, e));
+  const provLab = (q, d, e) => { const n = provMates(q, d, e); return `${D.PROV[d.p].icon} ещё ${n} ${D.PROV[d.p].gen}${(R.provPer || 0) * n > (R.provCap || 0) ? ` (не больше +${R.provCap})` : ''}`; };
   // пара: у вас есть ещё одно (не разрушенное) владение той же провинции
   const pairOn = (q, d) => !!(d.pair && d.p && q.estates.filter(e => !e.ruined && ES(e).p === d.p).length >= 2);
   // ступень веры игрока (0 — веры нет или она не действует)
   const stageOf = (S, q) => (faithsOf(S, q).length && faithActive(S, q) ? faithStage(S, q) : 0);
   // v10.22: владение срабатывает на этом броске — число или (Сад ядов) любой дубль
   const hitsRoll = (d, r, dbl) => (d.dbl ? !!dbl : d.n.includes(r));
-  function estateIncome(S, q, d, m) {
+  function estateIncome(S, q, d, m, e0) {
     const est = (f) => q.estates.filter(e => !e.ruined && f(ES(e))).length;
     let v;
     if (d.perProv) v = d.perN * est(x => x.p === d.perProv);
@@ -1925,7 +1879,7 @@ const Engine = (() => {
     else v = d.inc;
     if (d.perStage) v += d.perStage * stageOf(S, q); // Колокольня: +1🪙 за ступень веры
     if (pairOn(q, d)) v += d.pair;
-    v += provB(m, d);
+    v += provSyn(q, d, e0) + provB(m, d);
     if (d.t === 'land') v += (m.blueBonus || 0);
     if (d.t === 'craft') v += (m.greenBonus || 0);
     return Math.max(0, v);
@@ -1949,6 +1903,7 @@ const Engine = (() => {
     parts.push({ v: base, l: lab });
     if (d.perStage) { const st = stageOf(S, q); if (st) parts.push({ v: d.perStage * st, l: `ступени веры ×${st}` }); }
     if (pairOn(q, d)) parts.push({ v: d.pair, l: 'пара' });
+    { const pb = provSyn(q, d, e); if (pb) parts.push({ v: pb, l: provLab(q, d, e), prov: 1 }); }
     const src = (key) => { for (const x of modParts(S, q, key)) parts.push({ v: x.v, l: x.name }); };
     if (d.p) src('provBonus_' + d.p);
     if (d.t === 'land') src('blueBonus');
@@ -1960,9 +1915,16 @@ const Engine = (() => {
     if (tot < 0) parts.push({ v: -tot, l: 'не меньше 0' });
     return parts;
   }
+  // 11.6: Набег сработал в чужой ход — бонус провинции владельцу из банка, отдельной строкой (у жертвы его не берут)
+  function provRaid(S, o, d, e, src, ev) {
+    const pb = provSyn(o, d, e); if (!(pb > 0)) return;
+    o.gold += pb; o.stats.raidInc += pb;
+    ev.push({ to: o.i, amt: pb, src: `${src} · провинция`, id: e.id, uid: e.uid, t: 'raid', prov: true, parts: [{ v: pb, l: provLab(o, d, e), prov: 1 }] });
+  }
   // Набег / Твердыня: из чего сложилось, сколько взяли (bonusKey — redBonus / holdBonus; shieldOf — у кого берут)
-  function raidParts(S, o, d, bonusKey, victim, amt) {
+  function raidParts(S, o, d, bonusKey, victim, amt, e) {
     const parts = [{ v: d.inc, l: '' }];
+    if (e) { const pb = provSyn(o, d, e); if (pb) parts.push({ v: pb, l: provLab(o, d, e), prov: 1 }); } // свой Набег (Змеи): бонус провинции — в той же сумме
     for (const x of modParts(S, o, bonusKey)) parts.push({ v: x.v, l: x.name });
     if (d.p) for (const x of modParts(S, o, 'provBonus_' + d.p)) parts.push({ v: x.v, l: x.name });
     if (victim) for (const x of modParts(S, victim, 'raidShield')) parts.push({ v: -x.v, l: x.name });
@@ -1987,12 +1949,12 @@ const Engine = (() => {
     e.ruined = false;
     ev.push({ to: q.i, amt: 0, src: ES(e).name, id: e.id, uid: e.uid, t: ES(e).t, repair: true });
     log(S, `   ${nm(q)} отстроили «${ES(e).name}»`, q.i, 'repair');
-    unionBounty(S, q);
   }
   // ro.dbl — на кубиках дубль (Сад ядов); ro.own — бросок только для бросившего (Астролябия): чужие владения и замыслы молчат
   async function resolveRoll(S, a, r, ro = {}) {
     const N = S.players.length;
     const ev = [], after = [];
+    freezeRuins(S); // 11.6: бонус провинции считает руины на начало броска (дальше до сводки — без await)
     const wr = sinned(a, 'wrath') ? sinMul(S) : 0; // грех Гнев (v10.18): чужие Набеги срабатывают на грешнике ещё раз (с Морвеной — ещё два)
     for (let k = 1; k < N && !ro.own; k++) {
       const o = S.players[(a.i - k + N) % N];
@@ -2009,6 +1971,7 @@ const Engine = (() => {
           const amt = a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) + provB(m, d) - (mods(S, a).raidShield || 0)), a.gold);
           if (amt > 0) { const parts = raidParts(S, o, d, 'redBonus', a, amt); a.gold -= amt; o.gold += amt; o.stats.raidInc += amt; ev.push({ to: o.i, from: a.i, amt, src, id: e.id, uid: e.uid, t: 'raid', parts }); }
           else ev.push({ to: o.i, from: a.i, amt: 0, src, id: e.id, uid: e.uid, t: 'raid', zero: true });
+          provRaid(S, o, d, e, src, ev); // 11.6: бонус провинции — из банка
         }
       }
     }
@@ -2029,7 +1992,7 @@ const Engine = (() => {
             const src = x ? `${d.name} · ещё раз` : d.name;
             if (e.ruined) { repair(S, q, e, ev); continue; } // в руинах: первое срабатывание — ремонт, второе — уже доход
             if (blight && d.t === 'land') { ev.push({ to: q.i, amt: 0, src: d.name, id: e.id, uid: e.uid, t: d.t, zero: true, blight: true }); break; }
-            let v = estateIncome(S, q, d, m) + (e.up || 0); // e.up — метки «Медовых сот»
+            let v = estateIncome(S, q, d, m, e) + (e.up || 0); // e.up — метки «Медовых сот»
             if (d.t === 'land' && q !== a && m.landOthers) v += m.landOthers; // на чужих бросках
             if (d.t === 'land' && q === a && m.landOwn) v += m.landOwn;       // на своём броске (Медовар)
             const perk = estatePerks(S, q, a, d, after); // v10.22: карты, значки до конца хода, покупка без действия, скидка, шпионаж
@@ -2049,8 +2012,8 @@ const Engine = (() => {
         if (bandit) { ev.push({ to: a.i, amt: 0, src: d.name, id: e.id, uid: e.uid, t: 'raid', own: true, zero: true, bandit: true }); continue; }
         for (let x = 0; x < (m.raidDouble ? 2 : 1); x++) { // «Двойная добыча»: ещё раз
           if (e.ruined) { repair(S, a, e, ev); continue; }
-          const v = d.inc + (m.redBonus || 0) + provB(m, d);
-          a.gold += v; a.stats.raidInc += v; ev.push({ to: a.i, amt: v, src: x ? `${d.name} · ещё раз` : d.name, id: e.id, uid: e.uid, t: 'raid', own: true, parts: raidParts(S, a, d, 'redBonus', null, v) });
+          const v = d.inc + (m.redBonus || 0) + provB(m, d) + provSyn(a, d, e);
+          a.gold += v; a.stats.raidInc += v; ev.push({ to: a.i, amt: v, src: x ? `${d.name} · ещё раз` : d.name, id: e.id, uid: e.uid, t: 'raid', own: true, parts: raidParts(S, a, d, 'redBonus', null, v, e) });
         }
       }
       for (const e of a.estates) {
@@ -2066,6 +2029,7 @@ const Engine = (() => {
         }
       }
     }
+    PROV_FROZEN = null;
     // сводка в журнал: по строке на игрока — что получил и что отдал
     const paid = ev.filter(x => x.amt > 0);
     for (const x of paid) if ((x.t === 'raid' || x.t === 'hold') && x.from != null && x.from !== x.to && S.players[x.from]) S.players[x.from].wronged = true; // 11.3: Набег — условие Гнева
@@ -2113,6 +2077,7 @@ const Engine = (() => {
         for (let x = 0; x < (m.raidDouble ? 2 : 1) + (sinned(a, 'wrath') ? sinMul(S) : 0); x++) { // «Двойная добыча» и Гнев грешника (с Морвеной — вдвое)
           if (fix(e)) continue;
           move(a.i, o.i, a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) + provB(m, d) - (mods(S, a).raidShield || 0)), gold[a.i]));
+          move(null, o.i, provSyn(o, d, e)); // 11.6: бонус провинции — из банка
         }
       }
     }
@@ -2127,7 +2092,7 @@ const Engine = (() => {
         for (let x = 0; x < times; x++) {
           if (fix(e)) continue;
           if (blight && d.t === 'land') break;
-          let v = estateIncome(S, q, d, m) + (e.up || 0);
+          let v = estateIncome(S, q, d, m, e) + (e.up || 0);
           if (d.t === 'land' && q !== a && m.landOthers) v += m.landOthers;
           if (d.t === 'land' && q === a && m.landOwn) v += m.landOwn;
           if (v > 0) move(null, taxTo && d.t === 'craft' ? taxTo.i : q.i, v); // Самозваный мытарь: доход Ремёсел — подбросившему
@@ -2138,7 +2103,7 @@ const Engine = (() => {
     if (!bandit) for (const e of a.estates) {
       const d = ES(e);
       if (!d.n.includes(r)) continue;
-      if (d.t === 'raid' && m.redOwn) for (let x = 0; x < (m.raidDouble ? 2 : 1); x++) { if (fix(e)) continue; move(null, a.i, d.inc + (m.redBonus || 0) + provB(m, d)); }
+      if (d.t === 'raid' && m.redOwn) for (let x = 0; x < (m.raidDouble ? 2 : 1); x++) { if (fix(e)) continue; move(null, a.i, d.inc + (m.redBonus || 0) + provB(m, d) + provSyn(a, d, e)); }
       if (d.t === 'hold') {
         if (fix(e)) continue;
         let left = d.cap || Infinity;
@@ -2284,7 +2249,7 @@ const Engine = (() => {
     else { p.turn.buysUsed++; if (src === 'court') p.turn.courtPaid = true; p.turn.lastFair = false; }
     if (freeC || freeX || freeB || freeT || freeL || freeE || freeA) p.turn.lastFair = true;
     if (def.bad || def.sin) { /* проклятие — сразу подбрасывают сопернику; грех — ложится перед покупателем (takeSin ниже) */ }
-    else if (isEstate) { p.estates.push({ uid: S.uid++, id }); unionBounty(S, p); const lb = def.t === 'land' ? Math.min(mods(S, p).landBuyGold || 0, Math.max(0, price - 1)) : 0; /* как скидка: Земля не дешевле 1🪙 */ if (lb) { p.gold += lb; log(S, `   ${nm(p)}: Лесничий возвращает ${lb}🪙 за новую Землю`, p.i, 'gold'); } } else if (freeT) gainCourt(S, p, id); /* «Ярмарка» с карты двора: купленное — в сброс (11.0 — в колоду) */ else if (mods(S, p).courtToHand) p.hand.push(id); else if (R.courtToTop) p.deck.push(id); else gainCourt(S, p, id);
+    else if (isEstate) { p.estates.push({ uid: S.uid++, id }); const lb = def.t === 'land' ? Math.min(mods(S, p).landBuyGold || 0, Math.max(0, price - 1)) : 0; /* как скидка: Земля не дешевле 1🪙 */ if (lb) { p.gold += lb; log(S, `   ${nm(p)}: Лесничий возвращает ${lb}🪙 за новую Землю`, p.i, 'gold'); } } else if (freeT) gainCourt(S, p, id); /* «Ярмарка» с карты двора: купленное — в сброс (11.0 — в колоду) */ else if (mods(S, p).courtToHand) p.hand.push(id); else if (R.courtToTop) p.deck.push(id); else gainCourt(S, p, id);
     if (top) (src === 'estate' ? S.estateDeck : S.courtDeck).pop();
     else {
       if (src === 'estate') S.estateRow.splice(key, 1);
@@ -2753,7 +2718,7 @@ const Engine = (() => {
       const dbl = t === 'land' ? m.landDouble : m.craftDouble;
       for (let x = 0; x < (dbl ? 2 : 1) + (d.faithTwice && stageOf(S, p) ? 1 : 0); x++) { // чудо «ещё раз» и Солнечная нива с верой
         if (e.ruined) { repair(S, p, e, []); continue; }
-        const v = estateIncome(S, p, d, m) + (e.up || 0);
+        const v = estateIncome(S, p, d, m, e) + (e.up || 0);
         if (v > 0) g += v;
       }
     }
@@ -3019,8 +2984,8 @@ const Engine = (() => {
         if (bandit && (d.t === 'raid' || d.t === 'hold')) continue; // Разбойничий стан: не срабатывают
         if (e.ruined) { if (d.t !== 'raid' || m.redOwn) v += 0.5; continue; }
         const tw = d.faithTwice && stageOf(S, p) ? 1 : 0; // Солнечная нива с верой — ещё раз
-        if (d.t === 'land' && !blight) v += (estateIncome(S, p, d, m) + (e.up || 0) + (m.landOwn || 0) + this.perkValue(S, p, d, true)) * ((m.landDouble ? 2 : 1) + tw);
-        if (d.t === 'craft' && !taxed) v += (estateIncome(S, p, d, m) + this.perkValue(S, p, d, true)) * ((m.craftDouble ? 2 : 1) + tw);
+        if (d.t === 'land' && !blight) v += (estateIncome(S, p, d, m, e) + (e.up || 0) + (m.landOwn || 0) + this.perkValue(S, p, d, true)) * ((m.landDouble ? 2 : 1) + tw);
+        if (d.t === 'craft' && !taxed) v += (estateIncome(S, p, d, m, e) + this.perkValue(S, p, d, true)) * ((m.craftDouble ? 2 : 1) + tw);
         if (d.t === 'hold' && !bandit) { let h = 0; for (const o of rivals(S, p, o => o.gold > 0)) h += Math.min(d.inc + (m.holdBonus || 0), o.gold); v += Math.min(h, d.cap || Infinity); }
         if (d.t === 'raid' && m.redOwn && !bandit) v += (d.inc + (m.redBonus || 0)) * (m.raidDouble ? 2 : 1);
       }
@@ -3038,7 +3003,7 @@ const Engine = (() => {
     },
     // вред от проклятия key у игрока o за один круг (в золоте); у Мытаря это и доход того, кто подбросил
     curseRound(S, o, key) {
-      const m = mods(S, o), inc = (x) => estateIncome(S, o, ES(x), m);
+      const m = mods(S, o), inc = (x) => estateIncome(S, o, ES(x), m, x);
       const own = (x) => ES(x).n.reduce((t, r) => t + this.pNum(S, o, r), 0);
       const any = (x) => S.players.reduce((u, q) => u + ES(x).n.reduce((t, r) => t + this.pNum(S, q, r), 0), 0);
       const live = (t) => o.estates.filter(x => !x.ruined && ES(x).t === t);
@@ -3129,7 +3094,7 @@ const Engine = (() => {
       for (let r = 1; r <= 12; r++) {
         const pr = pRoll(n, r); if (!pr) continue;
         let v = 0;
-        for (const e of p.estates) { const d = ES(e); if (d.bad || e.ruined || !hitsRoll(d, r, false)) continue; if (d.t === 'land' || d.t === 'craft') v += estateIncome(S, p, d, m) + (e.up || 0) + this.perkValue(S, p, d, true); else if (d.t === 'raid' && m.redOwn) v += d.inc + (m.redBonus || 0); }
+        for (const e of p.estates) { const d = ES(e); if (d.bad || e.ruined || !hitsRoll(d, r, false)) continue; if (d.t === 'land' || d.t === 'craft') v += estateIncome(S, p, d, m, e) + (e.up || 0) + this.perkValue(S, p, d, true); else if (d.t === 'raid' && m.redOwn) v += d.inc + (m.redBonus || 0); }
         ev += pr * v;
       }
       return ev + (n === 2 ? this.dblValue(S, p) / 6 : 0);
@@ -3144,7 +3109,7 @@ const Engine = (() => {
     dblValue(S, p) {
       const m = mods(S, p); let v = 0;
       if (cursed(p, 'blight')) return 0;
-      for (const e of p.estates) { const d = ES(e); if (!d.dbl || d.bad || e.ruined) continue; v += estateIncome(S, p, d, m) + (e.up || 0) + (m.landOwn || 0); }
+      for (const e of p.estates) { const d = ES(e); if (!d.dbl || d.bad || e.ruined) continue; v += estateIncome(S, p, d, m, e) + (e.up || 0) + (m.landOwn || 0); }
       return v;
     },
     // v10.22: добавки владения сверх золота в 🪙: карты, значки до конца хода, покупка без действия, скидка, шпионаж (own — свой бросок)
@@ -3253,7 +3218,7 @@ const Engine = (() => {
       // доход на чужих бросках
       for (const o of opps(S, p)) for (let r = 1; r <= 12; r++) {
         const pr = this.pNum(S, o, r); if (!pr) continue;
-        for (const e of p.estates) { if (e.ruined) continue; const d = ES(e); if (d.t === 'land' && d.n.includes(r) && (R.landNeighbor === false || o === prevOf(S, p))) ev += pr * (estateIncome(S, p, d, mods(S, p)) + (mods(S, p).landOthers || 0)); if (d.t === 'raid' && d.n.includes(r) && (!R.raidNeighbor || o === prevOf(S, p))) ev += pr * Math.min(d.inc, 2); }
+        for (const e of p.estates) { if (e.ruined) continue; const d = ES(e); if (d.t === 'land' && d.n.includes(r) && (R.landNeighbor === false || o === prevOf(S, p))) ev += pr * (estateIncome(S, p, d, mods(S, p), e) + (mods(S, p).landOthers || 0)); if (d.t === 'raid' && d.n.includes(r) && (!R.raidNeighbor || o === prevOf(S, p))) ev += pr * (Math.min(d.inc, 2) + provSyn(p, d, e)); }
       }
       return ev + 2.5 - upkeepOf(p);
     },
@@ -3330,7 +3295,7 @@ const Engine = (() => {
           }
           case 'trash': v += 1.2; break;
           case 'trashGold': v += 1.2 + a * b * 0.7; break;
-          case 'fire': { const m = mods(S, p); v += p.estates.filter(e => !e.ruined && ES(e).t === a).reduce((t, e) => t + estateIncome(S, p, ES(e), m), 0); break; }
+          case 'fire': { const m = mods(S, p); v += p.estates.filter(e => !e.ruined && ES(e).t === a).reduce((t, e) => t + estateIncome(S, p, ES(e), m, e), 0); break; }
           case 'echo': v += avg * 0.9; break;
           case 'snatch': v += opps(S, p).some(o => o.discard.length) ? avg * 1.3 + 1.2 : 0.3; break;
           case 'fetchOne': v += p.discard.length ? avg * 1.2 : 0.3; break;
@@ -3494,19 +3459,24 @@ const Engine = (() => {
       if (d.p) amt += (m['provBonus_' + d.p] || 0);
       if (d.t === 'land') amt += (m.blueBonus || 0);
       if (d.t === 'craft') amt += (m.greenBonus || 0);
+      const pb = provSyn(p, d); // 11.6: бонус провинции нового владения (из банка — и у Набега не упирается в золото жертвы)
+      if (d.t !== 'raid') amt += pb;
       let ev = 0;
       // v10.22: Сад ядов — на любом дубле (дубль — 1 бросок двух кубиков из 6)
       const pd = (q) => (this.mode(S, q) === 2 ? 0.85 : 0.15) / 6;
       const own = d.dbl ? pd(p) : pOwnN(d.n), oth = d.dbl ? opps(S, p).reduce((t, o) => t + pd(o), 0) : R.landNeighbor === false ? pOthN(d.n) : d.n.reduce((t, r) => t + this.pNum(S, prevOf(S, p), r), 0);
       if (d.t === 'land') ev = (amt + (m.landOwn || 0) + this.perkValue(S, p, d, true)) * own + (amt + (m.landOthers || 0) + this.perkValue(S, p, d, false)) * oth;
       else if (d.t === 'craft') ev = (amt + this.perkValue(S, p, d, true)) * own;
-      else if (d.t === 'raid') ev = Math.min(amt + (m.redBonus || 0), 4) * pPrevN(d.n) * 0.85 + (m.redOwn ? (amt + (m.redBonus || 0)) * own : 0);
+      else if (d.t === 'raid') ev = (Math.min(amt + (m.redBonus || 0), 4) * 0.85 + pb) * pPrevN(d.n) + (m.redOwn ? (amt + (m.redBonus || 0) + pb) * own : 0);
       // золото, отнятое у соперников, ценно вдвойне: вам +, им −
       else if (d.t === 'hold') ev = own * Math.min(d.cap || Infinity, rivals(S, p).reduce((s, o) => s + Math.min(amt, Math.max(1, o.gold)), 0)) * 1.5;
       // синергия с уже имеющимися «за каждое»
       let syn = 0;
+      const landOth = (nums) => (R.landNeighbor === false ? pOthN(nums) : nums.reduce((t, r) => t + this.pNum(S, prevOf(S, p), r), 0));
       for (const e of p.estates) {
         const x = ES(e);
+        // 11.6: бонус провинции — у каждого вашего владения этой провинции (пока не упёрлось в потолок) +1🪙 за срабатывание
+        if (d.p && x.p === d.p && !e.ruined && (R.provPer || 0) * (provMates(p, x, e) + 1) <= (R.provCap || 0)) syn += (R.provPer || 0) * (x.t === 'land' ? pOwnN(x.n) + landOth(x.n) : x.t === 'craft' ? pOwnN(x.n) : x.t === 'raid' ? pPrevN(x.n) + (m.redOwn ? pOwnN(x.n) : 0) : 0);
         if (x.per === 'land' && d.t === 'land') syn += x.perN * pOwnN(x.n);
         if (x.per === 'raid' && d.t === 'raid') syn += x.perN * pOwnN(x.n);
         if (x.per === 'provS' && d.p === 'S') syn += x.perN * pOwnN(x.n);
@@ -3523,14 +3493,6 @@ const Engine = (() => {
       if (d.t === 'land' && m.landBuyGold) val += m.landBuyGold;
       if (d.p && m.provIncome) { const ps = new Set(p.estates.map(e => ES(e).p).filter(Boolean)); if (!ps.has(d.p) && ps.size % 2 === 1) val += T * m.provIncome * 0.9; }
       if (d.sym) val += 1.2 + this.symNeed(S, p, d.sym) * 0.9 * symWorth(S, p) + this.symRule(S, p, d.sym, 1);
-      if (d.p && on(S, 'unions')) {
-        // шаг к следующему союзу этой провинции: 2 значка провинции, золото сразу, первому за столом — ещё
-        const need = unionNeed(p, d.p);
-        const us = D.PROV[d.p].sym;
-        const base = (R.unionSyms || 1) * (1.2 + this.symNeed(S, p, us) * 0.9 * symWorth(S, p)) + (R.unionGold || 0) + (!(S.unionFirst || {})[d.p] ? (R.unionFirst || 0) * 0.7 : 0);
-        const uv = base + (m.unionGold ? T * m.unionGold * 0.9 : 0) + (m.unionBounty || 0);
-        val += need === 1 ? uv : need === 2 ? uv * 0.3 : uv * 0.1;
-      }
       if (d.walls && fightOn(S)) { // 🧱 защищают и от шпионов (v10.25: стены — при любом из трёх модулей)
         // угроза осады: насколько соперники сильнее нашей обороны
         const myDef = prod(S, p).war + walls(S, p) + (m.defense || 0);
@@ -3606,8 +3568,6 @@ const Engine = (() => {
           case 'hand': v += n * T * Math.max(0.8, this._sw && this._swIn ? 1.2 : (this._swIn = true, (() => { try { return this.avgPower(S, p); } finally { this._swIn = false; } })())); break;
           case 'regCheap': v += n * Math.max(0, goal(S) - regCount(p)); break;
           case 'plotGold': v += on(S, 'plots') ? n * T * Math.min(0.9, 0.18 * plotSlots(S, p) + 0.1) : 0; break;
-          case 'unionGold': v += on(S, 'unions') ? n * T * (unionCount(p) + 0.4) : 0; break;
-          case 'unionBounty': v += on(S, 'unions') ? n * Math.max(1, T / 4) : 0; break;
           case 'seatGuard': { let threat = 0; for (const o of opps(S, p)) threat += this.allCards(o).filter(x => (D.COURT[x].fx || []).some(op => op[0] === 'unseat')).length; v += 1 + 2.5 * threat; break; }
           // отнятое у соперника: вам плюс, ему минус — в дуэли ценнее
           case 'tithe': v += n * T * (R.oneRival === false ? opps(S, p).reduce((t, o) => t + (o.gold > 0 ? 0.95 : 0.6), 0) : 0.97) * (0.5 + this.zs(S) / 2); break;
@@ -3683,7 +3643,7 @@ const Engine = (() => {
           }
           case 'oathFree': v += on(S, 'faith') ? (faithsOf(S, p).length ? 4 : 1.5) : 0; break;
           case 'stageUp': v += on(S, 'faith') ? (faithsOf(S, p).length ? n * T * 0.8 : 1.5) : 0; break;
-          case 'craftAny': v += n * T * (est('craft').reduce((t, e) => t + pOth(ES(e).n) * estateIncome(S, p, ES(e), pm), 0) + 0.2); break;
+          case 'craftAny': v += n * T * (est('craft').reduce((t, e) => t + pOth(ES(e).n) * estateIncome(S, p, ES(e), pm, e), 0) + 0.2); break;
           case 'banIncome': v += n * T * (Math.floor(regCount(p) / 2) + 0.6); break;
           case 'landIncome': v += n * T * (Math.floor(est('land').length / 2) + 0.3); break;
           case 'fetch': v += n * T * 0.7; break;
@@ -3755,8 +3715,8 @@ const Engine = (() => {
           case 'delist': v += T * 0.8; break; // Северин: снять с торгов то, что нужно сопернику
           case 'sinSafe': v += on(S, 'faith') ? (sinsOf(p).length ? 6 : 2) : 0; break;
           // 11.4: свойства вер и чудеса
-          case 'landDawn': case 'craftDawn': { const t = k === 'landDawn' ? 'land' : 'craft'; v += n * T * est(t).reduce((u, e) => u + estateIncome(S, p, ES(e), pm) + (e.up || 0), 0) * 0.9; break; }
-          case 'landDouble': case 'craftDouble': { const t = k === 'landDouble' ? 'land' : 'craft'; v += T * est(t).reduce((u, e) => { const d = ES(e); return u + (estateIncome(S, p, d, pm) + (e.up || 0)) * (pOwn(d.n) + (t === 'land' && R.landNeighbor === false ? pOth(d.n) : 0)); }, 0); break; }
+          case 'landDawn': case 'craftDawn': { const t = k === 'landDawn' ? 'land' : 'craft'; v += n * T * est(t).reduce((u, e) => u + estateIncome(S, p, ES(e), pm, e) + (e.up || 0), 0) * 0.9; break; }
+          case 'landDouble': case 'craftDouble': { const t = k === 'landDouble' ? 'land' : 'craft'; v += T * est(t).reduce((u, e) => { const d = ES(e); return u + (estateIncome(S, p, d, pm, e) + (e.up || 0)) * (pOwn(d.n) + (t === 'land' && R.landNeighbor === false ? pOth(d.n) : 0)); }, 0); break; }
           case 'sinNoPen': v += on(S, 'faith') ? 2 + sinsOf(p).reduce((u, id) => u + Math.max(0, this.sinPen(S, p, D.COURT[id].sin)), 0) * 0.5 : 0; break;
           case 'sinPlayGold': v += on(S, 'faith') ? n * T * (sinsOf(p).length * 0.3 + 0.1) : 0; break;
           case 'sinFree': v += on(S, 'faith') ? 2 + T * 0.2 : 0; break;
@@ -4619,7 +4579,7 @@ const Engine = (() => {
   const build = (S, p, kind, id) => hire(S, p, id == null ? kind : id); // старое имя
   return {
     D, R, R11, allyOf, on, needOf, goal, goalText, meetsGoal, cardOn, houseOn, setHooks, newGame, runTurn, startOfTurn, play, roll, buy, hire, build, retire, fetchCard, endTurn, adoptFaith, renounceFaith, canAdopt, faithReq, faithMax,
-    SKILL, SKILL_NAMES, SCORE_W, mods, prod, sym, walls, upkeepCost, unionsOf, unionNeed, unionCount, regCount, banCost, hireBlock, faithBan, faithsOf, tierList, rowOf, allBans, upkeepOf, marketPrice, buysLeft, basicLeft,
+    SKILL, SKILL_NAMES, SCORE_W, mods, prod, sym, walls, upkeepCost, regCount, banCost, hireBlock, faithBan, faithsOf, tierList, rowOf, allBans, upkeepOf, marketPrice, buysLeft, basicLeft,
     _t: { applyFx: (...a) => applyFx(...a), resolveRoll: (...a) => resolveRoll(...a), payUpkeep: (...a) => payUpkeep(...a), doSpy: (...a) => doSpy(...a), refreshRows, startOfTurn: (...a) => startOfTurn(...a), returnBorrowed: (...a) => returnBorrowed(...a), borrowCard: (...a) => borrowCard(...a), lustLoss: (...a) => lustLoss(...a), envyHire: (...a) => envyHire(...a), doTrash: (...a) => doTrash(...a), hexRuin: (...a) => hexRuin(...a), landDawn: (...a) => landDawn(...a), resolveBedas: (...a) => resolveBedas(...a), fire: (...a) => fire(...a), afterTurn: (...a) => afterTurn(...a), listeners, allyOf, gainCourt }, // для тестов
     cuFrom, modParts, incomeParts, dawnParts, guardOf, spyWalls, oathFree, discardOf, playedOf, takeFromDiscard, backToDeck, purgeBad, purgeBlock, prodSources, dawnGold, modSources, fetchLeft,
     nmG, shortG, canOwnEstate, plotSlots, seatMax, fairLimit, fairOf, isCursed, cursed, sinned, sinCount, sinsOf, migrate, sinCond, sinTake, sinCheck, takeSin, marketOk, sinPurge, sinPurgeBlock, resolveBedas, bedaHit,

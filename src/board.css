@@ -114,6 +114,12 @@ body[data-view="game"] #bar, body[data-view="game"] #tabbar { display: none !imp
 .trow { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; flex: none; gap: 6px; margin: auto; padding: 9px 0; width: calc(var(--cols, 5) * var(--tw) + (var(--cols, 5) - 1) * 6px); }
 .tiles.foe .trow { gap: 5px; width: calc(var(--cols, 6) * var(--otw) + (var(--cols, 6) - 1) * 5px); }
 .tiles:has(.trow.more) { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 30px), transparent); mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 30px), transparent); }
+.tiles.own:has(> .pgls) { flex-direction: column; align-items: stretch; justify-content: center; } /* 11.6: полоска провинций над своим рядом (высоту считает layoutBoard: PROV_STRIP) */
+.board .tiles.own > .pgls { position: sticky; left: 0; flex: none; display: flex; gap: 5px; height: 18px; margin: 2px 0 0; padding: 0; border: 0; background: none; color: var(--mut); font: 600 11.5px/18px var(--font-body); white-space: nowrap; overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.tiles.own > .pgls .pgl:first-child { margin-left: auto; } .tiles.own > .pgls .pgl:last-child { margin-right: auto; } /* по центру, а не поместилось — с левого края */
+.tiles.own > .pgls .pgl { flex: none; padding: 0 8px; border-radius: 9px; background: var(--chipc); }
+.tiles.own > .pgls .pgl.on { color: var(--gold1); box-shadow: inset 0 0 0 1px rgba(246, 213, 129, .32); }
+.tiles.own > .trow.ps { padding-top: 2px; }
 .tiles .none { margin: auto; font-size: 12.5px; color: var(--mut); opacity: .8; }
 .board .tile { position: relative; display: block; flex: none; width: var(--tw); height: var(--th); border-radius: .7em; background: var(--ivory); box-shadow: 0 2px 5px rgba(0, 0, 0, .38), 0 0 0 1px rgba(0, 0, 0, .28); font-size: calc(var(--tw) / 5.3); scroll-snap-align: start; transition: box-shadow .25s ease, transform .15s ease, filter .25s ease; --tc: var(--t-land); }
 .tiles.foe .tile { width: var(--otw); height: var(--oth); font-size: calc(var(--otw) / 5); }

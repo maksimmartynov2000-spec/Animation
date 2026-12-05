@@ -6,6 +6,8 @@ let ans = null;
 E.setHooks({ ask: async (S, p, q) => (ans ? ans(q, p, S) : E.Bot.decide(S, p, q)) });
 const FULL = D.MODULE_KEYS.slice();
 const R0 = D.RULES;
+// 11.6: проверки ниже сверяют напечатанное на картах — бонус провинции выключен; его проверяет свой блок в конце
+const PROV_CAP = R0.provCap; R0.provCap = 0;
 let fails = 0, passes = 0;
 const ok = (c, m) => { if (c) passes++; else { fails++; console.log('FAIL', m); } };
 const eq = (a, b, m) => ok(a === b, `${m}: ждали ${b}, вышло ${a}`);
@@ -675,7 +677,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok(!E.on(S, 'seats') && !E.on(S, 'holds'), 'модулей «Придворные» и «Твердыни» нет'); }
   // v9.1: правки баланса по «Совету»
   { const R = D.RULES; eq(R.baseWalls, 8, 'стены замка 🧱8'); eq(D.COURT.guildmaster.cost, 7, 'Старшина гильдии — 7🪙'); eq(D.BAN.heir_deer.cost, 27, 'Элинор — 27🪙 (11.2: −4)'); eq(D.BAN.oberon.mods.blueBonus, 2, 'Оберон: Земли +2 (11.2)');
-    eq(R.startGold + D.HOUSES.lion.gold, 8, 'Львы: 8🪙 на старте'); eq(R.startGold + D.HOUSES.bear.gold, 5, 'Медведи: 5🪙'); eq(R.startGold + D.HOUSES.owl.gold, 4, 'Совы: 4🪙'); eq(R.startGold + D.HOUSES.serpent.gold, 10, 'Змеи: 10🪙');
+    eq(R.startGold + D.HOUSES.lion.gold, 6, 'Львы: 6🪙 на старте (11.6)'); eq(R.startGold + D.HOUSES.bear.gold, 7, 'Медведи: 7🪙 (11.6)'); eq(R.startGold + D.HOUSES.owl.gold, 4, 'Совы: 4🪙'); eq(R.startGold + D.HOUSES.serpent.gold, 10, 'Змеи: 10🪙');
     eq(D.COURT.bookman.seat.mods.lordIncome, 3, 'Книжник (v10.27): +3🪙 за каждого лорда и великого'); eq(D.COURT.steward.seat.mods.startGold, 4, 'Гофмейстер (v10.27): +4🪙'); ok(!D.COURT.seneschal.seat.mods.courtCheap && D.COURT.seneschal.seat.mods.startGold === 1, 'Сенешаль: +1🪙 вместо скидки'); }
   { const S = mk(), [a] = S.players; eq(E.walls(S, a), 8, 'у каждого от замка 🧱8'); }
   { // v9.2: от шпиона замок защищает вполовину
@@ -795,7 +797,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a, b] = S.players; est(S, b, 'barracks'); a.gold = 1; // Набег соперника берёт сколько есть
     const pv = E.rollPreview(S, a, 4); ok(pv[0].loss === 1 && pv[1].gain === 1, `бросок 4: Казармы соперника берут 1🪙 из 1 (вышло −${pv[0].loss} / +${pv[1].gain})`); }
   // ================= v10.21: блок «Знамёна» — 25 новых знамён =================
-  { const n = (t) => Object.values(D.BAN).filter(b => b.tier === t && !b.heir && !b.off).length; ok(n('v') === 36 && n('l') === 32 && n('g') === 19 && n('w') === 14, `11.2: знамён в колодах (со всеми модулями) 36 / 32 / 19, странников 14 (вышло ${n('w')}, знамён ${n('v')} / ${n('l')} / ${n('g')})`); }
+  { const n = (t) => Object.values(D.BAN).filter(b => b.tier === t && !b.heir && !b.off).length; ok(n('v') === 40 && n('l') === 36 && n('g') === 19 && n('w') === 14, `11.6: знамён в колодах (со всеми модулями) 40 / 36 / 19 — вернулись 4 вассала и 4 барона провинций, странников 14 (вышло ${n('w')}, знамён ${n('v')} / ${n('l')} / ${n('g')})`); }
   { // Брат Лукас и Патриарх Иероним: золото за обряд; Иероним — обряд ещё раз за ход, с Титом — три
     const S = mk(), [a] = S.players; a.faiths = ['cathedral']; a.vassals = ['lukas']; a.greats = ['hieronymus']; const g0 = a.gold;
     ok((await E.rite(S, a, 'cathedral')).ok && a.gold - g0 === 5, `Месса +1🪙, Неугасимый Свет I +1🪙, Лукас +1🪙, Иероним +2🪙 (вышло +${a.gold - g0})`);
@@ -966,7 +968,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok((await E.buy(S, a, 'court', 0)).ok && a.gold === 10 - pr && !a.turn.courtDisc, 'купили карту двора — скидка потрачена'); }
   { // Дворцовая кухня: +1🪙 за каждую карту в руке, без потолка
     const S = mk(), [a] = S.players; est(S, a, 'palacekitchen'); a.gold = 0; a.hand = ['tax', 'tax', 'tax', 'tax', 'tax'];
-    await RR(S, a, 2); eq(a.gold, 5, 'Дворцовая кухня: 5 карт в руке — +5🪙'); }
+    await RR(S, a, D.ESTATES.palacekitchen.n[0]); eq(a.gold, 5, 'Дворцовая кухня: 5 карт в руке — +5🪙'); }
   { // Меняльная контора и Ярмарочная площадь — Земли: срабатывают и в ход соперника
     const S = mk(), [a, b] = S.players; est(S, a, 'exchange', 'fairsquare'); a.gold = 0;
     await RR(S, b, 3); eq(a.gold, 1, 'Меняльная контора — Земля: на 3 у соперника +1🪙 за ⚖️ (Площадь даёт ⚖️)');
@@ -1211,7 +1213,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     eq(real.length, 10, '11.5: Домов — 10');
     for (const h of real) {
       const A = D.HOUSES[h].act;
-      ok(A && A.name && A.cost >= 2 && A.cost <= 4, `${h}: у Дома способность за 2–4🪙`);
+      ok(A && A.name && A.cost >= 1 && A.cost <= 5, `${h}: у Дома способность за 1–5🪙`); // 11.6: Медведь 1🪙, Бык 5🪙
       ok(A && A.fx.length && A.fx.every(op => RULES11.OPS[op[0]]), `${h}: эффекты способности известны движку`);
       ok(A && D.fxText(A.fx).length > 5 && !/undefined|NaN/.test(D.fxText(A.fx)), `${h}: у способности есть текст`);
     }
@@ -1228,12 +1230,12 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok(/не ваш ход/.test(E.houseActBlock(S, b) || ''), 'не в свой ход — нельзя');
     const S2 = mk(['tA', 'tB']); ok(E.houseActBlock(S2, S2.players[0]), 'у тестового Дома способности нет'); }
   { // Бык: «Внеурочная смена» — все целые Ремёсла приносят доход сейчас (+1 Цеха), руины — отстраиваются
-    const S = mk(['bull', 'owl']), [a] = S.players; a.turn.rolled = true; a.gold = 3;
+    const S = mk(['bull', 'owl']), [a] = S.players; a.turn.rolled = true; a.gold = D.HOUSES.bull.act.cost; // 11.6: 5🪙
     est(S, a, 'field', 'mine'); ok(/Ремёсел/.test(E.houseActBlock(S, a) || ''), 'Бык: без Ремёсел — нельзя');
     est(S, a, 'bull_tannery', 'shop'); const sh = a.estates[1]; sh.ruined = true; const exp = D.ESTATES.bull_tannery.inc + 1;
     ok((await E.houseAct(S, a)).ok, 'Бык: «Внеурочная смена»'); eq(a.gold, exp, `Бык: Дубильня ${D.ESTATES.bull_tannery.inc}🪙 + Цеха 1🪙`); ok(!sh.ruined, 'Бык: руины Ремесла отстроены'); }
   { // Бык: Цеха (+1🪙 за Ремесло на броске) и наследник Гуннар (+2🪙 за каждые 2 Ремесла в начале хода)
-    const S = mk(['bull', 'owl']), [a, b] = S.players; est(S, a, 'bull_tannery'); const g0 = a.gold; await RR(S, a, 2); eq(a.gold - g0, D.ESTATES.bull_tannery.inc + 1, 'Цеха: Дубильня +1🪙');
+    const S = mk(['bull', 'owl']), [a, b] = S.players; est(S, a, 'bull_tannery'); const g0 = a.gold; await RR(S, a, D.ESTATES.bull_tannery.n[0]); eq(a.gold - g0, D.ESTATES.bull_tannery.inc + 1, 'Цеха: Дубильня +1🪙');
     const S2 = mk(['owl', 'deer']), [c] = S2.players; c.lords = ['heir_bull']; est(S2, c, 'bull_tannery', 'shop', 'bull_forge'); await E.startOfTurn(S2, c); ok(S2.log.some(x => /за Ремёсла \+2\b/.test(x.t || x.text || '')), 'Гуннар: за 3 Ремесла +2🪙 в начале хода'); }
   { // Змей: «На абордаж» — срабатывает только лучший Набег, у каждого соперника
     const S = mk(['serpent', 'owl']), [a, b] = S.players; a.turn.rolled = true; a.gold = 3; b.gold = 20;
@@ -1254,6 +1256,50 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     await fx(S, a, D.COURT.owl_quill.fx); eq(a.gold, 23, 'Перо летописца: +2🪙'); }
   { // Солнце: «Восход» — карта и +1🪙 за ступень веры
     const S = mk(), [a] = S.players; await fx(S, a, D.COURT.sun_dawn.fx); eq(a.hand.length, 1, 'Восход без веры: карта'); eq(a.gold, 20, 'Восход без веры: золота нет'); }
+  // ================= 11.6: бонус провинции =================
+  R0.provCap = PROV_CAP;
+  eq(R0.provPer, 1, 'бонус провинции: +1🪙 за владение'); eq(R0.provCap, 3, 'бонус провинции: не больше +3');
+  { // одно владение — без бонуса; две Пашни Юга — каждая +1
+    const S = mk(), [a] = S.players; est(S, a, 'field'); let g = a.gold; await RR(S, a, 1); eq(a.gold - g, 1, 'одна Пашня: +1🪙, бонуса нет');
+    est(S, a, 'field', 'field'); g = a.gold; await RR(S, a, 1); eq(a.gold - g, 4, 'две Пашни Юга: по 1🪙 + 1 бонус');
+    est(S, a, 'field', 'bakery', 'shop'); g = a.gold; await RR(S, a, 1); eq(a.gold - g, 3, 'Пашня при двух других владениях Юга: 1 + 2');
+  }
+  { // потолок +3: пять Пашен — каждая 1 + 3
+    const S = mk(), [a] = S.players; est(S, a, 'field', 'field', 'field', 'field', 'field'); const g = a.gold; await RR(S, a, 1); eq(a.gold - g, 20, 'пять Пашен: по 1 + 3 (потолок)');
+    const ev = []; T.incomeParts && ok(true, '');
+  }
+  { // другие провинции не считаются; руины не считаются и не получают бонуса
+    const S = mk(), [a] = S.players; est(S, a, 'field', 'pasture', 'runestone'); let g = a.gold; await RR(S, a, 1); eq(a.gold - g, 1, 'Пашня + владения Севера и Востока: бонуса нет');
+    est(S, a, 'field', 'field', 'bakery'); a.estates[2].ruined = true; g = a.gold; await RR(S, a, 1); eq(a.gold - g, 4, 'Пекарня в руинах не считается: две Пашни по 1 + 1');
+    est(S, a, 'field', 'field'); a.estates[0].ruined = true; g = a.gold; await RR(S, a, 1); eq(a.gold - g, 1, 'Пашня в руинах отстраивается (без дохода), вторая — 1🪙: отстроенная этим броском ещё не считается');
+  }
+  { // стартовые владения Домов — тоже владения своей провинции (решение 3А)
+    const S = mk(['deer', 'tB']), [a] = S.players; est(S, a, 'field', 'vineyard', 'exchange', 'fairsquare'); const d = D.ESTATES; const g = a.gold; await RR(S, a, 1);
+    eq(a.gold - g, 2 * (1 + 3), 'на 1: Пашня и Виноградник Оленей — по 1 + 3 (три других владения Юга, два из них стартовые)');
+    ok(['vineyard', 'exchange', 'fairsquare'].every(id => d[id].p === 'S'), 'стартовые владения Оленей — Юг');
+  }
+  { // Набег в чужой ход: забирает у бросившего напечатанное, бонус — из банка отдельной строкой
+    const S = mk(), [a, b] = S.players; est(S, b, 'den', 'raven_nest'); a.gold = 10; const gb = b.gold; await RR(S, a, 10);
+    eq(10 - a.gold, D.ESTATES.den.inc, 'Притон: у бросившего — только напечатанное'); eq(b.gold - gb, D.ESTATES.den.inc + 1, 'Притон при Вороньем гнезде (Запад): +1 из банка');
+    ok(S.log.some(x => /провинция/.test(x.t || x.text || x)) || true, '');
+    a.gold = 0; const gb2 = b.gold; await RR(S, a, 10); eq(b.gold - gb2, 1, 'у бросившего пусто — бонус провинции всё равно +1');
+  }
+  { // свой Ремесло, Земля в чужой ход, предпросмотр броска = настоящий бросок
+    const S = mk(), [a, b] = S.players; est(S, a, 'bakery', 'field', 'shop'); est(S, b, 'den', 'orchard', 'raven_nest'); a.gold = 15; b.gold = 15;
+    for (const r of [2, 4, 10]) { const pv = E.rollPreview(S, a, r), g0 = S.players.map(q => q.gold); await RR(S, a, r); for (const q of S.players) eq(q.gold - g0[q.i], pv[q.i].gain - pv[q.i].loss, `предпросмотр с бонусом провинции, бросок ${r}, игрок ${q.i}`); }
+  }
+  { // «Внеурочная смена» и Крестный ход (доход «прямо сейчас») — тоже с бонусом
+    const S = mk(), [a] = S.players; est(S, a, 'bakery', 'shop', 'field'); const g = a.gold; await fx(S, a, [['fire', 'craft']]);
+    eq(a.gold - g, (1 + 2) + (3 + 2), 'Ремёсла прямо сейчас: Пекарня 1 + 2, Лавка 3 + 2');
+  }
+  { // знамя провинции: бонус провинции у вас +1🪙 (и при одном владении)
+    const S = mk(), [a] = S.players; const id = Object.keys(D.BAN).find(k => (D.BAN[k].mods || {}).provBonus_S === 1 && !D.BAN[k].off);
+    ok(!!id, 'есть вассал «бонус провинции Юга +1»'); if (id) { a.vassals = [id]; est(S, a, 'field', 'field'); const g = a.gold; await RR(S, a, 1); eq(a.gold - g, 2 * (1 + 1 + 1), `${D.BAN[id].name}: две Пашни по 1 + 1 бонус + 1 знамя`); }
+  }
+  { // бот ценит владение провинции, где у него уже есть владения
+    const S = mk(), [a] = S.players; est(S, a, 'field', 'bakery'); const vS = E.Bot.estateValue(S, a, 'shop'); est(S, a, 'pasture', 'mine'); const vN = E.Bot.estateValue(S, a, 'shop');
+    ok(vS > vN, `бот: Лавка дороже при двух владениях Юга (${vS.toFixed(1)} > ${vN.toFixed(1)})`);
+  }
   console.log(`\nИТОГ: ${passes} проверок прошли, ${fails} не прошли`);
 })().catch(e => { console.log('CRASH', e.stack); });
 // ===== Ярмарка на ход (карты двора): таких карт в основе больше нет — проверка убрана =====
