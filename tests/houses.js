@@ -10,7 +10,8 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   const p = await ctx.newPage(); p.setDefaultTimeout(5000);
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const res = []; const ok = (name, cond, info) => res.push(`${cond ? 'OK ' : 'FAIL'} ${name}${info ? ' — ' + info : ''}`);
-  await p.addInitScript(() => { try { localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, house: 'rose', opps: 1, speed: 'turbo', mods: ['lords', 'great', 'faith', 'sieges', 'spy'], tut: 0, coins: false, sound: false, music: false })); } catch (e) {} });
+  // соперник — всегда Олень: случайный Ворон, если ходил первым, шпионил «Стаей воронов» и разорял владение «Чёрным мором» — окно закрывало руку, плитки Розы менялись
+  await p.addInitScript(() => { try { localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, house: 'rose', opps: 1, seats: [{ type: 'bot', house: 'deer' }], speed: 'turbo', mods: ['lords', 'great', 'faith', 'sieges', 'spy'], tut: 0, coins: false, sound: false, music: false })); } catch (e) {} });
   await p.goto('file://' + FILE); await p.waitForSelector('#splash', { state: 'detached', timeout: 6000 }).catch(() => {});
   await p.click('[data-act="setup"]'); await p.waitForTimeout(400);
   const hs = await p.evaluate(() => [...document.querySelectorAll('.houses .house')].map(x => x.innerText.split('\n')[0].trim()));

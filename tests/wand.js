@@ -44,7 +44,9 @@ const dev = process.argv[2] || 'i15';
   await shot('3-panel');
   // соперник нанял странника — всплывашка «Наняли странника · 🥾»
   await p.evaluate(() => { for (const s of document.querySelectorAll('.scrim')) if (s.close) s.close(); }); await p.waitForTimeout(300);
-  const pop = await p.evaluate(async () => { const V = window.__VD, S = V.S, o = S.players.find(q => q.i !== V.ME); const id = S.wRow[0]; o.wand = o.wand || []; o.wand.push(id); S.wRow.splice(0, 1); V.ev('regalia', { p: o.i, id, tier: 'w', cost: 10 }); let t = ''; for (let k = 0; k < 30 && !/Наняли странника/.test(t); k++) { await new Promise(r => setTimeout(r, 100)); t = [...document.querySelectorAll('.cpop')].map(e => e.textContent).join(' ').replace(/\s+/g, ' '); } return (t.match(/Наняли странника.{0,60}?\d\/\d/) || [''])[0] || ('нет всплывашки: ' + t.slice(0, 120)); });
+  // 11.9: в «турбо» всплывашка на столе ~0,1 с — ловим её появление (MutationObserver), а не опрашиваем стол раз в 0,1 с:
+  // под нагрузкой опрос её пропускал
+  const pop = await p.evaluate(async () => { const V = window.__VD, S = V.S, o = S.players.find(q => q.i !== V.ME); const id = S.wRow[0]; const seen = []; const mo = new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('cpop')) seen.push(n.textContent); }); mo.observe(document.body, { childList: true, subtree: true }); o.wand = o.wand || []; o.wand.push(id); S.wRow.splice(0, 1); V.ev('regalia', { p: o.i, id, tier: 'w', cost: 10 }); let t = ''; for (let k = 0; k < 50 && !/Наняли странника/.test(t); k++) { await new Promise(r => setTimeout(r, 100)); t = seen.concat([...document.querySelectorAll('.cpop')].map(e => e.textContent)).join(' ').replace(/\s+/g, ' '); } mo.disconnect(); return (t.match(/Наняли странника.{0,60}?\d\/\d/) || [''])[0] || ('нет всплывашки: ' + t.slice(0, 120)); });
   ok('соперник нанял странника — подпись без счёта знамён', /Наняли странника.*1\/2$/.test(pop), pop);
   await shot('4-opp');
   // 11.4.1: новый круг — из ряда странников ничего не взяли, первая карта уходит в колоду. Подсказка и карта посреди стола

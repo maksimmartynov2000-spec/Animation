@@ -396,8 +396,8 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { const S = mk(), [a] = S.players; a.vassals = ['cornelia']; eq(await startGain(S, a), 2 - D.RULES.vassalUpkeep, 'Корнелия: +2 в начале хода (и −1🪙 её содержание)'); }
   /* убрано: Знаменосец удалён */
   { const S = mk(), [a] = S.players; a.vassals = ['ilanna']; eq(E.handSize(S, a), 4, 'Иланна: рука 4'); }
-  { // Медведи (v10.27): Земли приносят +1🪙 только на своём броске
-    const S = mk(), [a, b] = S.players; a.house = 'bear'; est(S, a, 'field'); let g0 = a.gold; await T.resolveRoll(S, b, 1); eq(a.gold - g0, 1, 'Медведи: на чужом броске Земля — без прибавки');
+  { // Медведи (11.9): Земли приносят +1🪙 на любом броске (в v10.27–11.8 — только на своём)
+    const S = mk(), [a, b] = S.players; a.house = 'bear'; est(S, a, 'field'); let g0 = a.gold; await T.resolveRoll(S, b, 1); eq(a.gold - g0, 2, 'Медведи: на чужом броске Земля +1🪙');
     g0 = a.gold; await T.resolveRoll(S, a, 1); eq(a.gold - g0, 2, 'Медведи: на своём броске Земля +1🪙'); }
   /* убрано: карта или правило изменены */
   /* убрано: карта удалена */
@@ -410,7 +410,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { const S = mk(), [a, b] = S.players; a.lords = ['gottfried']; eq(E.siegeOdds(S, a, b, 0).A, 1 + 2, 'Готфрид: свой ⚔️ и нападение +2'); est(S, b, 'mine'); eq(E.capturable(S, b, a, D.RULES.siegeLoot + E.mods(S, a).lootPlus).length, 1, 'Готфрид: захват до 6🪙 (Рудник 5)'); }
   { const S = mk(), [a, b] = S.players; a.lords = ['heir_wolf']; est(S, b, 'chancery'); eq(E.capturable(S, b, a, D.RULES.siegeLoot + E.mods(S, a).lootPlus).length, 1, 'Ульрик: захват любой цены (Канцелярия 8)'); }
   { const S = mk(), [a] = S.players; a.vassals = ['brand']; eq(E.walls(S, a), R0.baseWalls + 3, 'Бранд: стены +3'); }
-  { const S = mk(), [a, b] = S.players; a.house = 'wolf'; big(a); est(S, b, 'shop'); b.gold = 10; ans = (q) => (q.type === 'target' ? 1 : q.type === 'capture' ? q.options[0] : null); const g0 = a.gold; await fx(S, a, D.COURT.sappers.fx); eq(a.gold - g0, 2, 'Волки: удачная осада — 2🪙 с соперника'); ok(D.HOUSES.wolf.mods.siege === 2, 'Волки: +2⚔️ к нападению'); ans = null; }
+  { const S = mk(), [a, b] = S.players; a.house = 'wolf'; big(a); est(S, b, 'shop'); b.gold = 10; ans = (q) => (q.type === 'target' ? 1 : q.type === 'capture' ? q.options[0] : null); const g0 = a.gold; await fx(S, a, D.COURT.sappers.fx); eq(a.gold - g0, 2, 'Волки: удачная осада — 2🪙 с соперника'); ok(D.HOUSES.wolf.mods.siege === 3, 'Волки: +3⚔️ к нападению (11.9)'); ans = null; }
   { const S = mk(['tA', 'tB']), [a, b] = S.players; b.vassals = ['eirik']; est(S, b, 'barracks'); const g0 = b.gold; await T.resolveRoll(S, a, 4); eq(b.gold - g0, 3, 'Эйрик: Набег +1'); }
   { const S = mk(), [a] = S.players; a.lords = ['robert']; a.turn.rolled = true; a.turn.buysUsed = 1; S.estateRow = ['barracks']; ok((await E.buy(S, a, 'estate', 0)).ok, 'Робер: Набег без действия'); S.estateRow = ['shop']; ok(!(await E.buy(S, a, 'estate', 0)).ok, 'Робер: Ремесло — только за действие'); }
   { const S = mk(['tA', 'tB']), [a, b] = S.players; est(S, a, 'barracks'); let g0 = a.gold; await T.resolveRoll(S, b, 4); const d0 = a.gold - g0;
@@ -677,7 +677,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok(!E.on(S, 'seats') && !E.on(S, 'holds'), 'модулей «Придворные» и «Твердыни» нет'); }
   // v9.1: правки баланса по «Совету»
   { const R = D.RULES; eq(R.baseWalls, 8, 'стены замка 🧱8'); eq(D.COURT.guildmaster.cost, 7, 'Старшина гильдии — 7🪙'); eq(D.BAN.heir_deer.cost, 27, 'Элинор — 27🪙 (11.2: −4)'); eq(D.BAN.oberon.mods.blueBonus, 2, 'Оберон: Земли +2 (11.2)');
-    eq(R.startGold + D.HOUSES.lion.gold, 6, 'Львы: 6🪙 на старте (11.6)'); eq(R.startGold + D.HOUSES.bear.gold, 7, 'Медведи: 7🪙 (11.6)'); eq(R.startGold + D.HOUSES.owl.gold, 4, 'Совы: 4🪙'); eq(R.startGold + D.HOUSES.serpent.gold, 10, 'Змеи: 10🪙');
+    eq(R.startGold + D.HOUSES.lion.gold, 3, 'Львы: 3🪙 на старте (11.9)'); eq(R.startGold + D.HOUSES.bear.gold, 7, 'Медведи: 7🪙 (11.6)'); eq(R.startGold + D.HOUSES.owl.gold, 4, 'Совы: 4🪙'); eq(R.startGold + D.HOUSES.serpent.gold, 10, 'Змеи: 10🪙');
     eq(D.COURT.bookman.seat.mods.lordIncome, 3, 'Книжник (v10.27): +3🪙 за каждого лорда и великого'); eq(D.COURT.steward.seat.mods.startGold, 4, 'Гофмейстер (v10.27): +4🪙'); ok(!D.COURT.seneschal.seat.mods.courtCheap && D.COURT.seneschal.seat.mods.startGold === 1, 'Сенешаль: +1🪙 вместо скидки'); }
   { const S = mk(), [a] = S.players; eq(E.walls(S, a), 8, 'у каждого от замка 🧱8'); }
   { // v9.2: от шпиона замок защищает вполовину
@@ -1019,7 +1019,10 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     a.hand = ['bear_sleep']; ok(await E.play(S, a, 0) && a.gold === 2 * lands && a.turn.rolled, `Спячка: без броска, +${2 * lands}🪙`);
     ok(!(await E.roll(S, a, 1)), 'после Спячки бросить нельзя');
     const S2 = mk(), [c] = S2.players; c.turn.rolled = true; c.hand = ['bear_sleep']; ok(!(await E.play(S2, c, 0)) && c.hand.length === 1, 'Спячка после броска не играется'); }
-  { const S = mk(), [a] = S.players; a.gold = 0; a.turn.played = ['tax', 'tax']; a.hand = ['lion_pride']; await E.play(S, a, 0); eq(a.gold, 3, 'Прайд: +1🪙 за каждую сыгранную карту, и эту тоже'); }
+  // 11.9: Прайд — +1🪙 за каждую роль среди сыгранных в этот ход карт (сам Прайд — Купец); «Подать» без роли не считается
+  { const S = mk(), [a] = S.players; a.gold = 0; a.turn.played = ['tax', 'spicer', 'spicer', 'scribe']; a.hand = ['lion_pride']; await E.play(S, a, 0); eq(a.gold, 2, 'Прайд: Купец и Учёный — 2 роли, повторы и «Подать» не в счёт'); }
+  { const S = mk(), [a] = S.players; a.gold = 0; a.turn.played = ['scribe', 'sappers', 'eavesdrop', 'almoner']; a.hand = ['lion_pride']; await E.play(S, a, 0); eq(a.gold, 5, 'Прайд: все 5 ролей — +5🪙'); }
+  { const S = mk(), [a] = S.players; a.gold = 0; a.turn.played = ['tax', 'tax']; await fx(S, a, [['goldPerPlay', 1]]); eq(a.gold, 2, 'goldPerPlay (конструктор): +1🪙 за каждую сыгранную карту'); }
   { const S = mk(), [a] = S.players; await fx(S, a, D.COURT.lion_grace.fx); eq(a.turn.fairCourt, 1, 'Королевская милость: карта двора без траты действия'); }
   { // Шёпот розы: удача — случайная карта из руки соперника — вам в руку
     const S = mk(), [a, b] = S.players; a.temp.int = 60; b.hand = ['spicer']; ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? false : null);
@@ -1059,7 +1062,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     await RR(S, b, 9); eq(a.gold, 2 + 2, 'Колокольня на 9 у соперника (11.5: была на 5–6): +2🪙'); }
   { // Пиратская бухта и Волчье логово — без ⚔️; Змеи и Медведи: способности
     eq(D.ESTATES.piratecove.sym, undefined, 'Пиратская бухта — без ⚔️'); eq(D.ESTATES.wolfden.sym, undefined, 'Волчье логово — без ⚔️');
-    eq(JSON.stringify(D.HOUSES.serpent.mods), '{"redBonus":1}', 'Змеи: только +1🪙 к Набегам'); eq(JSON.stringify(D.HOUSES.bear.mods), '{"landOwn":1}', 'Медведи: +1🪙 с Земли на своём броске');
+    eq(JSON.stringify(D.HOUSES.serpent.mods), '{"redBonus":1}', 'Змеи: только +1🪙 к Набегам'); eq(JSON.stringify(D.HOUSES.bear.mods), '{"blueBonus":1}', 'Медведи: +1🪙 с Земли на любом броске (11.9)');
     eq(D.ESTATES.apiary.n.join(), '1', 'Пасека — на 1'); eq(D.ESTATES.meadery.n.join(), '2', 'Ягодная поляна — на 2'); }
   { // бот в окне содержания считает цены из окна (с Аделардом лорд — 1🪙)
     const S = mk(), [a] = S.players; a.lords = ['anselm', 'heir_owl']; a.greats = ['jacob'];
@@ -1213,7 +1216,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     eq(real.length, 10, '11.5: Домов — 10');
     for (const h of real) {
       const A = D.HOUSES[h].act;
-      ok(A && A.name && A.cost >= 1 && A.cost <= 5, `${h}: у Дома способность за 1–5🪙`); // 11.6: Медведь 1🪙, Бык 5🪙
+      ok(A && A.name && A.cost >= 1 && A.cost <= 6, `${h}: у Дома способность за 1–6🪙`); // 11.9: Медведь и Волк 1🪙, Бык 6🪙
       ok(A && A.fx.length && A.fx.every(op => RULES11.OPS[op[0]]), `${h}: эффекты способности известны движку`);
       ok(A && D.fxText(A.fx).length > 5 && !/undefined|NaN/.test(D.fxText(A.fx)), `${h}: у способности есть текст`);
     }
@@ -1238,12 +1241,12 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(['bull', 'owl']), [a, b] = S.players; est(S, a, 'bull_tannery'); const g0 = a.gold; await RR(S, a, D.ESTATES.bull_tannery.n[0]); eq(a.gold - g0, D.ESTATES.bull_tannery.inc + 1, 'Цеха: Дубильня +1🪙');
     const S2 = mk(['owl', 'deer']), [c] = S2.players; c.lords = ['heir_bull']; est(S2, c, 'bull_tannery', 'shop', 'bull_forge'); await E.startOfTurn(S2, c); ok(S2.log.some(x => /за Ремёсла \+2\b/.test(x.t || x.text || '')), 'Гуннар: за 3 Ремесла +2🪙 в начале хода'); }
   { // Змей: «На абордаж» — срабатывает только лучший Набег, у каждого соперника
-    const S = mk(['serpent', 'owl']), [a, b] = S.players; a.turn.rolled = true; a.gold = 3; b.gold = 20;
+    const S = mk(['serpent', 'owl']), [a, b] = S.players; a.turn.rolled = true; a.gold = D.HOUSES.serpent.act.cost; b.gold = 20;
     ok(/Набегов/.test(E.houseActBlock(S, a) || ''), 'Змей: без Набегов — нельзя');
     est(S, a, 'den', 'wolfden'); const best = Math.max(D.ESTATES.den.inc, D.ESTATES.wolfden.inc) + (D.HOUSES.serpent.mods.redBonus || 0);
     ok((await E.houseAct(S, a)).ok, 'Змей: «На абордаж»'); eq(20 - b.gold, best, 'Змей: только лучший Набег'); eq(a.gold, best, 'Змей: добыча у Змея'); }
   { // Ворон: «Чёрный мор» — Неурожай бьёт соперника: его самая дорогая Земля в руинах
-    const S = mk(['raven', 'owl']), [a, b] = S.players; a.turn.rolled = true; a.gold = 3; est(S, b, 'field', 'mine', 'pasture');
+    const S = mk(['raven', 'owl']), [a, b] = S.players; a.turn.rolled = true; a.gold = D.HOUSES.raven.act.cost; est(S, b, 'field', 'mine', 'pasture');
     const ES = (e) => D.ESTATES[e.id], top = b.estates.filter(e => ES(e).t === 'land').sort((x, y) => ES(y).cost - ES(x).cost)[0];
     ok((await E.houseAct(S, a)).ok, 'Ворон: «Чёрный мор»'); ok(top.ruined && b.estates.filter(e => e.ruined).length === 1, 'Ворон: в руинах самая дорогая Земля соперника'); ok(!a.estates.some(e => e.ruined), 'Ворон: самого не задело');
     const S2 = mk(['raven', 'owl'], FULL.filter(k => k !== 'bad')); S2.players[0].gold = 9; ok(/Модуль/.test(E.houseActBlock(S2, S2.players[0]) || ''), 'Ворон: без «Бед» способности нет'); }

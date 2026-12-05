@@ -13,8 +13,13 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
     const p = await ctx.newPage(); p.setDefaultTimeout(8000);
     p.on('pageerror', e => errs.push(nm + ': ' + e.message));
     p.on('requestfailed', r => errs.push(nm + ': нет файла ' + r.url().slice(-60)));
-    await p.addInitScript(() => { try { if (!sessionStorage.getItem('cs-init')) { sessionStorage.setItem('cs-init', '1'); localStorage.clear(); localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, house: 'deer', opps: 1, speed: 'turbo', mods: ['lords', 'faith'], tut: 0, coins: false, sound: false, music: false })); } } catch (e) {} });
+    // 11.9: настройки кладём после первой загрузки и перезагружаем страницу (контекст новый — хранилище и так пустое).
+    // Раньше их клал скрипт до загрузки страницы (addInitScript), который читал хранилище, — а в Chromium у страницы из файла
+    // с таким скриптом после перезагрузки хранилище иногда пустое: сохранение партии пропадало, «Продолжить» не было.
+    // Замер: 5 прогонов из 10 с такой ошибкой; без такого скрипта — 0 из 30 перезагрузок, по http — 0 из 10. Игра ни при чём
     await p.goto('file://' + FILE); await p.waitForSelector('#splash', { state: 'detached', timeout: 8000 }).catch(() => {});
+    await p.evaluate(() => localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, house: 'deer', opps: 1, speed: 'turbo', mods: ['lords', 'faith'], tut: 0, coins: false, sound: false, music: false })));
+    await p.reload(); await p.waitForSelector('#splash', { state: 'detached', timeout: 8000 }).catch(() => {});
     const top = () => p.locator('.page:not(.out)').last();
     const wide = () => p.evaluate(() => { const pg = [...document.querySelectorAll('.page:not(.out)')].pop(); if (!pg) return 'нет страницы'; const W = document.documentElement.clientWidth; const bad = [...pg.querySelectorAll('*')].filter(x => { const r = x.getBoundingClientRect(); return r.width && (r.right > W + 0.5 || r.left < -0.5) && !x.closest('select'); }); return bad.slice(0, 3).map(x => x.className || x.tagName).join(', '); });
     ok(`${nm}: плитка «Конструктор» на главном`, await p.locator('[data-act="cset"]').isVisible());

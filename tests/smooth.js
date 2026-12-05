@@ -103,9 +103,14 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
     how.push(st); ended = st === 'done'; if (!ended) await p.waitForTimeout(400);
   }
   ok('после теста ход завершается', ended, how.join(','));
-  // очередь вернулась ко мне (в начале хода может ждать окно — шпион или осада соперника, поэтому смотрим на очередь, а не на кнопки)
+  // очередь вернулась ко мне (в начале хода может ждать окно — шпион или осада соперника, поэтому смотрим на очередь, а не на кнопки).
+  // 11.9: соперник может напасть и в свой ход (шпион, выкуп при осаде) — окно защиты ждёт ответа: отвечаем последним вариантом
+  // («Пусть бросают кубики», «Отдать …» — без платы), иначе его ход не закончится
   let back2 = false;
-  for (let i = 0; i < 600 && ended && !back2; i++) { back2 = await p.evaluate(() => window.__VD.S.cur === window.__VD.ME); if (!back2) await p.waitForTimeout(150); }
+  for (let i = 0; i < 600 && ended && !back2; i++) {
+    back2 = await p.evaluate(() => window.__VD.S.cur === window.__VD.ME);
+    if (!back2) { await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const o = s ? [...s.querySelectorAll('.optlist [data-v]')] : []; if (o.length) o[o.length - 1].click(); }); await p.waitForTimeout(150); }
+  }
   ok('после теста партия идёт: соперник походил, очередь снова моя', back2 && (await p.evaluate(() => window.__VD.S.log.length)) > log0 + 2, `записей в журнале ${log0} → ${await p.evaluate(() => window.__VD.S.log.length)}`);
   ok('ошибок страницы нет', !errs.length, errs.slice(0, 3).join(' | '));
   console.log(res.join('\n'));
