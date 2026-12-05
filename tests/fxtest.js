@@ -1159,7 +1159,8 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     { const S = mk(), [a, b] = S.players; a.vassals = ['lys']; b.gold = 1; const g0 = a.gold; await roll(S, b, [2, 2]); eq(a.gold - g0, 1, 'Лис: дубль соперника — берёт у бросившего, сколько есть'); eq(b.gold, 0, 'Лис: у бросившего −1🪙');
       const g1 = a.gold; await roll(S, a, [4, 4]); eq(a.gold, g1, 'Лис: свой дубль — ничего'); }
     { const S = mk(), [a] = S.players; a.lords = ['oswin']; const g0 = a.gold; await T.fire(S, 'buy', { p: a, what: 'estate', etype: 'craft' }); eq(a.gold, g0, 'Освин: Ремесло — ничего');
-      await T.fire(S, 'buy', { p: a, what: 'estate', etype: 'land' }); eq(a.gold - g0, 3, 'Освин: купили Землю — +3🪙'); }
+      await T.fire(S, 'buy', { p: a, what: 'estate', etype: 'land' }); eq(a.gold - g0, 4, 'Освин: купили Землю — +4🪙'); }
+    { const S = mk(), [a] = S.players; a.wand = ['w_knight', 'w_hunter']; const m = E.mods(S, a); eq([m.siege, m.siegeWinGold, m.spy, m.spyWinGold].join(), '3,2,2,2', 'странники 11.4.3: рыцарь +3⚔️ +2🪙, охотник +2🔗 +2🪙 — на уровне барона'); }
     { const S = mk(), [a, b] = S.players; a.wand = ['w_oracle']; const g0 = a.gold; await roll(S, b, [2, 4]); await roll(S, a, [3, 5]); eq(a.gold - g0, 4, 'Прорицательница: оба чётные или оба нечётные, любой бросок — +2🪙'); await roll(S, a, [2, 5]); eq(a.gold - g0, 4, 'Прорицательница: разной чётности — ничего'); }
     { const S = mk(), [a] = S.players; a.vassals = ['tibo']; a.distracted = { id: 'tibo', left: 1 }; const g0 = a.gold; await roll(S, a, [6, 6]); eq(a.gold, g0, 'отвлечённое знамя не срабатывает'); }
   }

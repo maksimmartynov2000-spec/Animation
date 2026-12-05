@@ -25,7 +25,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   for (let k = 0; k < 20; k++) { await p.evaluate(() => { const o = document.querySelector('[data-act="adj-ok"]'); if (o) o.click(); }); await p.waitForTimeout(100); }
   await p.evaluate(() => { for (const s of document.querySelectorAll('.page, .scrim')) if (s.close) s.close(); }); await p.waitForTimeout(300);
   // 1. купили владение — из колоды открылся «Разбойничий стан»: бьёт покупателя (по 2🪙 сопернику), уходит из игры, ряд пополнен
-  await p.evaluate(() => { const V = window.__VD, S = V.S, me = S.players[V.ME]; me.gold = 20; me.turn.buysUsed = 0; S.estateRow[0] = 'field'; S.estateDeck.push('bakery', 'banditpost'); V.redraw(); });
+  await p.evaluate(() => { const V = window.__VD, S = V.S, me = S.players[V.ME]; me.gold = 20; me.turn.buysUsed = 0; S.estateRow[0] = 'field'; S.estateDeck.push('bakery', 'banditpost'); const op = S.players[1 - V.ME]; op.plots = []; op.vassals = []; op.lords = []; op.greats = []; op.wand = []; V.redraw(); }); // отложенные карты и знамёна соперника («соперник купил — возьмите 🪙») сбивали счёт
   await p.waitForTimeout(300);
   const g0 = await p.evaluate(() => { const V = window.__VD; return [V.S.players[V.ME].gold, V.S.players[1 - V.ME].gold]; });
   await p.click('.abar [data-act="drawer"][data-d="market"]'); await p.waitForTimeout(450);
