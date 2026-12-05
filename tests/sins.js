@@ -40,7 +40,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   const bar0 = await buySin('sin_greed'); await p.waitForTimeout(400);
   ok('грех без условия: кнопка выключена, «нет условия»', bar0 && bar0.off && /условия/i.test(bar0.text), JSON.stringify(bar0));
   await closeAll();
-  await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME]; me.turn.gain = 10; me.turn.gLast = me.gold; V.redraw(); });
+  await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME]; me.turn.gain = 15; me.turn.gLast = me.gold; V.redraw(); });
   const g0 = await p.evaluate(() => window.__VD.S.players[window.__VD.ME].gold), a0 = await p.evaluate(() => Engine.buysLeft(window.__VD.S, window.__VD.S.players[window.__VD.ME]));
   const bar = await buySin('sin_greed'); await p.waitForTimeout(900);
   const st1 = await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME]; return { deck: me.deck.includes('sin_greed'), gold: me.gold, left: Engine.buysLeft(V.S, me), pool: V.S.sinPool.includes('sin_greed') }; });

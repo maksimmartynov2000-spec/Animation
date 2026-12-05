@@ -18,11 +18,11 @@ const dev = process.argv[2] || 'i15';
   const openDrawer = async () => { if (!big && await p.evaluate(() => window.__VD.drawer !== 'regalia')) { await p.click('.abar [data-act="drawer"][data-d="regalia"]'); await p.waitForTimeout(500); } };
   await openDrawer();
   const row = await p.evaluate(() => [...document.querySelectorAll('.board .mcard.k-faith')].filter(e => e.offsetParent).map(e => ({ id: e.dataset.id, th: e.querySelectorAll('.fcm img').length, off: e.querySelectorAll('.fcm img.off').length, al: e.getAttribute('aria-label') })));
-  ok('в ряду «Знамёна» у каждой веры — 2 карточки её карт', row.length >= 3 && row.every(r => r.th === 2 && r.off === 0 && /Карты веры:/.test(r.al)), JSON.stringify(row.slice(0, 2)));
-  const f = row[0].id;
+  ok('в ряду «Знамёна» у каждой веры — 2 карточки её карт', row.length >= 3 && row.every(r => r.th === 2 && (r.off === 0 || r.off === 2) && /Карты веры:/.test(r.al)) && row.some(r => r.off === 0), JSON.stringify(row));
+  const f = (row.find(r => r.off === 0) || row[0]).id; // 11.4: веру с лёгким условием бот-соперник мог принять уже в первый ход — её карточки погасли
   await p.click(`.board .mcard.k-faith[data-id="${f}"]`); await p.waitForTimeout(700);
   const sh = await p.evaluate((f) => { const s = [...document.querySelectorAll('.scrim:not(.out) .sheet')].pop(); const ids = [...s.querySelectorAll('.fcards .pcw')].map(x => x.dataset.id); const want = DATA.FAITHS[f].cards.concat(Object.keys(DATA.RITUALS || {}).filter(id => DATA.RITUALS[id].faith === f)); const ex = [...s.querySelectorAll('.ex-r')].map(r => r.querySelector('.ex-k').innerText.trim() + ': ' + r.querySelector('.ex-v').innerText.trim()); return { ids, want, ex, tags: s.querySelectorAll('.fcards .pmeta').length }; }, f);
-  ok('в листе веры — её 2 карты и 2 ритуала (v10.16)', JSON.stringify(sh.ids) === JSON.stringify(sh.want), JSON.stringify(sh.ids));
+  ok('в листе веры — её 2 карты и ритуал (11.4)', JSON.stringify(sh.ids) === JSON.stringify(sh.want), JSON.stringify(sh.ids));
   ok('подписи: кому достанутся и отречение; бирок «у веры» нет', sh.ex.some(x => /^Кому: Первому/.test(x)) && sh.ex.some(x => /^Отречение/.test(x)) && sh.tags === 0, JSON.stringify(sh.ex));
   await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out) .sheet')].pop(); const c = s.querySelector('.fcards'); s.scrollTop = c.offsetTop - 60; }); await p.waitForTimeout(300); await p.screenshot({ path: SP + `v10/faith-${dev}-1.png` });
   // нажать на карту веры — откроется крупно поверх; закрыть — снова лист веры
@@ -56,8 +56,8 @@ const dev = process.argv[2] || 'i15';
     await p.click('[data-m="catalog"]'); await p.waitForTimeout(700);
     await p.click('.catalog [data-seg="table"]'); await p.waitForTimeout(600);
     const cat = await p.evaluate(() => [...document.querySelectorAll('.catalog .fgroup')].map(g => ({ h: g.querySelector('.fgh').innerText.replace(/\s+/g, ' '), n: g.querySelectorAll('.pcw').length, ids: [...g.querySelectorAll('.pcw')].map(x => x.dataset.id) })));
-    const okCat = cat.length >= 4 && cat.every(g => g.n === 5) && await p.evaluate((cat) => cat.every(g => JSON.stringify(g.ids.slice(1)) === JSON.stringify(DATA.FAITHS[g.ids[0]].cards.concat(Object.keys(DATA.RITUALS).filter(id => DATA.RITUALS[id].faith === g.ids[0])))), cat);
-    ok('каталог «Стол»: каждая вера с её 2 картами и 2 ритуалами', okCat, `${cat.length} групп; ${JSON.stringify(cat[0])}`);
+    const okCat = cat.length >= 4 && cat.every(g => g.n === 4) && await p.evaluate((cat) => cat.every(g => JSON.stringify(g.ids.slice(1)) === JSON.stringify(DATA.FAITHS[g.ids[0]].cards.concat(Object.keys(DATA.RITUALS).filter(id => DATA.RITUALS[id].faith === g.ids[0])))), cat);
+    ok('каталог «Стол»: каждая вера с её 2 картами и ритуалом', okCat, `${cat.length} групп; ${JSON.stringify(cat[0])}`);
     await p.evaluate(() => document.querySelector('.catalog .fgroup').scrollIntoView({ block: 'start' })); await p.waitForTimeout(300);
     await p.screenshot({ path: SP + `v10/faith-${dev}-4.png` });
   } else ok('каталог открывается из меню', false, 'нет кнопки');

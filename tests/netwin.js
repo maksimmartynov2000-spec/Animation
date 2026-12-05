@@ -1,5 +1,5 @@
 // v10.19: новые окна по сети — хозяин и гость в двух страницах, брокер MQTT здесь же. Гость проходит окна ритуалов и грехов,
-// «Перст судьбы» и покаяние: окно приходит на устройство гостя, ответ доходит до хозяина, стол у обоих сходится.
+// 11.4: ритуал гостя — окна выбора карт и владений. Окно приходит на устройство гостя, ответ доходит до хозяина, стол у обоих сходится.
 // v10.21: долг Клары, «сбросить и взять» Евстафия и обмен Ортензии — с устройства гостя.
 // node netwin.js
 const { chromium } = require('playwright');
@@ -91,22 +91,23 @@ function broker() {
   const seedDie = (vals) => hostSet((S, g, h, vals) => { const step = (x) => { x = (x + 0x6D2B79F5) | 0; let t = x; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return [x, ((t ^ (t >>> 14)) >>> 0) / 4294967296]; };
     for (let k = 1; k < 400000; k++) { let x = (S.seed + k * 7919) | 0; let okk = true; for (const v of vals) { const [x2, r] = step(x); x = x2; if (1 + Math.floor(r * 6) !== v) { okk = false; break; } } if (okk) { S.seed = (S.seed + k * 7919) | 0; return; } } }, vals);
 
-  // 1. ритуал: начать с «Двора», милостыня, жертва (окно выбора карт — у гостя)
+  // 1. 11.4, ритуал по сети: «Провести ритуал» на «Дворе» гостя; окна выбора карт и владений — у гостя, итог — у хозяина
   ok('ход гостя', await guestTurn());
-  await hostSet((S, g) => { g.faiths = ['grain']; g.gold = 30; g.ritual = null; g.hand = ['tax', 'tax', 'tax']; g.estates = g.estates.filter(e => !DATA.ESTATES[e.id].bad); });
+  await hostSet((S, g) => { if (!S.faithRow.includes('grain')) S.faithRow[0] = 'grain'; g.faiths = ['grain']; g.miracles = []; g.gold = 30;
+    for (const z of ['deck', 'hand', 'discard', 'inPlay']) g[z] = g[z].filter(id => !(DATA.COURT[id] && DATA.COURT[id].sin));
+    const ids = Object.keys(DATA.COURT).filter(id => { const c = DATA.COURT[id]; return ['merchant', 'priest'].includes(c.role) && !c.sin && !c.faith && !c.start && !c.sig; }).slice(0, 5); g.hand = ids.slice(0, 3); g.discard = ids.slice(3); g.estates = g.estates.filter(e => !DATA.ESTATES[e.id].bad);
+    while (g.estates.length < 6) g.estates.push({ uid: S.uid++, id: 'field' }); });
+  const r0 = await hostQ((S, g, h) => ({ est: g.estates.length, hg: h.gold }));
   await gClick('.myb[data-act="my"]'); await guest.waitForTimeout(700);
-  await gClick('.scrim:not(.out) [data-act="ritstart"][data-id="grain_a"]');
-  ok('гость начал ритуал — у хозяина он идёт', await until((S, g) => g.ritual && g.ritual.id === 'grain_a'));
-  await gCloseAll(); await gClick('.myb[data-act="my"]'); await guest.waitForTimeout(700);
-  await gClick('.scrim:not(.out) [data-act="ritact"][data-i="4"]');
-  ok('милостыня по сети: отметка у хозяина', await until((S, g) => g.ritual && g.ritual.marks[4]));
-  await gCloseAll(); await gClick('.myb[data-act="my"]'); await guest.waitForTimeout(700);
-  await gClick('.scrim:not(.out) [data-act="ritact"][data-i="0"]');
-  const tr = await gSheet(/уберите|Убрать|Великая жатва/i);
-  ok('жертва: окно выбора карт пришло гостю', !!tr, tr.slice(0, 80));
-  for (const k of [0, 1]) { await guest.evaluate((k) => { const bs = document.querySelectorAll('.scrim:not(.out) .optlist [data-i]'); if (bs[k]) bs[k].click(); }, k); await guest.waitForTimeout(200); }
-  await gClick('.scrim:not(.out) [data-ok]');
-  ok('жертва по сети: 2 карты убраны, отметка у хозяина', await until((S, g) => g.ritual && g.ritual.marks[0] && g.hand.length === 1), JSON.stringify(await hostQ((S, g) => ({ m: g.ritual && g.ritual.marks, hand: g.hand.length }))));
+  await gClick('.scrim:not(.out) [data-act="ritstart"][data-id="grain"]');
+  const rc = await gSheet(/Ритуал «Великая жатва»: 5 карт.*Выберите ещё 5/);
+  ok('ритуал: окно выбора карт пришло гостю', !!rc, rc.slice(0, 80));
+  const pick5 = async () => { for (const k of [0, 1, 2, 3, 4]) { await guest.evaluate((k) => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const bs = s ? s.querySelectorAll('.optlist [data-i]') : []; if (bs[k]) bs[k].click(); }, k); await guest.waitForTimeout(150); } await gClick('.scrim:not(.out) [data-ok]'); };
+  await pick5();
+  const re = await gSheet(/Ритуал «Великая жатва»: 5 владений.*Выберите ещё 5/);
+  ok('ритуал: окно выбора владений пришло гостю', !!re, re.slice(0, 80));
+  await pick5();
+  ok('ритуал по сети: чудо у хозяина, 5 владений из игры, 20🪙 хозяину', await until((S, g, h, r) => (g.miracles || []).includes('grain') && g.estates.length === r.est - 5 && h.gold === r.hg + 20, r0), JSON.stringify(await hostQ((S, g, h) => ({ m: g.miracles, est: g.estates.length, hg: h.gold }))) + ' было ' + JSON.stringify(r0));
   await gCloseAll();
 
   // 2. Гордыня: окно «кого нанять» у гостя; Похоть: «какие карты забрать»
@@ -146,25 +147,6 @@ function broker() {
   ok('Похоть: итог 2 — окно «откуда возьмут карту» пришло гостю', /Из руки/.test(lf) && /Из сброса/.test(lf), lf.slice(0, 80));
   await guest.evaluate(() => { const o = [...document.querySelectorAll('.scrim:not(.out) .optlist [data-v]')].find(x => /Из сброса/.test(x.innerText)); if (o) o.click(); });
   ok('выбрали «из сброса» — карта из сброса гостя ушла хозяину в колоду, рука цела', await until((S, g, h, b) => g.discard.length + g.inPlay.length === b.disc - 1 && g.hand.length === b.hand && h.deck.length === b.hd + 1, b3), JSON.stringify([b3, await hostQ((S, g, h) => ({ hand: g.hand.length, disc: g.discard.length + g.inPlay.length, hd: h.discard.length }))]));
-  await gCloseAll();
-  // 4. «Перст судьбы»: в окне броска гостя — кнопка, лист вариантов, кубик повёрнут
-  ok('гость завершил ход', await gEnd());
-  ok('ещё ход гостя', await guestTurn());
-  await hostSet((S, g) => { g.faiths = ['seer']; g.miracles = ['seer_a']; for (const z of ['deck', 'hand', 'discard', 'inPlay']) g[z] = g[z].filter(id => !(DATA.COURT[id] && DATA.COURT[id].sin)); g.ritual = null; g.turn.setUsed = false; });
-  await seedDie([1, 3]);
-  await gClick('.abar [data-act="roll"][data-n="2"]');
-  let hasSet = false; for (let t = 0; t < 40 && !hasSet; t++) { hasSet = await guest.evaluate(() => !!document.querySelector('[data-act="adj-setsheet"]')); if (!hasSet) await guest.waitForTimeout(150); }
-  ok('Перст судьбы: кнопка в окне броска гостя', hasSet);
-  if (hasSet) {
-    await gClick('[data-act="adj-setsheet"]');
-    const ps = await gSheet(/Перст судьбы/);
-    ok('Перст судьбы: лист вариантов с доходом у гостя', /вам [+−0]/.test(ps), ps.slice(0, 80));
-    await guest.evaluate(() => { const o = document.querySelector('.scrim:not(.out) .optlist [data-v="0"]'); if (o) o.click(); });
-    ok('Перст судьбы по сети: кубик повёрнут у хозяина', await until((S, g) => g.turn.setUsed));
-    // после поворота окно броска открывается снова (можно ещё перебросить) — «Оставить»
-    for (let k = 0; k < 40; k++) { if (await hostQ((S, g) => g.turn.rolled)) break; await gClick('[data-act="adj-ok"]'); await guest.waitForTimeout(200); }
-    ok('бросок с повёрнутым кубиком принят', await until((S, g) => g.turn.rolled), JSON.stringify(await hostQ((S) => S.lastRoll)));
-  }
   await gCloseAll();
   // 5. 11.3, Отец Климент: гость убирает грех из руки с «Двора»
   ok('гость завершил ход', await gEnd());
