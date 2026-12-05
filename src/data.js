@@ -181,8 +181,8 @@ const DATA = (() => {
     tax: { name: 'Подать', role: null, cost: 0, start: true, fx: [['gold', 1]] },
     herald: { name: 'Вестник', role: null, cost: 1, fx: [['draw', 2], ['gold', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'dbl' }, pfx: [['draw', 2]] }, // 11.1: было 2 или 12 — 3 карты
 
-    // свита Сборщика — Подати: сыграли до него хоть одну «Подать» — +2🪙 за каждую
-    collector: { name: 'Сборщик податей', role: 'merchant', cost: 2, fx: [['gold', 1]], plot: 'timed', pfx: [['gold', 5]] },
+    // 11.4.1 (просьба владельца): +2🪙 за каждую «Подать», сыгранную в этот ход до Сборщика (было +1🪙)
+    collector: { name: 'Сборщик податей', role: 'merchant', cost: 2, fx: [['perPlayed', 'tax', 2]], plot: 'timed', pfx: [['gold', 5]] },
     spicer: { name: 'Торговец пряностями', role: 'merchant', cost: 2, fx: [['gold', 2], ['draw', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'even' }, pfx: [['gold', 6]] }, // 11.1: было 4 или 7
     guildmaster: { name: 'Старшина гильдии', role: 'merchant', cost: 7, fx: [['buys', 1], ['discount', 2]] },
 

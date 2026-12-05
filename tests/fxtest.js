@@ -272,6 +272,13 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a] = S.players; a.hand = ['collector']; await E.play(S, a, 0, { plot: true }); eq(a.plots.length, 1, 'отложили ⏳');
     a.turn.rolled = true; E.endTurn(S, a); S.cur = 0; const g0 = a.gold; await E.startOfTurn(S, a); eq(a.gold - g0, 5, '⏳ сработал в начале следующего хода: +5'); ok(a.discard.includes('collector'), 'потом — в сброс');
   }
+  { // 11.4.1: Сборщик податей — +2🪙 за каждую «Подать», сыгранную в этот ход до него; без Подати — 0
+    const S = mk(), [a] = S.players; a.hand = ['tax', 'tax', 'collector']; a.inPlay = []; a.turn.played = []; const g0 = a.gold;
+    await E.play(S, a, 0); await E.play(S, a, 0); const g1 = a.gold; await E.play(S, a, 0);
+    eq(a.gold - g1, 4, 'Сборщик после двух Податей: +4🪙'); eq(a.gold - g0, 6, 'за ход: 1+1+4');
+    const S2 = mk(), [b] = S2.players; b.hand = ['collector']; b.inPlay = []; b.turn.played = []; const h0 = b.gold; await E.play(S2, b, 0); eq(b.gold - h0, 0, 'Сборщик без Податей: 0');
+    const S3 = mk(), [c] = S3.players; c.hand = ['collector', 'scribe', 'tax', 'tax']; c.inPlay = []; c.turn.played = []; eq(D.COURT[c.hand[E.Bot.orderIndex(S3, c)]].name === 'Сборщик податей', false, 'бот не начинает со Сборщика');
+  }
   { // замысел 🎲 на чужом броске + засада
     const S = mk(), [a, b] = S.players; a.hand = ['sappers']; await E.play(S, a, 0, { plot: true }); const pl = a.plots[0]; ok(pl.kind === 'on' && pl.on.dice === 'odd', 'Подкопщики: замысел на «оба нечётные»');
     let ga = a.gold, gb = b.gold; await T.fire(S, 'roll', { p: b, vals: [3, 4], total: 7 }); ok(a.plots.length === 1 && a.gold === ga, 'соседние числа — не «оба нечётные»: замысел ждёт');
