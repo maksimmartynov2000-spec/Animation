@@ -29,7 +29,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
     return out;
   };
 
-  ok('кнопки наборов: Основа, Вера, Осады, Шпионаж, Беды, Замыслы, Странники, Герцоги (11.2)', (await chips()).join(',') === 'base,faith,sieges,spy,bad,court,wand,great', (await chips()).join(','));
+  ok('кнопки наборов: Основа, Вера, Осады, Шпионаж, Беды, Замыслы, Странники, Аномалии, Открытия, Герцоги (11.2, 11.7)', (await chips()).join(',') === 'base,faith,sieges,spy,bad,court,wand,anom,disc,great', (await chips()).join(','));
   ok('сначала — весь набор', /^Все \d+ разных карт/.test(await note()), await note());
   await p.click('[data-cm="spy"]'); await p.waitForTimeout(300);
   const spy = await visible();

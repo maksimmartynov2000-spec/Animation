@@ -57,7 +57,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.6'; // Очередь 7 «Провинции»: бонус провинции (+1🪙 за каждое другое ваше владение провинции, не больше +3🪙) в основе игры вместо «Союзов»; по 2 новых владения Востоку и Западу; 8 знамён провинций; свой ряд — по провинциям с подписью; числа Домов под новый бонус
+  const VERSION = '11.7'; // Очередь 8 «Аномалии и открытия»: модуль «Аномалии» — одна случайная аномалия на партию из 30 (значок 🌀 у номера круга); модуль «Открытия» — на 6-м круге малое, на 9-м большое, каждый выбирает одно из четырёх, свойство до конца партии
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -259,6 +259,9 @@
     const rec = turnRec && S.players[turnRec.p] && cur === turnRec.p ? turnRec : null;
     if (!guest()) xsEvent(type, d);
     switch (type) {
+      case 'disc': // 11.7: открытие соперника — коротко поверх стола (полностью — в журнале и в его карточке)
+        if (S.players[d.p] && !isLocal(S.players[d.p]) && D.DISC[d.id]) toast(`💡 ${esc(H(S.players[d.p]).short)}: открытие «${esc(D.DISC[d.id].name)}» — ${esc(D.DISC[d.id].text.replace(/^./, x => x.toLowerCase()))}`, 4200);
+        break;
       case 'turn':
         if (music && S.winner === null) Music.house(S.players[d.p].house);
         if (sound && d.p === ME && !WATCH && S.winner === null && S.round > 1) Sfx.chime(); // ваш ход — мягкий колокольчик
@@ -1158,6 +1161,11 @@
         [...q.options.map((o, k) => { const c = D.COURT[o.id]; return { icon: H(S.players[o.i]).sigil, value: k, right: '', html: `<b>${esc(c.name)}</b><br><span class="muted">${D.fxText(c.fx)}</span>` }; }), { icon: '✕', value: null, right: '', html: '<b>Не брать</b>' }]);
       case 'dictate': return choiceSheet('🌑 Нашёптанная судьба', '<p class="note">Решите, сколько кубиков бросит соперник в свой следующий ход. Один кубик — его владения на 7–12 молчат; два — молчат владения на 1.</p>',
         [...q.options.flatMap(i => [1, 2].map(n => ({ icon: H(S.players[i]).sigil, value: { i, n }, right: n === 2 ? '🎲🎲' : '🎲', html: `<b>${esc(H(S.players[i]).short)}</b> бросают ${n === 2 ? 'два кубика' : 'один кубик'}` }))), { icon: '✕', value: null, right: '', html: '<b>Не решать</b> — бросят, как захотят' }]);
+      case 'disc': { // 11.7: открытие — одно из четырёх, ваше до конца партии
+        const big = q.size === 'b', at = E.discRounds(S)[big ? 1 : 0];
+        return choiceSheet(`💡 ${big ? 'Большое' : 'Малое'} открытие — ${at}-й круг`, `<p class="note">Выберите одно — оно ваше до конца партии и работает уже в этот ход. Остальные вернутся в колоду. Соперник увидит ваш выбор.</p>`,
+          q.options.map(id => { const d = D.DISC[id]; return { icon: d.icon, value: id, right: '', html: `<b>${esc(d.name)}</b><br><span class="muted">${esc(d.text)}</span>` }; }));
+      }
       case 'faithKeep': return choiceSheet('🕯 Какую веру оставить?', '<p class="note">Архиепископ Григорий ушёл — две веры сразу больше нельзя. От второй вы отрекаетесь без платы, её карты возвращаются к вере.</p>', q.options.map(f => ({ icon: D.FAITHS[f].icon, value: f, right: '', html: `<b>${esc(D.FAITHS[f].name)}</b><br><span class="muted">${esc(D.FAITHS[f].text)}</span>` })));
     }
     return Promise.resolve(null);
@@ -1763,7 +1771,7 @@
   }
   const attackOf = (id) => { const fx = (D.COURT[id] && D.COURT[id].fx) || []; const has = (k) => fx.some(op => op[0] === k); return has('siege') ? 'siege' : has('raze') ? 'raze' : has('spy') ? 'spy' : null; };
   // ---------- печатные карты (как в PDF для печати): та же разметка, масштаб — по ширине ячейки ----------
-  PCards.setup({ src: (k) => IMG(`icons/i_${k}.svg`), art: (k, id) => IMG(k === 'e' || k === 'c' || k === 'f' ? ((typeof ART !== 'undefined' && ART[id]) || `art/${id}.svg`) : `art/${k}_${id}.svg`) });
+  PCards.setup({ src: (k) => IMG(`icons/i_${k}.svg`), art: (k, id) => IMG(k === '@' ? id : k === 'e' || k === 'c' || k === 'f' ? ((typeof ART !== 'undefined' && ART[id]) || `art/${id}.svg`) : `art/${k}_${id}.svg`) });
   if (!document.getElementById('pcards-css')) { const st = document.createElement('style'); st.id = 'pcards-css'; st.textContent = PCards.CSS; document.head.appendChild(st); }
   const pcCache = new Map();
   function pcHtml(kind, id, allyOn, seatOn, full) {
@@ -1773,7 +1781,7 @@
     return h;
   }
   const pcName = (kind, id) => kind === 'ritual' ? D.RITUALS[id].name : kind === 'estate' ? D.ESTATES[id].name : kind === 'court' ? D.COURT[id].name : kind === 'module' ? (D.MODULES[id] ? D.MODULES[id].name : 'Наборы правил') : kind === 'house' ? D.HOUSES[id].name
-    : kind === 'ban' ? D.BAN[id].name : kind === 'faith' ? D.FAITHS[id].name : kind === 'rule' ? ({ envy: 'Зависть', support: 'Народная поддержка', alms: 'Подаяния', lore: 'Знания', trade: 'Торг' })[id] || '' : D.PROV[id].name;
+    : kind === 'ban' ? D.BAN[id].name : kind === 'faith' ? D.FAITHS[id].name : kind === 'rule' ? ({ envy: 'Зависть', support: 'Народная поддержка', alms: 'Подаяния', lore: 'Знания', trade: 'Торг' })[id] || '' : kind === 'anom' ? D.ANOM[id].name : kind === 'disc' ? D.DISC[id].name : D.PROV[id].name;
   const BAN_BACK = { v: 'vassals', l: 'lords', g: 'foreign' };
   // карта на столе: o.cls — состояние (hit / built / dim / stack), o.badge — плашка поверх, o.o — чей стол, o.st — состояние знамени,
   // o.big — крупная карта в листе подробностей (без нажатия)
@@ -1947,6 +1955,7 @@
     ['faith', (p, my) => my && modOn('faith') && !p.faiths.length && (S.faithRow || []).some(f => !E.canAdopt(S, p, f)) && { title: 'Можно принять веру', text: 'Значков хватает: ряд «Вера» — в «Знамёнах». Вера бесплатна: даёт благо и запрет.', focus: 'tab-regalia' }],
     ['done', (p, my) => my && S.tut.turns >= 3 && !p.turn.rolled && { title: 'Основы вы знаете', text: `Дальше подсказки — только при новых событиях. Выключить их можно в меню ☰.${MODK.some(k => !modOn(k)) ? ' Освоитесь — попробуйте партию с модулями.' : ''}` }],
     // 11.6: бонус провинции — после пошаговых ходов, когда у игрока уже есть провинция с бонусом
+    ['anom', (p, my) => { const a = my && S.anom && D.ANOM[S.anom] && S.tut.turns >= 2 && D.ANOM[S.anom]; return a && { title: `Аномалия: ${a.icon} ${a.name}`, text: `Правило для всех: ${a.text.replace(/^./, x => x.toLowerCase())} Его карта — у значка 🌀 рядом с номером круга.` }; }], // 11.7
     ['prov', (p, my) => { const g = my && R.provCap && S.tut.turns >= 3 && p.turn.rolled && provGroups(p).filter(x => x.b).sort((a, b) => b.b - a.b)[0]; return g && { title: 'Бонус провинции', text: `У вас ${D.PROV[g.k].icon} ${D.PROV[g.k].name} ×${g.n}: сработав, каждое из этих владений приносит ещё +${g.b}🪙 — по +${R.provPer}🪙 за другое владение той же провинции, до +${R.provCap}🪙. Счёт — в полоске над вашим рядом.` }; }],
   ];
   function stepHint(p, my) {
@@ -2749,7 +2758,7 @@
     return `<button class="tile t-plot" data-act="plot-back" data-o="${q.i}" aria-label="Отложенная карта рубашкой вверх">${back}<span class="num pi">?</span><span class="inc">замысел</span></button>`;
   }
   // 11.6: бонус провинции — сколько у игрока целых владений каждой провинции и сколько это даёт каждому из них
-  const provGroups = (q) => ['N', 'S', 'E', 'W'].map(k => { const n = q.estates.filter(e => !e.ruined && E.ES(e).p === k).length; return { k, n, b: Math.min(R.provCap || 0, (R.provPer || 0) * Math.max(0, n - 1)) }; }).filter(g => g.n);
+  const provGroups = (q) => ['N', 'S', 'E', 'W'].map(k => { const n = q.estates.filter(e => !e.ruined && E.ES(e).p === k).length; return { k, n, b: Math.min(E.provCapOf(q), (R.provPer || 0) * Math.max(0, n - 1)) }; }).filter(g => g.n); // 11.7: Кадастр — потолок выше
   const provTxt = (g, f = 0) => f >= 2 ? `${D.PROV[g.k].icon} ×${g.n}${g.b ? ` +${g.b}${f === 2 ? '🪙' : ''}` : ''}` : `${D.PROV[g.k].icon} ${D.PROV[g.k].name} ×${g.n}${g.b ? ` · +${g.b}🪙${f ? '' : ' каждому'}` : ''}`;
   const PROV_ORD = { N: 0, S: 1, E: 2, W: 3 };
   let measCtx = null;
@@ -2850,7 +2859,7 @@
     const ti = turnInfo(p);
     const coach = hint && coachMin === hint.id ? `<button class="coachchip" data-act="coach-max">${gico('magister')}${hint.step ? `шаг ${hint.step}` : 'подсказка'}</button>` : '';
     const exr = exInRow() && !ti.warn ? exChips(p, true) : ''; // v10.17: лёжа «Ещё можно» — в строке хода вместо подсказки
-    const row = `<div class="turnrow"><button class="rnd" data-act="log" aria-label="Круг ${S.round}: журнал партии">Круг ${S.round}</button><b class="whose${ti.me ? ' mine' : ''}">${ti.whose}</b>${coach}${exr ? `<span class="exr"><span class="exlab">ещё:</span>${exr}</span>` : ti.text && (hintOn || ti.warn) ? `<span class="hint${ti.warn ? ' warn' : ''}">${ti.text}</span>` : ''}</div>`;
+    const row = `<div class="turnrow"><button class="rnd" data-act="log" aria-label="Круг ${S.round}: журнал партии">Круг ${S.round}</button>${S.anom && D.ANOM[S.anom] ? `<button class="anchip" data-act="anom" aria-label="Аномалия партии: «${esc(D.ANOM[S.anom].name)}»">🌀</button>` : ''}<b class="whose${ti.me ? ' mine' : ''}">${ti.whose}</b>${coach}${exr ? `<span class="exr"><span class="exlab">ещё:</span>${exr}</span>` : ti.text && (hintOn || ti.warn) ? `<span class="hint${ti.warn ? ' warn' : ''}">${ti.text}</span>` : ''}</div>`;
     // ↻ обновление ряда: уходящая карта лежит посреди стола
     if (stepReq && stepReq.d.kind === 'refresh') {
       const d = stepReq.d, isBan = ['v', 'l', 'g', 'w'].includes(d.row); // 11.4.1: странники — тоже знамёна
@@ -3366,6 +3375,15 @@
   }
 
   // ---------- лист «Мой двор»: всё, что работает постоянно, и колода ----------
+  // 11.7: аномалия партии и открытия игрока — карты в листе Дома и в карточке соперника
+  const discNote = (q) => { if (!S.disc || !q.disc) return ''; const at = E.discRounds(S), has = (z) => E.discOf(q).some(id => D.DISC[id].size === z); return [!has('s') ? `малое — на ${at[0]}-м круге` : '', !has('b') ? `большое — на ${at[1]}-м круге` : ''].filter(Boolean).join(', '); };
+  function discSec(q) {
+    let h = '';
+    const ds = E.discOf(q), nt = discNote(q);
+    if (S.disc && q.disc) h += `<div class="sec-h"><h3>💡 Открытия</h3><span>${nt || 'свойства до конца партии'}</span></div>${ds.length ? `<div class="pgrid mini">${ds.map(id => pslot(pcard('disc', id, { full: true }))).join('')}</div>` : ''}`;
+    if (S.anom && D.ANOM[S.anom]) h += `<div class="sec-h"><h3>🌀 Аномалия партии</h3><span>для всех игроков</span></div><div class="pgrid mini">${pslot(pcard('anom', S.anom, { full: true }))}</div>`;
+    return h;
+  }
   function showMy() {
     if (!S) return;
     const p = S.players[viewIdx()], pr = E.prod(S, p), mine = p.i === ME && !WATCH, my = mine && isMyTurn();
@@ -3406,8 +3424,9 @@
     }
     if (R.provCap && p.estates.length) {
       const g = provGroups(p);
-      h += `<div class="sec-h"><h3>Провинции</h3><span>+${R.provPer}🪙 за каждое другое владение провинции, не больше +${R.provCap}🪙</span></div><div class="unions">${['N', 'S', 'E', 'W'].map(k => { const pv = D.PROV[k], x = g.find(y => y.k === k) || { n: 0, b: 0 }; return `<div class="union ${x.b ? 'done' : ''}"><b>${pv.icon} ${pv.name}: ${x.n}</b><br><span class="muted">${x.b ? `+${x.b}🪙 каждому` : x.n ? 'ещё одно — и +1🪙 каждому' : 'нет владений'}</span></div>`; }).join('')}</div>`;
+      h += `<div class="sec-h"><h3>Провинции</h3><span>+${R.provPer}🪙 за каждое другое владение провинции, не больше +${E.provCapOf(p)}🪙</span></div><div class="unions">${['N', 'S', 'E', 'W'].map(k => { const pv = D.PROV[k], x = g.find(y => y.k === k) || { n: 0, b: 0 }; return `<div class="union ${x.b ? 'done' : ''}"><b>${pv.icon} ${pv.name}: ${x.n}</b><br><span class="muted">${x.b ? `+${x.b}🪙 каждому` : x.n ? 'ещё одно — и +1🪙 каждому' : 'нет владений'}</span></div>`; }).join('')}</div>`;
     }
+    h += discSec(p); // 11.7: аномалия партии и открытия
     h += `<div class="sec-h"><h3>Значки</h3><span>правила, которые работают сами</span></div><div class="rtiles">${ruleTiles(p)}</div>`;
     if (modOn('balance')) h += `<div class="sec-h"><h3>Общий стол</h3><span>Зависть и поддержка</span></div><div class="pgrid mini">${balanceCards().join('')}</div>`;
     const m = E.mods(S, p), sg = modOn('sieges'), sp = spyModOn();
@@ -3981,7 +4000,7 @@
     if (modOn('seats') && qm.seatGuard) prot.push(`их придворных нельзя прогнать — «${E.modSources(S, q, 'seatGuard').map(esc).join('», «')}»`);
     if (modOn('plots') && qm.plotProtect) prot.push(`их замыслы нельзя сорвать — «${E.modSources(S, q, 'plotProtect').map(esc).join('», «')}»`);
     const body = `${lastRec && lastRec.p === i && i !== ME ? recHtml(true) : ''}<p class="muted" style="margin:0">${H(q).about}</p><p class="note">${H(q).ability}</p>${prot.length && q.i !== ME ? `<p class="note warn">🛡 Защита: ${prot.join('; ')}.</p>` : ''}
-      <dl class="kv"><dt>Золото</dt><dd>${shownGold(q)}🪙${E.upkeepOf(q) ? ` · содержание ${E.upkeepOf(q)}🪙 в ход` : ''}</dd><dt>Значки</dt><dd>${SYMS5.map(s => `<button class="rsb" data-act="res" data-s="${s}" data-i="${q.i}">${D.SYM[s]} ${pr[s]}</button>`).join(' ')}${modOn('sieges') ? ` <button class="rsb" data-act="res" data-s="walls" data-i="${q.i}">🧱 ${E.walls(S, q)}</button>` : ''}</dd>${modOn('faith') ? `<dt>Вера</dt><dd>${(q.faiths || []).map(f => `${D.FAITHS[f].icon} ${esc(D.FAITHS[f].name)}`).join(', ') || 'нет'}</dd>` : ''}<dt>Карты</dt><dd>в руке ${q.hand.length}, всего ${q.deck.length + q.discard.length + q.hand.length + q.inPlay.length}</dd>${modOn('plots') ? `<dt>Замыслы</dt><dd>${q.plots.length ? (q.i === ME && !WATCH ? q.plots.map(pl => pl.kind === 'dice' ? `🎲 на ${pl.nums.join(', ')}` : '⏳').join(', ') : `${q.plots.length} рубашкой вверх — какие, не видно`) : 'нет'}</dd>` : ''}${R.provCap ? `<dt>Провинции</dt><dd>${provGroups(q).map(g => provTxt(g)).join(', ') || 'нет'}</dd>` : ''}</dl>
+      <dl class="kv"><dt>Золото</dt><dd>${shownGold(q)}🪙${E.upkeepOf(q) ? ` · содержание ${E.upkeepOf(q)}🪙 в ход` : ''}</dd><dt>Значки</dt><dd>${SYMS5.map(s => `<button class="rsb" data-act="res" data-s="${s}" data-i="${q.i}">${D.SYM[s]} ${pr[s]}</button>`).join(' ')}${modOn('sieges') ? ` <button class="rsb" data-act="res" data-s="walls" data-i="${q.i}">🧱 ${E.walls(S, q)}</button>` : ''}</dd>${modOn('faith') ? `<dt>Вера</dt><dd>${(q.faiths || []).map(f => `${D.FAITHS[f].icon} ${esc(D.FAITHS[f].name)}`).join(', ') || 'нет'}</dd>` : ''}<dt>Карты</dt><dd>в руке ${q.hand.length}, всего ${q.deck.length + q.discard.length + q.hand.length + q.inPlay.length}</dd>${modOn('plots') ? `<dt>Замыслы</dt><dd>${q.plots.length ? (q.i === ME && !WATCH ? q.plots.map(pl => pl.kind === 'dice' ? `🎲 на ${pl.nums.join(', ')}` : '⏳').join(', ') : `${q.plots.length} рубашкой вверх — какие, не видно`) : 'нет'}</dd>` : ''}${R.provCap ? `<dt>Провинции</dt><dd>${provGroups(q).map(g => provTxt(g)).join(', ') || 'нет'}</dd>${S.disc && q.disc ? `<dt>Открытия</dt><dd>${E.discOf(q).map(id => `${D.DISC[id].icon} ${esc(D.DISC[id].name)} — ${esc(D.DISC[id].text.replace(/^./, x => x.toLowerCase()))}`).join('<br>') || 'пока нет'}</dd>` : ''}` : ''}</dl>
       <div class="sec-h"><h3>Знамёна ${E.regCount(q)}/${E.goal(S)}</h3><span>вассалов ${q.vassals.length}${needL() ? `, баронов ${q.lords.length}` : ''}${needF() ? `, герцогов ${q.greats.length}` : ''}</span></div><div class="pgrid mini">${E.allBans(q).map(id => pcard('ban', id, { o: q.i, st: 'built', cls: 'built', badge: q.distracted && q.distracted.id === id ? '<span class="pcb tag">отвлечён</span>' : '<span class="pcb own">🚩</span>' })).join('')}${q.heir ? pcard('ban', q.heir, { o: q.i, cls: 'dim', badge: '<span class="pcb tag">Наследник ждёт</span>' }) : ''}</div>
       ${(q.wand || []).length ? `<div class="sec-h"><h3>Странники</h3><span>${q.wand.length}/${R.wandMax || 2}</span></div><div class="pgrid mini">${q.wand.map(id => pcard('ban', id, { o: q.i, st: 'built', cls: 'built' })).join('')}</div>` : ''}
       <div class="sec-h"><h3>Владения</h3><span>${q.estates.length}</span></div><div class="pgrid mini">${estStacks(q.estates, hit).map(g => stackCard(g, q.i)).join('')}</div>
@@ -4470,6 +4489,7 @@
     // что нужно карте: список условий в записи NEEDS ('a|b' — любой, 'a&b' — оба); пустой — карта есть в любой партии
     const reqs = (kind, id) => {
       const r = [];
+      if (kind === 'anom' || kind === 'disc') { const n = (D.NEEDS[kind] || {})[id]; return [kind, ...(n && n !== kind ? [n] : [])]; } // 11.7
       const k = kind === 'faith' ? 'faith' : kind === 'ritual' ? ((D.NEEDS.ritual || {})[id] || 'faith') : kind === 'prov' ? '' : kind === 'rule' ? 'balance' : kind === 'module' ? (id === 'sets' ? '' : id) : needOf(kind, id);
       if (k) r.push(k);
       if (kind === 'ban') { const b = D.BAN[id]; if (b.heir || b.tier === 'l') r.push('lords'); if (b.tier === 'g') r.push('great'); }
@@ -4502,7 +4522,7 @@
       houses: () => Object.keys(D.HOUSES).filter(h => show('house', h)),
       houseCards: (h) => { const x = D.HOUSES[h]; return [['house', h], ...x.estates.filter(id => D.ESTATES[id].house).map(id => ['estate', id]), ...famOf(x).map(id => ['court', id]), ['ban', x.heir]].filter(([k, id]) => show(k, id)); },
       bans: (t) => Object.keys(D.BAN).filter(id => D.BAN[id].tier === t && !D.BAN[id].heir && !D.BAN[id].off && show('ban', id) && subOk('ban', id)).sort((a, b) => SYMS5.indexOf(D.BAN[a].dir) - SYMS5.indexOf(D.BAN[b].dir) || D.BAN[a].cost - D.BAN[b].cost),
-      table: () => [...Object.keys(D.FAITHS).map(f => ['faith', f]), ...Object.keys(D.PROV).map(k => ['prov', k]), ...((D.MODULES.balance || {}).hidden ? [] : ['envy', 'support']).map(r => ['rule', r]), ...PCards.MOD_CARDS.map(m => ['module', m])].filter(([k, id]) => show(k, id)),
+      table: () => [...Object.keys(D.FAITHS).map(f => ['faith', f]), ...Object.keys(D.PROV).map(k => ['prov', k]), ...((D.MODULES.balance || {}).hidden ? [] : ['envy', 'support']).map(r => ['rule', r]), ...PCards.MOD_CARDS.map(m => ['module', m]), ...Object.keys(D.ANOM || {}).map(a => ['anom', a]), ...Object.keys(D.DISC || {}).map(x => ['disc', x])].filter(([k, id]) => show(k, id)),
     };
     const count = () => L.estates().length + L.court().length + ['v', 'l', 'g', 'w'].reduce((a, t) => a + L.bans(t).length, 0) + L.houses().reduce((a, h) => a + L.houseCards(h).length, 0) + L.table().length + Object.keys(D.RITUALS || {}).filter(id => show('ritual', id) && show('faith', D.RITUALS[id].faith)).length + 1;
     const TOTAL = (() => { const s = catSel; catSel = null; const n = count(); catSel = s; return n; })();
@@ -4549,6 +4569,8 @@
           return `${sec('Веры', `${cnt(ids.length)}, в партии — ${R.faithInGame || 4} случайные`)}<p class="note">Рядом с каждой верой — её карты веры. На рынок они не идут: первый, кто примет веру, кладёт их в свой сброс. Отрёкся — карты возвращаются к вере.</p>`
             + ids.map(f => { const F = D.FAITHS[f]; return `<div class="fgroup"><h4 class="fgh"><b>${F.icon || ''} ${esc(F.name)}</b><span>${esc(F.theme || '')}</span></h4>${grid([slot('faith', f), ...(F.cards || []).filter(id => D.COURT[id]).map(id => slot('court', id, '<span>карта веры</span>')), ...Object.keys(D.RITUALS || {}).filter(id => D.RITUALS[id].faith === f && show('ritual', id)).map(id => slot('ritual', id, '<span>ритуал</span>'))])}</div>`; }).join(''); })()
         + blk('prov', 'Провинции', () => `+${R.provPer}🪙 за соседа по провинции, до +${R.provCap}🪙`)
+        + blk('anom', 'Аномалии', (n) => `${cnt(n)}, в партии — одна случайная`)
+        + (() => { const ids = part('disc'), at = E.discRounds(S || { round: 0 }), sm = ids.filter(id => D.DISC[id].size === 's'), bg = ids.filter(id => D.DISC[id].size === 'b'); return (sm.length ? `${sec('Малые открытия', `${cnt(sm.length)}, на ${at[0]}-м круге — одно из четырёх`)}${grid(sm.map(id => slot('disc', id)))}` : '') + (bg.length ? `${sec('Большие открытия', `${cnt(bg.length)}, на ${at[1]}-м круге — одно из четырёх`)}${grid(bg.map(id => slot('disc', id)))}` : ''); })()
         + blk('rule', 'Зависть и поддержка', cnt)
         + blk('module', 'Карты модулей', cnt)
         + `${sec('Памятка игрока', '2 карты на игрока')}<button class="btn" data-act="aid" style="width:100%">Открыть памятку</button>`;
@@ -5267,6 +5289,7 @@
       case 'step-ok': if (stepReq) { e.stopPropagation(); stepDone(); } break;
       case 'cu-why': if (S) { e.stopPropagation(); const q = S.players[ME]; openSheet({ title: '🫱 Догоняющий наём', body: `<p>${cuWhy(q)}</p><p class="muted">Нанять — ${whereShop('Знамёна')}, ряд вассалов: цена на карте остаётся золотой, даже если действия кончились.</p>` }); } break;
       case 'refresh-tap': if (stepReq && stepReq.d.kind === 'refresh') { e.stopPropagation(); stepDone(); } break;
+      case 'anom': if (S && S.anom) showInfo({ act: 'zoom', kind: 'anom', id: S.anom }); break; // 11.7: аномалия партии — у номера круга
       case 'refresh-all': if (stepReq && stepReq.d.kind === 'refresh') { e.stopPropagation(); rfAll = S.round; stepDone(); } break;
       case 'xaction': if (isMyTurn()) { e.stopPropagation(); if (guest()) netDo('xaction', {}); else { const X = E.extraCost(S, p), r = E.buyAction(S, p); if (!r.ok) toast(esc(r.why || 'Нельзя')); else { if (sound) Sfx.coin && Sfx.coin(); toast(`Второе действие: −${X}🪙`); } schedule(); } } break;
       case 'retire': if (isMyTurn()) { e.stopPropagation(); const i = +el.dataset.i; if (!armedOn('retire:' + p.hand[i] + ':' + i)) { arm('retire:' + p.hand[i] + ':' + i); break; } armed = null; flyHand(i, 'out'); selCard = null; if (guest()) netDo('retire', { i }); else guarded(async () => { await E.retire(S, p, i); }); } break;

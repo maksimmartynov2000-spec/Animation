@@ -53,7 +53,8 @@
   // карта модуля — того же цвета, что карты, которые она добавляет
   const MODC = { lords: GREAT, great: FOREIGN, faith: ['#1f7a74', '#134f4b'], plots: ['#4f5fa8', '#2a3166'], balance: ['#6e5a8a', '#3f3152'],
     sieges: ['#ab3434', '#7a2222'], spy: ['#683c88', '#48295f'], bad: ['#5a4f53', '#221d1e'], holds: ['#5a3f9a', '#2c1f55'], seats: ['#8a2f55', '#5a1a37'], sets: ['#7a5e40', '#523e29'],
-    conflict: ['#ab3434', '#7a2222'], court: ['#8a2f55', '#5a1a37'] };
+    conflict: ['#ab3434', '#7a2222'], court: ['#8a2f55', '#5a1a37'], wand: ['#7a5e40', '#523e29'], anom: ['#3f5f8f', '#24385a'], disc: ['#2f8a80', '#16504a'] };
+  const DISCC = { s: ['#2f8a80', '#16504a'], b: ['#b8902a', '#6e5414'] }; // 11.7: малые открытия — бирюза, большие — золото
   const MOD_CARDS = ['sets', ...(D.MODULE_PICK || D.MODULE_KEYS)]; // бароны — в основе, «Баланс» убран
   const PROV = { N: 'Север', S: 'Юг', E: 'Восток', W: 'Запад' };
   // плотные карты: мелкий текст эффектов ужат, чтобы влезло с запасом 3% (считает cards/fit.js)
@@ -239,6 +240,7 @@
       const nT = (t) => Object.keys(D.BAN).filter(b => D.BAN[b].tier === t && !D.BAN[b].heir && !D.BAN[b].off).length;
       const OWN = { lords: `колоду баронов (${nT('l')}), в ряду открыто ${R.lRow}; Наследников Домов`, great: `колоду герцогов (${nT('g')}), в ряду открыто ${R.gRow}`, faith: `${Object.keys(D.FAITHS).length} карт вер, в партии ${R.faithInGame} случайные; у каждой веры — 2 карты веры и карта ритуала (лежат у веры)`,
         balance: 'карты «Зависть» и «Народная поддержка»',
+        anom: `${Object.keys(D.ANOM || {}).length} карт аномалий`, disc: `${Object.values(D.DISC || {}).filter(d => d.size === 's').length} малых и ${Object.values(D.DISC || {}).filter(d => d.size === 'b').length} больших открытий`,
         seats: `${ids('court').filter(x => !D.COURT[x].sig).length} видов карт двора с меткой ${M.icon}, по 2 фамильных придворных на Дом`,
         court: `${ids('court').filter(x => !D.COURT[x].sig && !D.COURT[x].fam).length} видов карт двора с меткой ${M.icon}, по фамильному придворному на Дом` };
       const tagged = ids('ban').length ? `знамёна с меткой ${M.icon}` : '';
@@ -255,12 +257,24 @@
         spy: `Число на карте шпиона прибавьте к своим 🔗; у соперника — его 🔗 и 🧱. Каждый бросает 🎲: больше — удача. До броска жертва может откупиться.`,
         bad: `Проклятие покупают для соперника и сразу подбрасывают: шпионаж +${R.plantSpy || 3}🔗 против его 🔗 и 🧱. Удача — проклятие у него на столе, провал — его замешивают в колоду. Снять — действие и ${R.purgeCost || 2}🪙. Козни — разовые: сыграли — шпионаж +3🔗.`,
         holds: `Ряд из ${R.holdRow} твердынь. На вашем броске твердыня забирает золото у самого богатого соперника. Каждой — по одной у игрока, копий — по числу игроков.`,
+        anom: `Перемешайте ${Object.keys(D.ANOM || {}).length} карт аномалий (без тех, чьих модулей нет), откройте одну. Её правило действует для всех всю партию.`,
+        disc: `На ${(R.discAt || [6, 9])[0]}-м круге в начале своего хода каждый берёт 4 малых открытия и оставляет одно, остальные — обратно в колоду. На ${(R.discAt || [6, 9])[1]}-м — так же большое. Открытие — ваше свойство до конца партии.`,
         seats: `Мест при дворе: ${R.courtSeats} + 1 за каждого барона. Первый фамильный придворный сидит с начала, второй в колоде. Карту с блоком «При дворе» можно посадить вместо розыгрыша. Мест нет — сбросьте одного.`,
       };
       const none = id === 'plots' || id === 'court' ? ' Замыслы уже напечатаны на картах двора.' : '';
       return { key: `m_${id}`, c: MODC[id] || MODC.sets, icon: M.icon, name: M.name, type: 'Модуль', fx: `<div class="pc-mod">
         ${row('Добавьте', `${add.join(', ')}.${none}`)}
         ${row('Правило', RULE[id])}</div>`, left: mtagOf(id) };
+    }
+    if (kind === 'anom') { // 11.7: аномалия — особое правило партии; рисунок общий для вида (решение 8А)
+      const a = D.ANOM[id];
+      return { key: `a_${id}`, art: `art/${a.art}.svg`, c: MODC.anom, icon: a.icon, name: a.name, type: a.kind === 'soft' ? 'Аномалия · числа' : 'Аномалия · правило',
+        fx: `<div class="pc-mod pc-anom"><p>${a.text}</p></div>`, post: 'Для всех игроков, всю партию.', left: mtagOf(a.needs && a.needs !== 'disc' ? `anom&${a.needs}` : a.needs === 'disc' ? 'anom&disc' : 'anom') };
+    }
+    if (kind === 'disc') { // 11.7: открытие — ваше свойство до конца партии
+      const d = D.DISC[id], R = D.RULES, at = R.discAt || [6, 9];
+      return { key: `d_${id}`, art: `art/${d.art}.svg`, c: DISCC[d.size], icon: d.icon, name: d.name, type: d.size === 's' ? `Малое открытие · ${at[0]}-й круг` : `Большое открытие · ${at[1]}-й круг`,
+        fx: `<div class="pc-mod pc-anom"><p>${d.text}</p></div>`, post: 'Ваше — до конца партии.', left: mtagOf(d.needs ? `disc&${d.needs}` : 'disc') };
     }
     const x = D.PROV[id];
     // 11.5: владения рынка — по именам, стартовые владения Домов — одной строкой (с Воронами «Запад» перестал помещаться)
@@ -276,14 +290,14 @@
     const ri = sp.req ? reqIcons(sp.req) : '';
     const right = sp.cost != null ? `<span class="pc-cost">${sp.cost}${coin(1)}${ri ? `<span class="pc-dot">·</span><span class="pc-rq">${ri}</span>` : ''}${sp.disc ? `<span class="pc-dot">·</span><span class="pc-rq">−${ico(sp.disc)}</span>` : ''}</span>` : '<span></span>';
     return iconize(root(`pc-misc${sp.tier ? ` pc-t${sp.tier}` : ''}${dz(kind[0] + ':' + id)}`, c, dark, o, `
-      <div class="pc-art"><img src="${CFG.art(sp.key.slice(0, 1), id)}" alt=""><div class="pc-shield"><span class="pc-emo">${sp.icon}</span></div>${sp.tag ? `<div class="pc-corner">${sp.tag}</div>` : ''}</div>
+      <div class="pc-art"><img src="${sp.art ? CFG.art('@', sp.art) : CFG.art(sp.key.slice(0, 1), id)}" alt=""><div class="pc-shield"><span class="pc-emo">${sp.icon}</span></div>${sp.tag ? `<div class="pc-corner">${sp.tag}</div>` : ''}</div>
       <div class="pc-name">${sp.name}</div>
       <div class="pc-type">${sp.type}</div>
       <div class="pc-eff"${fit(kind[0] + ':' + id)}>${sp.pre || ''}${sp.fx}${sp.post ? `<div class="pc-post">${sp.post}</div>` : ''}</div>
       <div class="pc-foot">${sp.left && sp.left.startsWith('<') ? sp.left : `<span class="pc-basic">${sp.left || ''}</span>`}${right}</div>`));
   }
   const KINDS = { estate, court, house: (id, o) => misc('house', id, o), ban: (id, o) => misc('ban', id, o), faith: (id, o) => misc('faith', id, o), ritual: (id, o) => misc('ritual', id, o),
-    rule: (id, o) => misc('rule', id, o), prov: (id, o) => misc('prov', id, o), module: (id, o) => misc('module', id, o) };
+    rule: (id, o) => misc('rule', id, o), prov: (id, o) => misc('prov', id, o), module: (id, o) => misc('module', id, o), anom: (id, o) => misc('anom', id, o), disc: (id, o) => misc('disc', id, o) };
   const SCOPE = (kind) => (kind === 'estate' ? 'pc-e' : 'pc-c');
   // обёртка: область стилей (владение / остальные) + атрибуты; web — масштаб под ширину ячейки
   const wrap = (kind, html, attrs = '', cls = '') => `<div class="pcw ${SCOPE(kind)}${cls ? ' ' + cls : ''}"${attrs ? ' ' + attrs : ''}>${html}</div>`;
@@ -600,10 +614,12 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
     if (!(D.MODULES.balance || {}).hidden) { out.r_envy = { n: 1 }; out.r_support = { n: 1 }; }
     for (const r of ['alms', 'lore', 'trade']) out['r_' + r] = { n: P }; // карты значков — по одной каждого вида на игрока
     for (const m of MOD_CARDS) out['m_' + m] = { n: 1 };
+    for (const a in D.ANOM || {}) out['a_' + a] = { n: 1 }; // 11.7: аномалии — по одной
+    for (const d in D.DISC || {}) out['d_' + d] = { n: 1 }; // 11.7: открытия — по одной
     out.aid = { n: 2 * P }; // две памятки на игрока: «Ход / Рынок и знамёна» и «Значки / Словарь»
     return out;
   }
 
-  return { setup, kit, estate, court, house: KINDS.house, ban: KINDS.ban, faith: KINDS.faith, prov: KINDS.prov,
+  return { setup, kit, estate, court, house: KINDS.house, ban: KINDS.ban, faith: KINDS.faith, prov: KINDS.prov, anom: KINDS.anom, disc: KINDS.disc,
     card: (kind, id, o) => KINDS[kind](id, o), wrap, scope: SCOPE, startTag, CSS, toU, BACKS, back, addBack, FIT, BM, EMB, BW, BH, HOUSE, MOD_CARDS };
 });

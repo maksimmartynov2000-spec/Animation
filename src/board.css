@@ -185,6 +185,7 @@ body[data-view="game"] #bar, body[data-view="game"] #tabbar { display: none !imp
 /* ---------- середина стола: чей ход, кубики, итог броска ---------- */
 .center { grid-area: center; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 2px; padding: 6px 12px 4px; overflow: hidden; overflow: clip; }
 .turnrow { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--mut); max-width: 100%; min-height: 24px; }
+.board .turnrow .anchip { padding: 3px 7px; border: 0; border-radius: 10px; background: var(--chipc); color: var(--txt); font-size: 13px; line-height: 16px; flex: none; margin-left: -2px; cursor: pointer; -webkit-tap-highlight-color: transparent; } /* 11.7: аномалия партии */
 .board .turnrow .rnd { padding: 4px 9px; border-radius: 10px; background: var(--chipc); color: var(--txt); font-weight: 700; font-size: 12px; white-space: nowrap; flex: none; }
 .turnrow .whose { font: 600 14.5px/1.1 var(--font-display); color: var(--txt); white-space: nowrap; flex: none; }
 .turnrow .whose.mine { color: var(--accent); }
