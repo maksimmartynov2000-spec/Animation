@@ -248,3 +248,110 @@ body.perf-flat .board *, body.perf-flat .board *::before, body.perf-flat .board 
 #updbar .btn { min-height: 40px; padding: 0 14px; flex: none; }
 #updbar .ux { appearance: none; border: 0; background: transparent; color: #cdbf9f; width: 36px; height: 40px; border-radius: 10px; font: 700 15px/1 var(--font-body, system-ui); cursor: pointer; flex: none; }
 .lobby .verdiff { margin: 4px 0 0; }
+
+/* ---------- 11.8: конструктор карт ---------- */
+.cs-intro { color: var(--mut); font-size: 14px; line-height: 1.45; }
+.cs-empty { padding: 4px 2px; }
+.cs-li .gear { font-size: 22px; text-align: center; }
+.cs-li small { display: block; font-size: 12.5px; font-weight: 500; color: var(--mut); margin-top: 2px; }
+.cs-li small em { font-style: normal; color: var(--accent); }
+.cs-li > span:nth-child(2) { padding: 8px 0; }
+.cs-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+.cs-acts { display: flex; gap: 6px; }
+.cs-acts .btn { min-height: 36px; padding: 0 12px; font-size: 13.5px; }
+.page.cset .btn.danger, .page.cset .btn.danger:active { background: #8f2b22; color: #fff; }
+.page.cset .group .mod.set { width: 100%; }
+.cs-warn { background: rgba(140, 70, 10, .32); box-shadow: inset 0 0 0 1px rgba(230, 160, 60, .45); border-radius: 12px; padding: 8px 11px; font-size: 13.5px; line-height: 1.4; color: var(--txt); }
+.cs-warn ul { margin: 4px 0 0; padding-left: 18px; }
+.page-body > .cs-tabs { display: flex; }
+.cs-tabs button { min-height: 38px; font-weight: 700; font-size: 14px; }
+.cs-find { display: flex; gap: 8px; }
+.cs-find input { flex: 1; min-width: 0; min-height: 42px; padding: 0 12px; font-size: 16px; background: rgba(7, 26, 17, .5); border: 0; box-shadow: inset 0 0 0 1.5px var(--well-line); color: var(--txt); border-radius: 12px; }
+.cs-find .btn { min-height: 42px; padding: 0 14px; white-space: nowrap; }
+.cs-h { font: 700 12.5px/1.2 var(--font-body); letter-spacing: .04em; text-transform: uppercase; color: var(--mut); margin: 14px 2px 6px; }
+.cs-lb > .cs-h:first-child { margin-top: 2px; }
+.cs-list { display: grid; gap: 6px; }
+@media (min-width: 700px) { .page-body > .cs-lb { max-width: 760px; } .cs-list { grid-template-columns: 1fr 1fr; } }
+.cs-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 58px; padding: 6px 10px 6px 6px; border: 0; border-radius: 13px; background: rgba(7, 26, 17, .46); box-shadow: inset 0 0 0 1px var(--well-line); color: var(--txt); text-align: left; font-family: var(--font-body); cursor: pointer; }
+.cs-row:active { background: rgba(7, 26, 17, .72); }
+.cs-row.dim { opacity: .55; }
+.cs-th { width: 46px; height: 46px; border-radius: 9px; object-fit: cover; background: rgba(0, 0, 0, .25); }
+.cs-rt { min-width: 0; display: grid; gap: 2px; }
+.cs-rt b { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cs-rt small { font-size: 12px; line-height: 1.3; color: var(--mut); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cs-b { font-size: 11px; font-weight: 700; padding: 3px 7px; border-radius: 8px; background: rgba(201, 146, 39, .25); color: var(--gold1); white-space: nowrap; }
+.cs-b.cs-new { background: rgba(60, 160, 90, .3); color: #9be3b2; }
+.cs-b.cs-off { background: rgba(160, 60, 50, .32); color: #f0a79c; }
+.page-body > .cs-bar { position: sticky; bottom: calc(-28px - env(safe-area-inset-bottom, 0px)); margin-bottom: calc(-28px - env(safe-area-inset-bottom, 0px)); padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; background: linear-gradient(180deg, rgba(17, 44, 30, 0), #112c1e 26%); z-index: 2; }
+.cs-bar .btn { min-height: 46px; font-size: 13px; padding: 4px 6px; line-height: 1.2; }
+/* редактор карты: вид карты и поля; на широком экране — рядом */
+.page-body > .cs-ed { max-width: 560px; }
+.cs-prev .ex-pc { grid-template-columns: minmax(0, 250px); }
+.cs-prev .cs-warn, .cs-newnote { margin-top: 8px; text-align: center; font-size: 13px; }
+.cs-form { display: grid; gap: 12px; margin-top: 12px; }
+.cs-f { display: grid; gap: 6px; }
+.cs-fl { font-size: 12.5px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--mut); }
+.cs-fc { display: grid; gap: 6px; justify-items: start; }
+.cs-fc > .seg, .cs-fc > .cs-op, .cs-fc > .cs-sel, .cs-fc > .cs-in, .cs-fc > .cs-nums, .cs-fc > .cs-tg { justify-self: stretch; }
+.cs-fc small { font-size: 12.5px; line-height: 1.35; }
+.cs-seg { display: flex; flex-wrap: wrap; }
+.cs-seg button { min-height: 36px; padding: 0 8px; font-size: 13.5px; font-weight: 700; }
+.cs-in, .cs-sel { width: 100%; min-height: 42px; padding: 0 12px; font-size: 16px; font-family: var(--font-body); background: rgba(7, 26, 17, .5); border: 0; box-shadow: inset 0 0 0 1.5px var(--well-line); color: var(--txt); border-radius: 12px; }
+.cs-sel { -webkit-appearance: none; appearance: none; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, var(--mut) 50%), linear-gradient(135deg, var(--mut) 50%, transparent 50%); background-position: calc(100% - 17px) 18px, calc(100% - 12px) 18px; background-size: 5px 5px; background-repeat: no-repeat; text-overflow: ellipsis; }
+.cs-sel option, .cs-sel optgroup { background: #13301f; color: var(--txt); }
+.cs-step { display: inline-flex; align-items: center; gap: 2px; background: rgba(0, 0, 0, .26); border-radius: 12px; padding: 3px; box-shadow: inset 0 0 0 1px var(--well-line); }
+.cs-step button { width: 40px; height: 36px; border: 0; border-radius: 9px; background: rgba(246, 238, 218, .08); color: var(--txt); font-size: 20px; font-weight: 700; cursor: pointer; }
+.cs-step button:active { background: rgba(246, 238, 218, .2); }
+.cs-step b { min-width: 46px; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; }
+.cs-op { display: grid; gap: 6px; padding: 8px; border-radius: 12px; background: rgba(7, 26, 17, .32); box-shadow: inset 0 0 0 1px var(--well-line); }
+.cs-oph { display: flex; gap: 6px; align-items: center; }
+.cs-oph .cs-sel { flex: 1; min-width: 0; }
+.cs-x { flex: none; width: 38px; height: 38px; border: 0; border-radius: 10px; background: rgba(0, 0, 0, .26); color: var(--mut); font-size: 15px; cursor: pointer; }
+.cs-par { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.cs-par .cs-sel { width: auto; flex: 1 1 160px; min-width: 0; }
+.cs-nums, .cs-tg { display: flex; flex-wrap: wrap; gap: 5px; }
+.cs-t { min-width: 38px; height: 36px; padding: 0 9px; border: 0; border-radius: 10px; background: rgba(0, 0, 0, .26); box-shadow: inset 0 0 0 1px var(--well-line); color: var(--mut); font-weight: 700; font-size: 14px; font-family: var(--font-body); cursor: pointer; }
+.cs-t.on { background: linear-gradient(180deg, var(--gold1), var(--gold2)); color: var(--gold-ink); box-shadow: none; }
+.cs-text { font-size: 13.5px; line-height: 1.4; color: var(--mut); font-style: italic; }
+.cs-artb { display: flex; align-items: center; gap: 10px; padding: 5px 12px 5px 5px; border: 0; border-radius: 12px; background: rgba(0, 0, 0, .26); box-shadow: inset 0 0 0 1px var(--well-line); color: var(--txt); font-weight: 700; font-family: var(--font-body); cursor: pointer; }
+.cs-artb img { width: 52px; height: 52px; border-radius: 9px; object-fit: cover; }
+.cs-cacts { margin-top: 4px; }
+.cs-artgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
+.cs-artgrid button { aspect-ratio: 1; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: rgba(0, 0, 0, .25); cursor: pointer; }
+.cs-artgrid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cs-ta { display: block; width: 100%; box-sizing: border-box; background: rgba(7, 26, 17, .62); color: var(--txt); border: 0; box-shadow: inset 0 0 0 1px var(--well-line); border-radius: 12px; padding: 10px 12px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; resize: vertical; margin: 8px 0; -webkit-user-select: text; user-select: text; }
+.cs-err { color: #f0a79c; font-size: 13.5px; }
+.cs-name { width: 100%; min-height: 44px; padding: 0 12px; font-size: 16px; margin-bottom: 10px; box-sizing: border-box; }
+.cs-diff { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.45; }
+.cs-diff li + li { margin-top: 4px; }
+.cs-pick { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 6px 12px; border: 0; border-radius: 15px; background: rgba(7, 26, 17, .46); box-shadow: inset 0 0 0 1px var(--well-line); color: var(--txt); text-align: left; font-family: var(--font-body); cursor: pointer; }
+.cs-pick > span:first-child { font-size: 20px; text-align: center; }
+.cs-pick b { display: block; font-size: 14.5px; }
+.cs-pick small { display: block; font-size: 12.5px; margin-top: 1px; }
+.cs-pick i { font-style: normal; color: var(--mut); font-size: 20px; }
+/* проверка ботами */
+.cs-prog { height: 10px; border-radius: 6px; background: rgba(0, 0, 0, .3); overflow: hidden; box-shadow: inset 0 0 0 1px var(--well-line); }
+.cs-prog i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold2), var(--gold1)); transition: width .2s; }
+.cs-sum { font-size: 14px; line-height: 1.45; }
+.cs-tab { width: 100%; border-collapse: collapse; font-size: 13.5px; background: rgba(7, 26, 17, .46); border-radius: 13px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--well-line); }
+.cs-tab th, .cs-tab td { padding: 7px 9px; text-align: right; border-top: 1px solid rgba(246, 238, 218, .08); font-variant-numeric: tabular-nums; }
+.cs-tab th { border-top: 0; font-size: 11.5px; font-weight: 700; color: var(--mut); text-transform: uppercase; letter-spacing: .03em; }
+.cs-tab th:first-child, .cs-tab td:first-child { text-align: left; }
+.cs-tab td small { color: var(--mut); }
+.cs-tab .cs-hot { color: #f3c36a; font-weight: 700; }
+.cs-note { font-size: 12.5px; line-height: 1.4; }
+.page.cset .set-row { display: flex; align-items: center; gap: 12px; }
+.page.cset .set-row > span { font-weight: 700; flex: none; }
+.page.cset .set-row .seg { flex: 1; display: flex; }
+.page.cset .set-row .seg button { min-height: 38px; }
+/* iPad и шире: карта слева и не уезжает, поля справа */
+@media (min-width: 760px) {
+  .page-body > .cs-ed { max-width: 900px; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 22px; align-items: start; }
+  .cs-prev { position: sticky; top: 0; }
+  .cs-prev .ex-pc { grid-template-columns: minmax(0, 300px); }
+  .cs-form { margin-top: 0; }
+}
+@media (max-width: 599px) { .htiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 600px) { .htiles { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.page.cset .seg button.on { background: linear-gradient(180deg, var(--gold1), var(--gold2)); color: var(--gold-ink); box-shadow: 0 2px 0 rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .45); }
+@media (min-width: 700px) { .page.cset:not(.cs-card) .page-body > * { max-width: 760px; } }

@@ -32,6 +32,10 @@
   let nextReq = null;   // ждём «Дальше» после хода соперника
   let pauseBots = false; // пауза после хода соперника со сводкой (настройки)
   // соперники: тип места (бот / человек на этом устройстве / игрок по сети) и Дом ('random' — случайный)
+  // 11.8: наборы карт конструктора (на устройстве); csetEdit — открытый в конструкторе набор, csSim — идёт проверка ботами
+  const CS_KEY = 'pretendenty-csets-v1';
+  let csets = (() => { try { const x = JSON.parse(localStorage.getItem(CS_KEY) || 'null'); if (x && Array.isArray(x.sets)) return x; } catch (e) { /* нет хранилища */ } return { v: 1, sets: [], use: null }; })();
+  let csetEdit = null, csSim = false;
   let setup = { house: 'deer', seats: [{ type: 'bot', house: 'random' }, { type: 'bot', house: 'random' }], mods: D.PRESETS.basic.modules.slice(), skill: 'normal', seating: 'pass' };
   let NETG = null;      // партия по сети: { role: 'host' | 'guest', … }
   let coverReq = null;  // игра на одном устройстве: «передайте устройство» { p, why, res }
@@ -57,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.7'; // Очередь 8 «Аномалии и открытия»: модуль «Аномалии» — одна случайная аномалия на партию из 30 (значок 🌀 у номера круга); модуль «Открытия» — на 6-м круге малое, на 9-м большое, каждый выбирает одно из четырёх, свойство до конца партии
+  const VERSION = '11.8'; // Очередь 9 «Конструктор карт»: Меню → Конструктор — свои числа, эффекты и новые карты двора, владений и знамён; наборы на устройстве, выбор набора в «Новая партия», по сети набор хозяина уходит гостю; проверка ботами (с набором и без); «Отправить Claude» — набор текстом
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -1609,7 +1613,7 @@
     return { el: scrim, close };
   }
   // полноэкранная страница поверх игры: правила, памятка, карты, журнал, настройки, итоги
-  function openPage({ title, body, cls = '', back = 'Назад' }) {
+  function openPage({ title, body, cls = '', back = 'Назад', onClose = null }) {
     const el = document.createElement('section');
     el.className = `page ${cls}`;
     el.setAttribute('role', 'dialog');
@@ -1621,6 +1625,7 @@
     const close = () => {
       if (el.classList.contains('out')) return;
       el.classList.add('out');
+      if (onClose) onClose();
       const done = () => { el.remove(); if (!pageRoot.querySelector('.page:not(.out)')) document.body.classList.remove('paged'); };
       if (reduceMotion()) done(); else setTimeout(done, 240);
     };
@@ -1628,7 +1633,7 @@
     el.close = close;
     return { el, body: el.querySelector('.page-body'), close };
   }
-  function closeAllPages() { pageRoot.innerHTML = ''; document.body.classList.remove('paged'); }
+  function closeAllPages() { csetEdit = null; pageRoot.innerHTML = ''; document.body.classList.remove('paged'); }
   // свёрнутое окно: плашка «Вернуться к выбору» — поверх нижней панели правее кнопок «Рынок» и «Знамёна»; панели нет — снизу по центру
   function placeRet(scrim) {
     const pill = scrim.querySelector('.sret'), bar = document.querySelector('.board .abar');
@@ -1771,7 +1776,7 @@
   }
   const attackOf = (id) => { const fx = (D.COURT[id] && D.COURT[id].fx) || []; const has = (k) => fx.some(op => op[0] === k); return has('siege') ? 'siege' : has('raze') ? 'raze' : has('spy') ? 'spy' : null; };
   // ---------- печатные карты (как в PDF для печати): та же разметка, масштаб — по ширине ячейки ----------
-  PCards.setup({ src: (k) => IMG(`icons/i_${k}.svg`), art: (k, id) => IMG(k === '@' ? id : k === 'e' || k === 'c' || k === 'f' ? ((typeof ART !== 'undefined' && ART[id]) || `art/${id}.svg`) : `art/${k}_${id}.svg`) });
+  PCards.setup({ src: (k) => IMG(`icons/i_${k}.svg`), art: (k, id) => IMG(k === '@' ? id : k === 'b' && CSET.artOf('b', id) ? CSET.artOf('b', id) : k === 'e' || k === 'c' || k === 'f' ? ((typeof ART !== 'undefined' && ART[id]) || `art/${id}.svg`) : `art/${k}_${id}.svg`) });
   if (!document.getElementById('pcards-css')) { const st = document.createElement('style'); st.id = 'pcards-css'; st.textContent = PCards.CSS; document.head.appendChild(st); }
   const pcCache = new Map();
   function pcHtml(kind, id, allyOn, seatOn, full) {
@@ -2087,6 +2092,7 @@
   function morphInto(el, html) { morphTpl.innerHTML = html; morphKids(el, morphTpl.content); }
   const ANC = { picks: 0, fixes: 0, none: 0 }; // привязка прокрутки не нужна: экран партии не прокручивается
   function render() {
+    syncCards(); // 11.8: карты партии или открытого набора
     if (updNew) updTick();
     const v = S ? 'game' : view;
     if (v !== lastView) {
@@ -2940,7 +2946,7 @@
       ft = `<span class="ft">${roleName(c)}</span>`;
     } else if (kind === 'ban') {
       const bn = D.BAN[id];
-      cls += ` d-t-${bn.dir}`; art = IMG(`art/b_${id}.svg`); nm = bn.name; act = 'info-ban'; attrs = `data-key="${id}"${o.st ? ` data-st="${o.st}"` : ''}`;
+      cls += ` d-t-${bn.dir}`; art = IMG(CSET.artOf('b', id) || `art/b_${id}.svg`); nm = bn.name; act = 'info-ban'; attrs = `data-key="${id}"${o.st ? ` data-st="${o.st}"` : ''}`;
       idx = `<span class="idx"><span>${gico(D.SYM[bn.dir] ? bn.dir : 'wand')}</span></span>`; // 11.2: у странника значка нет — сапог
       let ch = miniChips(CardFX.mods(bn.mods, bn.prod), 2);
       if (!ch && bn.on && bn.fx) { // 11.2: знамя с триггером — условие значком и что даёт
@@ -3522,6 +3528,7 @@
         <button class="ht" data-act="rules"><span class="hti">${gico('econ')}</span><span>Правила</span></button>
         <button class="ht" data-act="aid"><span class="hti">${gico('plot')}</span><span>Памятка</span></button>
         <button class="ht" data-act="catalog"><span class="hti">${gico('card')}</span><span>Все карты</span></button>
+        <button class="ht" data-act="cset"><span class="hti" aria-hidden="true">🛠</span><span>Конструктор</span></button>
         <button class="ht" data-act="settings"><span class="hti" aria-hidden="true">⚙︎</span><span>Настройки</span></button>
       </nav>
       ${LINKS.tutorial || LINKS.catalog ? `<nav class="list" aria-label="Ссылки">${LINKS.tutorial ? `<a class="li" href="${LINKS.tutorial}" target="_blank" rel="noopener">${gico('dawn')}<span>Учебник</span><i aria-hidden="true">↗</i></a>` : ''}${LINKS.catalog ? `<a class="li" href="${LINKS.catalog}" target="_blank" rel="noopener">${gico('banner')}<span>Каталог карт</span><i aria-hidden="true">↗</i></a>` : ''}</nav>` : ''}
@@ -3545,6 +3552,7 @@
         <details class="mods"${modsOpen || !pk ? ' open' : ''}><summary>Модули · включено ${nOn} из ${MODK.length}</summary>
           <div class="modlist">${MODK.map(k => { const x = D.MODULES[k]; return `<button class="mod ${setupOn(k) ? 'on' : ''}" data-act="mod" data-k="${k}" role="switch" aria-checked="${setupOn(k)}"><span class="sw" aria-hidden="true"></span><span class="mi">${x.icon}</span><span><b>${x.name}</b><span class="muted">${x.desc}</span></span></button>`; }).join('')}</div>
         </details>
+        ${csets.sets.length || csUse() ? `<button class="cs-pick" data-act="cset-pick"><span aria-hidden="true">🛠</span><span><b>Набор карт: ${csUse() ? esc(csUse().name) : 'как в игре'}</b><small class="muted">${csUse() ? csCount(csUse()) : 'свои карты — в «Конструкторе»'}</small></span><i aria-hidden="true">›</i></button>` : ''}
         <h2 class="lbl">Ваш Дом</h2>
         <div class="houses">${hs.map(h => { const x = D.HOUSES[h]; const ok = av.includes(h); const need = needOf('house', h); return `<button class="house ${setup.house === h ? 'on' : ''} ${ok ? '' : 'off'}" data-act="pick" data-h="${h}" ${ok ? '' : 'disabled'}><img class="sgi" src="${IMG(`icons/h_${h}.svg`)}" alt=""><b>${x.name}</b><span class="pth">${x.path}</span>${ok ? `<span class="ab muted">${x.about}</span><span class="ab">${x.ability}</span>${x.act && (!x.act.needs || setupOn(x.act.needs)) ? `<span class="ab act">✦ «${x.act.name}» · ${x.act.cost}🪙 — ${D.fxText(x.act.fx)}</span>` : ''}<span class="ab st">Старт: ${R.startGold + (x.gold || 0)}🪙 · ${x.estates.map(id => D.ESTATES[id].name).join(', ')}</span>` : `<span class="ab need">Нужен модуль «${modName(need)}»</span>`}</button>`; }).join('')}</div>
         <div class="sec-h"><h2 class="lbl">Соперники · ${setup.seats.length}</h2><span class="seat-n"><button class="btn small" data-act="seat-del" aria-label="Убрать игрока" ${setup.seats.length > 1 ? '' : 'disabled'}>−</button><button class="btn small" data-act="seat-add" aria-label="Добавить игрока" ${setup.seats.length < Math.min(av.length - 1, R.maxPlayers - 1) ? '' : 'disabled'}>+</button></span></div>
@@ -3621,7 +3629,9 @@
     WATCH = watch;
     ME = watch ? null : Math.max(0, seats.findIndex(s => s.type === 'local'));
     const players = playersOf(seats);
-    S = E.newGame(opts.tut ? { players, seed: TUT_SEED, first: 0, modules: D.PRESETS.basic.modules } : { players, modules: setup.mods });
+    const cs = opts.tut ? null : csGame(csUse()); // 11.8: набор карт из конструктора — едет в партию целиком
+    if (CSET.apply(cs)) cardsChanged();
+    S = E.newGame(opts.tut ? { players, seed: TUT_SEED, first: 0, modules: D.PRESETS.basic.modules } : { players, modules: setup.mods, cset: cs });
     S.players.forEach((p, i) => { p.seat = seats[i].type; if (seats[i].cid) p.cid = seats[i].cid; if (seats[i].nick) p.nick = seats[i].nick; });
     fixNames();
     if (opts.net && NETG) S.net = { code: NETG.code };
@@ -3640,6 +3650,7 @@
     closeAllSheets();
     resetTable();
     S = JSON.parse(saved.S); ME = saved.ME; WATCH = !!saved.WATCH;
+    syncCards(); // 11.8: карты набора, с которым начата партия
     if (S.mod && !('seats' in S.mod)) S.mod.seats = false; // партия начата до модуля «Придворные»
     if (S.mod && !('bad' in S.mod)) S.mod.bad = S.mod.spy !== false; // v10.25: партия начата до разделения «Вражды» — беды шли со шпионажем
     if (S.mod && !('holds' in S.mod)) S.mod.holds = S.mod.sieges !== false || S.mod.spy !== false; // твердыни — с осадами или шпионажем
@@ -4482,6 +4493,358 @@
     if (kind === 'ban') { const b = D.BAN[id]; return (catSub.bans === 'all' || b.tier === catSub.bans) && (catDir === 'all' || b.dir === catDir); }
     return true;
   };
+  // ---------- 11.8: конструктор карт ----------
+  // Наборы правок хранятся на устройстве; выбранный набор («Играть с этим набором») едет в новую партию целиком (S.cset):
+  // сохранение и гость сетевой партии видят те же карты. Пока открыт набор — карты игры показываются с его правками.
+  function csSave() { try { localStorage.setItem(CS_KEY, JSON.stringify(csets)); } catch (e) { toast('Не получилось сохранить набор: память устройства недоступна'); } }
+  const csById = (id) => csets.sets.find(s => s.id === id) || null;
+  const csUse = () => csById(csets.use);
+  const csGame = (s) => (s ? { v: 1, name: s.name, court: s.court || {}, estate: s.estate || {}, ban: s.ban || {} } : null);
+  // какие карты сейчас в данных игры: в партии — её набор, в конструкторе — открытый набор, иначе — как в игре
+  function syncCards() { if (csSim) return; const want = S ? (S.cset || null) : csetEdit; if (CSET.apply(want)) cardsChanged(); }
+  function cardsChanged() { pcCache.clear(); }
+  const csCount = (s) => { const c = CSET.count(s); return [c.edit && `изменено ${c.edit}`, c.add && `новых ${c.add}`, c.off && `убрано ${c.off}`].filter(Boolean).join(' · ') || 'пока без изменений'; };
+  const CS_MAP = { court: 'COURT', estate: 'ESTATES', ban: 'BAN' };
+  const csArt = (kind, id) => { const o = CSET.artOf(kind === 'court' ? 'c' : kind === 'estate' ? 'e' : 'b', id); if (o) return IMG(o); return kind === 'ban' ? IMG(`art/b_${id}.svg`) : artOf(id); };
+  // карты, которые можно править: без отложенных знамён и служебных карт
+  // чьей семьи карта (фамильные карты, придворные и стартовые владения Домов) — чтобы различать одноимённые
+  const csHouse = (kind, id) => Object.keys(D.HOUSES).find(h => { const x = D.HOUSES[h]; return kind === 'court' ? ((x.deck || []).includes(id) && id !== 'collector') || x.courtier === id : kind === 'estate' ? (x.estates || []).includes(id) : x.heir === id; }) || null;
+  const csIds = (kind) => Object.keys(D[CS_MAP[kind]]).filter(id => { if (!CSET.isBase(kind, id)) return true; const b = CSET.base(kind, id); if (kind === 'ban') return !b.off && !b.black; if (kind === 'court') return !b.sin && !b.scheme && !b.faith && !(b.sig && !csHouse('court', id)); return !b.bad && b.t !== 'hold'; });
+  const csNoOff = (kind, id) => { const b = CSET.base(kind, id); return !b || (kind === 'court' && (b.start || b.sig)) || (kind === 'estate' && b.house) || (kind === 'ban' && b.heir); };
+
+  function showCsets() {
+    const pg = openPage({ title: '🛠 Конструктор карт', cls: 'cset', body: '', onClose: () => { csetEdit = null; syncCards(); } });
+    const draw = () => {
+      const ss = csets.sets;
+      pg.body.innerHTML = `<p class="cs-intro">Свои числа, эффекты и новые карты двора, владений и знамён. Набор выбирается в «Новая партия»;
+        в партии по сети он уходит гостю вместе со столом. Карты самой игры не меняются — набор можно выключить или удалить.</p>
+        <h2 class="lbl">Наборы</h2>
+        ${ss.length ? `<nav class="list">${ss.map(s => `<button class="li cs-li" data-cs="open" data-id="${s.id}"><span class="gear" aria-hidden="true">🛠</span><span><b>${esc(s.name)}</b><small>${csCount(s)}${csets.use === s.id ? ' · <em>в новых партиях</em>' : ''}</small></span><i aria-hidden="true">›</i></button>`).join('')}</nav>` : '<p class="muted cs-empty">Наборов пока нет. Создайте первый — карты игры останутся как были.</p>'}
+        <div class="acts2"><button class="btn primary" data-cs="new">+ Новый набор</button><button class="btn" data-cs="import">Загрузить из текста</button></div>`;
+    };
+    pg.el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cs]'); if (!b) return;
+      const k = b.dataset.cs;
+      if (k === 'open') showCset(b.dataset.id, draw);
+      else if (k === 'new') { const s = { v: 1, id: 's' + Date.now().toString(36), name: `Набор ${csets.sets.length + 1}`, at: Date.now(), court: {}, estate: {}, ban: {} }; csets.sets.push(s); csSave(); draw(); showCset(s.id, draw); }
+      else if (k === 'import') csImport(draw);
+    });
+    draw();
+  }
+  function csImport(after) {
+    const sh = openSheet({ title: 'Загрузить набор из текста', body: `<p class="muted">Вставьте текст набора целиком — тот, что даёт кнопка «Отправить» (например, присланный Claude).</p><textarea class="cs-ta" rows="7" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="Текст набора"></textarea><p class="cs-err" hidden></p><div class="acts2"><button class="btn primary" data-ok>Загрузить</button><button class="btn ghost" data-close>Отмена</button></div>` });
+    sh.el.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-ok]')) return;
+      const err = sh.el.querySelector('.cs-err');
+      try {
+        const s = CSET.importText(sh.el.querySelector('.cs-ta').value);
+        Object.assign(s, { id: 's' + Date.now().toString(36), at: Date.now() });
+        csets.sets.push(s); csSave(); sh.close(); toast(`Загружен набор «${s.name}» — ${csCount(s)}`, 3200); if (after) after();
+      } catch (x) { err.hidden = false; err.textContent = x.message; }
+    });
+  }
+  // ---------- набор: вкладки, поиск, список карт ----------
+  function showCset(id, back) {
+    let s = csById(id); if (!s) return;
+    let tab = 'court', q = '';
+    csetEdit = s; syncCards();
+    const pg = openPage({ title: esc(s.name), cls: 'cset', body: '', back: 'Наборы', onClose: () => { if (back) back(); } });
+    const badge = (kind, cid) => { const p = s[kind][cid]; if (!p) return ''; return p.new ? '<span class="cs-b cs-new">новая</span>' : p.off ? '<span class="cs-b cs-off">убрана</span>' : '<span class="cs-b">изменена</span>'; };
+    const row = (kind, cid) => { const c = D[CS_MAP[kind]][cid]; return `<button class="cs-row${s[kind][cid] && s[kind][cid].off ? ' dim' : ''}" data-cs="card" data-k="${kind}" data-id="${cid}"><img class="cs-th" src="${csArt(kind, cid)}" alt="" loading="lazy"><span class="cs-rt"><b>${esc(c.name)}</b><small>${csHouse(kind, cid) ? `${D.HOUSES[csHouse(kind, cid)].sigil} ${esc(D.HOUSES[csHouse(kind, cid)].short)} · ` : ''}${esc(CSET.line(kind, c))}</small></span>${badge(kind, cid)}</button>`; };
+    const list = () => {
+      const ids = csIds(tab).filter(cid => !q || D[CS_MAP[tab]][cid].name.toLowerCase().includes(q));
+      const mine = ids.filter(cid => s[tab][cid]), rest = ids.filter(cid => !s[tab][cid]).sort((a, b) => D[CS_MAP[tab]][a].name.localeCompare(D[CS_MAP[tab]][b].name, 'ru'));
+      return `${mine.length ? `<h3 class="cs-h">В наборе · ${mine.length}</h3><div class="cs-list">${mine.map(cid => row(tab, cid)).join('')}</div>` : ''}
+        <h3 class="cs-h">${mine.length ? 'Остальные' : 'Все карты'} · ${rest.length}</h3><div class="cs-list">${rest.map(cid => row(tab, cid)).join('') || '<p class="muted">Ничего не нашлось.</p>'}</div>`;
+    };
+    const draw = () => {
+      s = csById(id); if (!s) { pg.close(); return; }
+      csetEdit = s; syncCards();
+      pg.el.querySelector('.nav h1').textContent = s.name;
+      const bad = CSET.validate(s);
+      pg.body.innerHTML = `<div class="cs-top"><span class="muted">${csCount(s)}</span><span class="cs-acts"><button class="btn small" data-cs="rename">Название</button><button class="btn small" data-cs="copy">Копия</button><button class="btn small ghost" data-cs="del">Удалить</button></span></div>
+        <div class="group"><button class="mod set ${csets.use === s.id ? 'on' : ''}" data-cs="use" role="switch" aria-checked="${csets.use === s.id}"><span class="sw" aria-hidden="true"></span><span><b>Играть с этим набором</b><span class="muted">${csets.use === s.id ? 'новые партии — с этими картами; выключить можно и в «Новая партия»' : 'сейчас новые партии — с картами игры'}</span></span></button></div>
+        ${bad.length ? `<p class="cs-warn">⚠️ ${bad.length} ${D.plural(bad.length, 'замечание', 'замечания', 'замечаний')} — в «Что изменилось».</p>` : ''}
+        <div class="seg wide cs-tabs" role="tablist">${CSET.KINDS.map(k => { const n = Object.keys(s[k]).length; return `<button role="tab" aria-selected="${tab === k}" class="${tab === k ? 'on' : ''}" data-cs="tab" data-k="${k}">${CSET.KIND_NAME[k]}${n ? ` · ${n}` : ''}</button>`; }).join('')}</div>
+        <div class="cs-find"><input type="search" class="cs-q" placeholder="Найти карту" value="${esc(q)}" aria-label="Найти карту" autocomplete="off"><button class="btn small" data-cs="add">+ ${tab === 'court' ? 'Карта' : tab === 'estate' ? 'Владение' : 'Знамя'}</button></div>
+        <div class="cs-lb">${list()}</div>
+        <div class="cs-bar"><button class="btn" data-cs="check">🤖 Проверить ботами</button><button class="btn" data-cs="diff">Что изменилось</button><button class="btn" data-cs="send">Отправить Claude</button></div>`;
+    };
+    pg.el.addEventListener('input', (e) => { if (!e.target.matches('.cs-q')) return; q = e.target.value.trim().toLowerCase(); pg.body.querySelector('.cs-lb').innerHTML = list(); });
+    pg.el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cs]'); if (!b) return;
+      const k = b.dataset.cs;
+      if (k === 'tab') { tab = b.dataset.k; q = ''; draw(); }
+      else if (k === 'card') showCsCard(id, b.dataset.k, b.dataset.id, draw);
+      else if (k === 'add') { const nid = CSET.newId(tab); s[tab][nid] = CSET.blank(tab); s.at = Date.now(); csSave(); draw(); showCsCard(id, tab, nid, draw); }
+      else if (k === 'use') { csets.use = csets.use === s.id ? null : s.id; csSave(); draw(); }
+      else if (k === 'rename') csRename(s, draw);
+      else if (k === 'copy') { const c = Object.assign(JSON.parse(JSON.stringify(s)), { id: 's' + Date.now().toString(36), name: `${s.name} — копия`, at: Date.now() }); csets.sets.push(c); csSave(); toast(`Сделана копия «${c.name}»`); if (back) back(); }
+      else if (k === 'del') {
+        if (b.dataset.sure) { csets.sets = csets.sets.filter(x => x.id !== s.id); if (csets.use === s.id) csets.use = null; csSave(); pg.close(); toast(`Набор «${s.name}» удалён`); }
+        else { b.dataset.sure = '1'; b.textContent = 'Точно удалить?'; b.classList.add('danger'); }
+      }
+      else if (k === 'diff') csDiff(s);
+      else if (k === 'send') csSend(s);
+      else if (k === 'check') showCsCheck(id);
+    });
+    draw();
+  }
+  function csRename(s, after) {
+    const sh = openSheet({ title: 'Название набора', body: `<input class="cs-name" maxlength="40" value="${esc(s.name)}" aria-label="Название набора"><div class="acts2"><button class="btn primary" data-ok>Сохранить</button><button class="btn ghost" data-close>Отмена</button></div>` });
+    const inp = sh.el.querySelector('.cs-name'); setTimeout(() => inp.focus(), 50);
+    const ok = () => { const v = inp.value.replace(/[<>&"'`\\]/g, '').trim().slice(0, 40); if (v) { s.name = v; csSave(); } sh.close(); after(); };
+    sh.el.addEventListener('click', (e) => { if (e.target.closest('[data-ok]')) ok(); });
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') ok(); });
+  }
+  function csDiff(s) {
+    const d = CSET.diff(s), bad = CSET.validate(s);
+    const grp = CSET.KINDS.map(k => { const xs = d.filter(x => x.kind === k); return xs.length ? `<h3 class="cs-h">${CSET.KIND_NAME[k]}</h3><ul class="cs-diff">${xs.map(x => `<li><b>${esc(x.name)}</b> — ${esc(x.text)}</li>`).join('')}</ul>` : ''; }).join('');
+    openSheet({ title: 'Что изменилось', body: `${bad.length ? `<div class="cs-warn"><b>Замечания</b><ul>${bad.map(x => `<li><b>${esc(x.name)}</b>: ${esc(x.problem)}</li>`).join('')}</ul></div>` : ''}${grp || '<p class="muted">Пока ничего — карты как в игре.</p>'}` });
+  }
+  function csSend(s) {
+    const text = CSET.exportText(s, VERSION);
+    const sh = openSheet({ title: 'Отправить Claude', body: `<p class="muted">Скопируйте текст и пришлите его Claude в чат: он внесёт набор в игру обычным PR с тестами. Этим же текстом набор переносится на другое устройство («Загрузить из текста»).</p><textarea class="cs-ta" rows="9" readonly aria-label="Текст набора">${esc(text)}</textarea><div class="acts2"><button class="btn primary" data-copy>Скопировать</button>${navigator.share ? '<button class="btn" data-share>Поделиться…</button>' : ''}</div>` });
+    sh.el.addEventListener('click', async (e) => {
+      if (e.target.closest('[data-copy]')) {
+        const ta = sh.el.querySelector('.cs-ta');
+        try { await navigator.clipboard.writeText(text); toast('Скопировано — вставьте в чат с Claude'); } catch (x) { ta.focus(); ta.select(); toast('Выделил текст — нажмите «Скопировать» в меню'); }
+      } else if (e.target.closest('[data-share]')) { try { await navigator.share({ title: `Набор карт «${s.name}»`, text }); } catch (x) { /* отменили */ } }
+    });
+  }
+
+  // ---------- карта: редактор с видом карты ----------
+  const CS_OP_GROUPS = [
+    ['Золото и карты', ['gold', 'draw', 'temp', 'goldIfFaith', 'goldPerCraft', 'goldPerRaid', 'goldPerLand', 'goldPerProv', 'goldPerSym', 'goldPerBanner', 'envyGold', 'goldPerSin', 'goldPerEstate', 'goldPerPlay', 'goldPerCapture', 'perPlayed', 'stageGold', 'drawPerStage', 'drawPerSym']],
+    ['Ход и рынок', ['buys', 'discount', 'regDiscount', 'fairCourt', 'reroll', 'ownRoll', 'sleep']],
+    ['Владения', ['fire', 'landUp', 'raidNow', 'swapEstate', 'ruinBought']],
+    ['Нападение, шпионаж, защита', ['siege', 'raze', 'spy', 'siegeGold', 'spyGold', 'levy', 'forage', 'board', 'ambush', 'hex', 'truce', 'shield', 'unseat']],
+    ['Карты', ['trash', 'trashGold', 'trashDiscard', 'fetchOne', 'snatch', 'echo', 'swapHand', 'again']],
+  ];
+  const csSample = (op) => { const sp = RULES11.OPS[op] ? RULES11.OPS[op].split(' ').filter(x => !x.endsWith('?')) : []; return [op, ...sp.map(t => t === 'n' ? 1 : t === 'sym' ? 'war' : t === 'card' ? 'tax' : t === 'etype' ? 'land' : t === 'spyfx' ? 'steal' : t === 'curse' ? Object.keys(D.ESTATES).find(k => D.ESTATES[k].bad) : null)]; };
+  const csOpLabel = (op) => { let t = ''; try { t = D.fxLine(csSample(op)); } catch (e) { t = op; } t = t.replace(/^./, (x) => x.toUpperCase()); return t.length > 62 ? t.slice(0, 60) + '…' : t; };
+  const csOpOptions = (cur, play) => {
+    const seen = new Set(), grp = CS_OP_GROUPS.map(([g, ops]) => { const xs = ops.filter(o => RULES11.OPS.hasOwnProperty(o) && !(play && CSET.PLAY_NO.includes(o))); xs.forEach(o => seen.add(o)); return xs.length ? `<optgroup label="${g}">${xs.map(o => `<option value="${o}"${o === cur ? ' selected' : ''}>${esc(csOpLabel(o))}</option>`).join('')}</optgroup>` : ''; }).join('');
+    const rest = Object.keys(RULES11.OPS).filter(o => !seen.has(o) && !(play && CSET.PLAY_NO.includes(o)));
+    return grp + (rest.length ? `<optgroup label="Другое">${rest.map(o => `<option value="${o}"${o === cur ? ' selected' : ''}>${esc(csOpLabel(o))}</option>`).join('')}</optgroup>` : '');
+  };
+  const csSel = (attrs, opts, cur) => `<select class="cs-sel" ${attrs}>${opts.map(([v, l]) => `<option value="${esc(v == null ? '' : v)}"${String(cur == null ? '' : cur) === String(v == null ? '' : v) ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+  const CS_SYMS = () => Object.keys(D.SYM_NAME).filter(k => k !== 'gold').map(k => [k, `${D.SYM[k]} ${D.SYM_NAME[k]}`]);
+  const CS_PAR = {
+    sym: CS_SYMS,
+    card: () => Object.keys(D.COURT).filter(k => !D.COURT[k].sin && !D.COURT[k].scheme).sort((a, b) => D.COURT[a].name.localeCompare(D.COURT[b].name, 'ru')).map(k => [k, D.COURT[k].name]),
+    etype: () => CSET.ETYPES.map(k => [k, `${D.ETYPE[k].mark} ${D.ETYPE[k].name}`]),
+    spyfx: () => RULES11.SPYFX.map(x => { let t = ''; try { t = D.fxLine(['spy', 1, x, 2]).replace(/^.*удача — /, ''); } catch (e) { t = x; } return [x, t.length > 50 ? t.slice(0, 48) + '…' : t]; }),
+    curse: () => Object.keys(D.ESTATES).filter(k => D.ESTATES[k].bad).map(k => [k, D.ESTATES[k].name]),
+  };
+  const csStep = (attrs, v, unit = '') => `<span class="cs-step"><button type="button" ${attrs} data-d="-1" aria-label="меньше">−</button><b>${v}${unit}</b><button type="button" ${attrs} data-d="1" aria-label="больше">+</button></span>`;
+  const csSeg = (f, cur, opts) => `<div class="seg wide cs-seg" role="radiogroup">${opts.map(([v, l]) => `<button type="button" role="radio" aria-checked="${String(cur == null ? '' : cur) === String(v == null ? '' : v)}" class="${String(cur == null ? '' : cur) === String(v == null ? '' : v) ? 'on' : ''}" data-cs="set" data-f="${f}" data-v="${v == null ? '' : v}">${l}</button>`).join('')}</div>`;
+  const csF = (label, ctl, note) => `<div class="cs-f"><span class="cs-fl">${label}</span><div class="cs-fc">${ctl}${note ? `<small class="muted">${note}</small>` : ''}</div></div>`;
+  function csOps(f, list, play) {
+    list = list || [];
+    const rows = list.map((op, i) => {
+      const spec = RULES11.OPS[op[0]] ? RULES11.OPS[op[0]].split(' ') : [];
+      const par = spec.map((t, j) => { const v = op[j + 1], k = t.replace('?', ''); if (k === 'n') return v == null && t.endsWith('?') ? `<button type="button" class="btn small ghost" data-cs="op-n" data-f="${f}" data-i="${i}" data-p="${j + 1}" data-d="1">+ число</button>` : csStep(`data-cs="op-n" data-f="${f}" data-i="${i}" data-p="${j + 1}"`, v == null ? 0 : v); if (CS_PAR[k]) return csSel(`data-cs-par="${f}" data-i="${i}" data-p="${j + 1}" aria-label="параметр"`, CS_PAR[k](), v); return ''; }).join('');
+      return `<div class="cs-op"><div class="cs-oph"><select class="cs-sel" data-cs-op="${f}" data-i="${i}" aria-label="Эффект ${i + 1}">${csOpOptions(op[0], play)}</select><button type="button" class="cs-x" data-cs="op-del" data-f="${f}" data-i="${i}" aria-label="Убрать эффект">✕</button></div>${par ? `<div class="cs-par">${par}</div>` : ''}</div>`;
+    }).join('');
+    return `${rows}${list.length < 6 ? `<button type="button" class="btn small" data-cs="op-add" data-f="${f}">+ Эффект</button>` : ''}`;
+  }
+  function csTrig(f, on) {
+    on = on || { ev: 'anyRoll' };
+    const evs = Object.entries(RULES11.EVENTS).filter(([k]) => k !== 'reveal').map(([k, t]) => [k, t]);
+    const roll = /Roll$|^roll$/.test(on.ev), buy = /[bB]uy$/.test(on.ev);
+    const dice = [].concat(on.dice || []), sum = on.sum || [];
+    return `${csSel(`data-cs-trig="${f}" data-t="ev" aria-label="Когда"`, evs, on.ev)}
+      ${buy ? csSel(`data-cs-trig="${f}" data-t="what" aria-label="Что купили"`, [['', 'что угодно'], ['court', 'карту двора'], ['estate', 'владение'], ['estate:land', '🟦 Землю'], ['estate:craft', '🟩 Ремесло'], ['estate:raid', '🟥 Набег']], on.etype ? `estate:${on.etype}` : on.what || '') : ''}
+      ${roll ? `<div class="cs-tg">${Object.entries(RULES11.DICE_SHORT).map(([k, t]) => `<button type="button" class="cs-t${dice.includes(k) ? ' on' : ''}" data-cs="dice" data-f="${f}" data-v="${k}" aria-pressed="${dice.includes(k)}">${t}</button>`).join('')}</div>
+        <div class="cs-nums cs-sum">${[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => `<button type="button" class="cs-t${sum.includes(n) ? ' on' : ''}" data-cs="sum" data-f="${f}" data-v="${n}" aria-pressed="${sum.includes(n)}">${n}</button>`).join('')}</div>
+        <small class="muted">${dice.length || sum.length ? 'подходит любое из отмеченного' : 'ничего не отмечено — любой бросок'}</small>` : ''}`;
+  }
+  function showCsCard(setId, kind, id, back) {
+    const s0 = csById(setId); if (!s0) return;
+    const M = () => D[CS_MAP[kind]];
+    const pg = openPage({ title: esc((M()[id] || {}).name || 'Карта'), cls: 'cset cs-card', body: '', back: 'Набор', onClose: () => { if (back) back(); } });
+    const set = () => csById(setId);
+    const isBase = CSET.isBase(kind, id);
+    // правка поля: для карты игры храним только отличия от неё
+    const put = (f, v) => {
+      const s = set(); if (!s) return;
+      const p = Object.assign({}, s[kind][id] || {});
+      if (v === undefined) delete p[f]; else p[f] = v;
+      if (isBase && f !== 'off') { const b = CSET.base(kind, id), bv = b[f] == null ? null : b[f], nv = Array.isArray(v) && !v.length ? null : v; if (JSON.stringify(nv == null ? null : nv) === JSON.stringify(bv)) delete p[f]; } // как в игре — не храним
+      if (isBase && !Object.keys(p).length) delete s[kind][id]; else s[kind][id] = p;
+      s.at = Date.now(); csSave(); csetEdit = s; syncCards(); draw();
+    };
+    const cur = () => M()[id];
+    const getL = (f) => JSON.parse(JSON.stringify(cur()[f] || []));
+    const draw = () => {
+      const s = set(); if (!s || !cur()) { pg.close(); return; }
+      csetEdit = s; syncCards();
+      const c = cur(), p = s[kind][id] || {}, body = pg.body, top = body.scrollTop;
+      pg.el.querySelector('.nav h1').textContent = c.name;
+      const probs = CSET.validate({ [kind]: { [id]: p } }).filter(x => p && Object.keys(p).length);
+      const nm = csF('Название', `<input class="cs-in" data-cs-name maxlength="40" value="${esc(c.name)}" aria-label="Название">`);
+      let form = nm;
+      if (kind === 'court') {
+        form += csF('Роль', csSeg('role', c.role, [[null, 'Нет'], ...Object.keys(D.ROLES).map(r => [r, D.ROLES[r].name])]), c.role ? `свита: ${D.fxText(RULES11.ROLE_ALLY[c.role] || [])}` : 'без роли — без свиты')
+          + csF('Цена', csStep('data-cs="num-f" data-f="cost"', c.cost || 0, '🪙')) + csF('Копий в колоде', csStep('data-cs="num-f" data-f="copies"', c.copies || 2))
+          + csF('Сыграть — сразу', csOps('fx', c.fx, true), D.fxText(c.fx || []))
+          + csF('Отложить', csSeg('plot', c.plot || null, [[null, 'Нельзя'], ['timed', 'Подготовка'], ['on', 'Замысел']]), c.plot === 'timed' ? 'срабатывает в начале вашего следующего хода' : c.plot === 'on' ? 'срабатывает, когда выполнится условие' : 'карту можно только сыграть');
+        if (c.plot) form += (c.plot === 'on' ? csF('Условие', csTrig('pon', c.pon), RULES11.trigText(c.pon || { ev: 'anyRoll' })) : '') + csF(c.plot === 'on' ? 'Замысел даёт' : 'Подготовка даёт', csOps('pfx', c.pfx, false), D.fxText(c.pfx || []));
+      } else if (kind === 'estate') {
+        const typed = CSET.ETYPES.includes(c.t);
+        form += (typed ? csF('Вид', csSeg('t', c.t, CSET.ETYPES.map(t => [t, `${D.ETYPE[t].mark} ${D.ETYPE[t].name}`])), D.ETYPE[c.t].desc) : '')
+          + (typed ? csF('Числа кубика', `<div class="cs-nums">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(n => `<button type="button" class="cs-t${(c.n || []).includes(n) ? ' on' : ''}" data-cs="num" data-v="${n}" aria-pressed="${(c.n || []).includes(n)}">${n}</button>`).join('')}</div>`, (c.n || []).length ? `срабатывает на ${D.numText(c.n)}` : 'отметьте хотя бы одно число') : '')
+          + (c.per || c.perProv ? csF('Доход за каждое', csStep('data-cs="num-f" data-f="perN"', c.perN || 0, '🪙'), esc(D.estateText(c))) : csF('Доход', csStep('data-cs="num-f" data-f="inc"', c.inc || 0, '🪙'), esc(D.estateText(c))))
+          + csF('Цена', csStep('data-cs="num-f" data-f="cost"', c.cost || 0, '🪙')) + csF('Копий в колоде', csStep('data-cs="num-f" data-f="copies"', c.copies || 3))
+          + csF('Провинция', csSeg('p', c.p || null, [[null, 'Нет'], ...Object.keys(D.PROV).map(k => [k, `${D.PROV[k].icon} ${D.PROV[k].name}`])]));
+      } else {
+        const mods = Object.entries(c.mods || {}).filter(([k]) => CSET.MODS[k] && CSET.MODS[k].pick), other = Object.keys(c.mods || {}).filter(k => !(CSET.MODS[k] && CSET.MODS[k].pick));
+        const modOpts = Object.keys(CSET.MODS).filter(k => CSET.MODS[k].pick).map(k => [k, (CSET.modText(k, 1) || k).replace(/^./, x => x.toUpperCase()).slice(0, 60)]).sort((a, b) => a[1].localeCompare(b[1], 'ru'));
+        form += csF('Титул', `<input class="cs-in" data-cs-title maxlength="40" value="${esc(c.title || '')}" aria-label="Титул">`)
+          + csF('Ярус', csSeg('tier', c.tier, CSET.TIERS.map(t => [t, D.TIERS[t].name])), c.tier === 'l' ? 'нужен модуль «Бароны»' : c.tier === 'g' ? 'нужен модуль «Герцоги»' : c.tier === 'w' ? 'странник: свойство есть, в счёт победы не идёт' : '')
+          + csF('Направление', csSeg('dir', c.dir, CSET.DIRS.map(d => [d, D.SYM[d] || d]), ), `${(D.DIRS[c.dir] || {}).name || ''}: значок на карте и цвет`)
+          + csF('Цена', csStep('data-cs="num-f" data-f="cost"', c.cost || 0, '🪙')) + csF('Содержание', csStep('data-cs="num-f" data-f="upkeep"', c.upkeep || 0, '🪙'), 'в начале вашего хода')
+          + csF('Свойства', `${mods.map(([k, v], i) => `<div class="cs-op"><div class="cs-oph">${csSel(`data-cs-mod="${i}" aria-label="Свойство ${i + 1}"`, modOpts, k)}<button type="button" class="cs-x" data-cs="mod-del" data-v="${k}" aria-label="Убрать свойство">✕</button></div>${CSET.MODS[k].num ? `<div class="cs-par">${csStep(`data-cs="mod-n" data-v="${k}"`, v)}</div>` : ''}</div>`).join('')}${mods.length < 4 ? '<button type="button" class="btn small" data-cs="mod-add">+ Свойство</button>' : ''}`,
+            other.length ? `особые свойства этого знамени (${other.length}) остаются как были` : '')
+          + csF('Срабатывание', csSeg('trig', c.on ? 'on' : null, [[null, 'Нет'], ['on', 'Есть']]), c.on ? RULES11.trigText(c.on) : 'знамя может ещё срабатывать при событии');
+        if (c.on) form += csF('Когда', csTrig('on', c.on)) + csF('Что даёт', csOps('fx', c.fx, false));
+        form += `<p class="cs-text">${esc(c.text || '')}</p>`;
+      }
+      const artK = kind === 'ban' ? (p.art || `b_${id}`) : (p.art || ((typeof ART !== 'undefined' && ART[id]) || `art/${id}.svg`).replace(/^art\/|\.svg$/g, ''));
+      form += csF('Рисунок', `<button type="button" class="cs-artb" data-cs="art"><img src="${csArt(kind, id)}" alt=""><span>Сменить</span></button>`);
+      const acts = [
+        isBase && Object.keys(p).filter(f => f !== 'off').length ? '<button class="btn" data-cs="reset">Вернуть как в игре</button>' : '',
+        isBase && !csNoOff(kind, id) ? `<button class="btn${p.off ? ' primary' : ''}" data-cs="off">${p.off ? 'Вернуть в игру' : 'Убрать из игры'}</button>` : '',
+        `<button class="btn" data-cs="dup">Новая на её основе</button>`,
+        !isBase ? '<button class="btn ghost" data-cs="drop">Удалить карту</button>' : '',
+      ].filter(Boolean).join('');
+      body.innerHTML = `<div class="cs-ed"><div class="cs-prev"><div class="ex-pc">${pcard(kind, id, { big: true, full: true })}</div>${p.off ? '<p class="cs-warn">Убрана из игры: в колоды не попадает.</p>' : ''}${isBase ? '' : '<p class="muted cs-newnote">Новая карта — только в этом наборе.</p>'}</div>
+        <div class="cs-form">${probs.length ? `<div class="cs-warn">${probs.map(x => `⚠️ ${esc(x.problem)}`).join('<br>')}</div>` : ''}${form}<div class="acts2 cs-cacts">${acts}</div></div></div>`;
+      body.scrollTop = top;
+      body.dataset.art = artK;
+    };
+    const num = (f, d) => { const L = CSET.LIM[f] || [0, 60]; const v = Math.max(L[0], Math.min(L[1], (cur()[f] || 0) + d)); put(f, v); };
+    pg.el.addEventListener('change', (e) => {
+      const t = e.target;
+      if (t.matches('[data-cs-name]')) { const v = t.value.replace(/[<>&"'`\\]/g, '').trim().slice(0, 40); if (v) put('name', v); }
+      else if (t.matches('[data-cs-title]')) put('title', t.value.replace(/[<>&"'`\\]/g, '').trim().slice(0, 40));
+      else if (t.matches('[data-cs-op]')) { const f = t.dataset.csOp, L = getL(f); L[+t.dataset.i] = csSample(t.value); put(f, L); }
+      else if (t.matches('[data-cs-par]')) { const f = t.dataset.csPar, L = getL(f); L[+t.dataset.i][+t.dataset.p] = t.value; put(f, L); }
+      else if (t.matches('[data-cs-mod]')) { const m = Object.entries(cur().mods || {}), pk = m.filter(([k]) => CSET.MODS[k] && CSET.MODS[k].pick), was = pk[+t.dataset.csMod]; if (was && !m.some(([k]) => k === t.value)) { const j = m.indexOf(was); m[j] = [t.value, CSET.MODS[t.value].num ? was[1] || 1 : 1]; } put('mods', Object.fromEntries(m)); }
+      else if (t.matches('[data-cs-trig]')) {
+        const f = t.dataset.csTrig, on = Object.assign({}, cur()[f] || { ev: 'anyRoll' });
+        if (t.dataset.t === 'ev') { const ev = t.value; for (const k of ['what', 'etype', 'dice', 'sum', 'n']) delete on[k]; on.ev = ev; }
+        else { delete on.what; delete on.etype; if (t.value.startsWith('estate:')) { on.what = 'estate'; on.etype = t.value.slice(7); } else if (t.value) on.what = t.value; }
+        put(f, on);
+      }
+    });
+    pg.el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cs]'); if (!b) return;
+      const k = b.dataset.cs, c = cur(), d = +b.dataset.d || 0;
+      if (k === 'num-f') num(b.dataset.f, d);
+      else if (k === 'set') {
+        const f = b.dataset.f, v = b.dataset.v === '' ? null : b.dataset.v;
+        if (f === 'plot') { if (v === 'on' && !c.pon) put('pon', { ev: 'anyRoll', dice: 'dbl' }); if (v && !(c.pfx && c.pfx.length)) put('pfx', [['gold', 3]]); put('plot', v); }
+        else if (f === 'trig') { if (v) { put('fx', c.fx && c.fx.length ? c.fx : [['gold', 2]]); put('on', { ev: 'roll', dice: 'dbl' }); } else { put('on', null); put('fx', null); } }
+        else if (f === 'tier') { put('tier', v); if (!CSET.isBase(kind, id) || v !== CSET.base(kind, id).tier) put('upkeep', { v: D.RULES.vassalUpkeep, l: D.RULES.lordUpkeep, g: D.RULES.greatUpkeep, w: 1 }[v]); }
+        else put(f, v);
+      }
+      else if (k === 'num') { const n = +b.dataset.v, L = (c.n || []).slice(); const i = L.indexOf(n); if (i >= 0) L.splice(i, 1); else L.push(n); put('n', L.sort((x, y) => x - y)); }
+      else if (k === 'op-add') { const f = b.dataset.f, L = getL(f); L.push(['gold', 1]); put(f, L); }
+      else if (k === 'op-del') { const f = b.dataset.f, L = getL(f); L.splice(+b.dataset.i, 1); put(f, L); }
+      else if (k === 'op-n') { const f = b.dataset.f, L = getL(f), op = L[+b.dataset.i], j = +b.dataset.p; op[j] = Math.max(0, Math.min(20, (op[j] || 0) + d)); if (!op[j] && RULES11.OPS[op[0]].split(' ')[j - 1].endsWith('?')) op.length = j; put(f, L); }
+      else if (k === 'dice' || k === 'sum') {
+        const f = b.dataset.f, on = Object.assign({}, c[f] || { ev: 'anyRoll' });
+        if (k === 'dice') { const L = [].concat(on.dice || []); const i = L.indexOf(b.dataset.v); if (i >= 0) L.splice(i, 1); else L.push(b.dataset.v); if (L.length) on.dice = L.length === 1 ? L[0] : L; else delete on.dice; }
+        else { const n = +b.dataset.v, L = (on.sum || []).slice(); const i = L.indexOf(n); if (i >= 0) L.splice(i, 1); else L.push(n); if (L.length) on.sum = L.sort((x, y) => x - y); else delete on.sum; }
+        put(f, on);
+      }
+      else if (k === 'mod-add') { const m = Object.assign({}, c.mods || {}); const nk = ['startGold', 'greenBonus', 'blueBonus', 'regCheap', 'hand', ...Object.keys(CSET.MODS)].find(x => CSET.MODS[x] && CSET.MODS[x].pick && !(x in m)); if (nk) m[nk] = 1; put('mods', m); }
+      else if (k === 'mod-del') { const m = Object.assign({}, c.mods || {}); delete m[b.dataset.v]; put('mods', m); }
+      else if (k === 'mod-n') { const m = Object.assign({}, c.mods || {}); m[b.dataset.v] = Math.max(1, Math.min(20, (m[b.dataset.v] || 1) + d)); put('mods', m); }
+      else if (k === 'art') csArtPick(kind, (a) => put('art', a));
+      else if (k === 'reset') { const s = set(); const off = (s[kind][id] || {}).off; if (off) s[kind][id] = { off: true }; else delete s[kind][id]; csSave(); csetEdit = s; syncCards(); draw(); }
+      else if (k === 'off') { const s = set(), p = Object.assign({}, s[kind][id] || {}); if (p.off) delete p.off; else p.off = true; if (Object.keys(p).length) s[kind][id] = p; else delete s[kind][id]; csSave(); csetEdit = s; syncCards(); draw(); }
+      else if (k === 'dup') {
+        const s = set(), nid = CSET.newId(kind), src = JSON.parse(JSON.stringify(c)), keep = { court: ['name', 'role', 'cost', 'copies', 'fx', 'plot', 'pfx', 'pon'], estate: ['name', 't', 'n', 'inc', 'cost', 'p', 'copies'], ban: ['name', 'title', 'tier', 'dir', 'cost', 'upkeep', 'mods', 'on', 'fx'] }[kind];
+        const n = Object.assign(CSET.blank(kind), Object.fromEntries(keep.filter(f => f in src).map(f => [f, src[f]])), { name: `${c.name} II`.slice(0, 40), art: pg.body.dataset.art || CSET.blank(kind).art });
+        if (kind === 'ban') n.mods = Object.fromEntries(Object.entries(n.mods || {}).filter(([m]) => CSET.MODS[m]));
+        if (kind === 'estate' && !CSET.ETYPES.includes(n.t)) n.t = 'land';
+        s[kind][nid] = CSET.clean(kind, n); s.at = Date.now(); csSave(); pg.close(); showCsCard(setId, kind, nid, back); toast('Новая карта — копия этой, правьте');
+      }
+      else if (k === 'drop') {
+        if (b.dataset.sure) { const s = set(); delete s[kind][id]; csSave(); csetEdit = s; syncCards(); pg.close(); }
+        else { b.dataset.sure = '1'; b.textContent = 'Точно удалить?'; b.classList.add('danger'); }
+      }
+    });
+    draw();
+  }
+  function csArtPick(kind, done) {
+    const all = (typeof ASSETS !== 'undefined' ? Object.keys(ASSETS) : []).filter(p => /^art\/[\w-]+\.svg$/.test(p)).map(p => p.slice(4, -4)).sort();
+    const first = kind === 'ban' ? all.filter(a => a.startsWith('b_')) : all.filter(a => !/^(b|h|r|w|s|m|v|g)_/.test(a));
+    const rest = all.filter(a => !first.includes(a));
+    const grid = (xs) => `<div class="cs-artgrid">${xs.map(a => `<button type="button" data-a="${a}" aria-label="${a}"><img src="${IMG(`art/${a}.svg`)}" alt="" loading="lazy"></button>`).join('')}</div>`;
+    const sh = openSheet({ title: 'Рисунок карты', body: `<p class="muted">Любой рисунок из игры — свои рисунки пока не загрузить.</p>${grid(first)}<h3 class="cs-h">Ещё</h3>${grid(rest)}` });
+    sh.el.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; sh.close(); done(b.dataset.a); });
+  }
+
+  // ---------- проверка ботами ----------
+  function showCsCheck(setId) {
+    const s = csById(setId); if (!s) return;
+    let games = 200, compare = true, run = null, res = null, prog = [0, 0], t0 = 0;
+    const mods = setup.mods.slice();
+    const pg = openPage({ title: 'Проверка ботами', cls: 'cset', body: '', back: 'Набор', onClose: () => { if (run) run.stop = true; } });
+    const HN = (h) => `${D.HOUSES[h].sigil} ${esc(D.HOUSES[h].short)}`;
+    const resHtml = () => {
+      if (!res) return '';
+      const A = res.set, B = res.base, tab = CSET.simTable(res);
+      const seats = tab.length ? tab.reduce((t, r) => t + r.games, 0) / tab.length : 0, noise = seats ? Math.round(100 * Math.sqrt(0.5 / seats)) : 0;
+      const rnd = (x) => (x.games ? (x.rounds / x.games).toFixed(1).replace('.', ',') : '—');
+      const cards = CSET.changed(s).filter(x => !(s[x.kind][x.id] || {}).off).map(x => { const c = A.card[x.kind + ':' + x.id], b = B && B.card[x.kind + ':' + x.id], C = D[CS_MAP[x.kind]][x.id]; if (!c || !C) return ''; return `<tr><td>${esc(C.name)}</td><td>${A.games ? (c.held / A.games).toFixed(1).replace('.', ',') : '—'}${b && B.games ? ` <small>(${(b.held / B.games).toFixed(1).replace('.', ',')})</small>` : ''}</td><td>${c.holders ? Math.round(100 * c.holderWins / c.holders) + '%' : '—'}${b && b.holders ? ` <small>(${Math.round(100 * b.holderWins / b.holders)}%)</small>` : ''}</td></tr>`; }).join('');
+      return `<h2 class="lbl">Итог${res.stopped ? ' (остановлено)' : ''}</h2>
+        <p class="cs-sum">${A.games} ${D.plural(A.games, 'партия', 'партии', 'партий')} с набором${B ? ` и ${B.games} без него` : ''}${A.errs + (B ? B.errs : 0) ? ` · ошибок: ${A.errs + (B ? B.errs : 0)}` : ' · ошибок нет'}. Длина партии: ${rnd(A)} ${B ? `круга (без набора — ${rnd(B)})` : 'круга'}.</p>
+        <table class="cs-tab"><thead><tr><th>Дом</th><th>С набором</th>${B ? '<th>Без</th><th>Разница</th>' : ''}</tr></thead><tbody>${tab.map(r => { const dlt = r.base != null && r.set != null ? r.set - r.base : null; return `<tr><td>${HN(r.house)}</td><td class="${r.set > 60 || r.set < 40 ? 'cs-hot' : ''}">${r.set != null ? r.set + '%' : '—'}</td>${B ? `<td>${r.base != null ? r.base + '%' : '—'}</td><td class="${dlt != null && Math.abs(dlt) >= noise ? 'cs-hot' : ''}">${dlt == null ? '—' : (dlt > 0 ? '+' : '') + dlt}</td>` : ''}</tr>`; }).join('')}</tbody></table>
+        <p class="muted cs-note">У каждого Дома около ${Math.round(seats)} партий: разница меньше ±${noise} пунктов может быть случайной. Цель — Дома в коридоре 40–60%.</p>
+        ${cards ? `<h2 class="lbl">Ваши карты</h2><table class="cs-tab"><thead><tr><th>Карта</th><th>Штук у игрока к концу</th><th>У кого была — выиграл</th></tr></thead><tbody>${cards}</tbody></table><p class="muted cs-note">В скобках — те же карты в партиях без набора.</p>` : ''}`;
+    };
+    const draw = () => {
+      const sec = Math.max(1, Math.round(games * (compare ? 2 : 1) * 0.2));
+      pg.body.innerHTML = `<p class="muted">Боты играют вдвоём, Дома — случайные, модули — как в «Новая партия» (${mods.length ? mods.map(k => D.MODULES[k] ? D.MODULES[k].short || D.MODULES[k].name : k).join(', ') : 'только основа'}). С набором и без него — одни и те же партии: разница честнее.</p>
+        <div class="set-row"><span>Партий</span>${`<div class="seg wide" role="radiogroup">${[50, 200, 500].map(n => `<button role="radio" aria-checked="${games === n}" class="${games === n ? 'on' : ''}" data-cs="games" data-v="${n}" ${run ? 'disabled' : ''}>${n}</button>`).join('')}</div>`}</div>
+        <div class="group"><button class="mod set ${compare ? 'on' : ''}" data-cs="cmp" role="switch" aria-checked="${compare}" ${run ? 'disabled' : ''}><span class="sw" aria-hidden="true"></span><span><b>Сравнить с игрой без набора</b><span class="muted">вдвое дольше, зато видно, что изменилось</span></span></button></div>
+        ${run ? `<div class="cs-prog"><i style="width:${prog[1] ? Math.round(100 * prog[0] / prog[1]) : 0}%"></i></div><p class="muted cs-pl">Сыграно ${prog[0]} из ${prog[1]}…</p><button class="btn" data-cs="stop">Стоп</button>`
+          : `<button class="btn primary" data-cs="go">Запустить · около ${sec < 90 ? sec + ' с' : Math.round(sec / 60) + ' мин'}</button>`}
+        <div class="cs-res">${resHtml()}</div>`;
+    };
+    const go = async () => {
+      if (run) return;
+      run = { stop: false }; res = null; prog = [0, games * (compare ? 2 : 1)]; t0 = performance.now(); draw();
+      csSim = true;
+      try {
+        res = await CSET.simulate(E, { games, compare, modules: mods, set: csGame(s), seed: 1000 + (Date.now() % 100000), stop: () => !run || run.stop || !pg.el.isConnected, onProgress: (a, b) => { prog = [a, b]; const bar = pg.body.querySelector('.cs-prog i'), pl = pg.body.querySelector('.cs-pl'); if (bar) bar.style.width = Math.round(100 * a / b) + '%'; if (pl) pl.textContent = `Сыграно ${a} из ${b}…`; }, onError: (x) => console.error(x) });
+      } finally { csSim = false; run = null; csetEdit = csById(setId); syncCards(); cardsChanged(); }
+      if (pg.el.isConnected) { draw(); const r = pg.body.querySelector('.cs-res'); if (r) r.scrollIntoView({ block: 'start', behavior: reduceMotion() ? 'auto' : 'smooth' }); }
+    };
+    pg.el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cs]'); if (!b || b.disabled) return;
+      const k = b.dataset.cs;
+      if (k === 'games') { games = +b.dataset.v; draw(); }
+      else if (k === 'cmp') { compare = !compare; draw(); }
+      else if (k === 'go') go();
+      else if (k === 'stop' && run) run.stop = true;
+    });
+    draw();
+  }
+  // в «Новая партия»: какой набор карт
+  async function csPick() {
+    const opts = [{ icon: '🏰', value: '', html: '<b>Как в игре</b><br><span class="muted">карты без правок</span>' }, ...csets.sets.map(s => ({ icon: '🛠', value: s.id, right: csets.use === s.id ? '✓' : '', html: `<b>${esc(s.name)}</b><br><span class="muted">${csCount(s)}</span>` })), { icon: '✎', value: '@', html: '<b>Открыть конструктор</b>' }];
+    const v = await choiceSheet('Набор карт', '<p class="muted">С какими картами играть новые партии. В партии по сети набор хозяина уходит гостю.</p>', opts);
+    if (v === '@') { showCsets(); return; }
+    if (v == null) return;
+    csets.use = v || null; csSave(); schedule();
+  }
+
   function showCatalog(which = 'estates') {
     const segs = [['estates', 'Владения'], ['court', 'Двор'], ['houses', 'Дома'], ['bans', 'Знамёна'], ['table', 'Стол']];
     const where = S ? 'в этой партии' : 'в выбранном наборе';
@@ -5084,7 +5447,7 @@
       if (again) toast('🔁 Новая партия за тем же столом', 2600);
       if (m.s.round === 1 && m.s.cur === m.s.first && !m.s.players[m.s.cur].turn.rolled && !(m.ev || []).length) introStart();
     }
-    S = m.s; ME = me; WATCH = false;
+    S = m.s; ME = me; WATCH = false; syncCards();
     NETG.w = m.w || {};
     if (first) { diceView = S.lastRoll ? { ...S.lastRoll, final: true } : null; window.scrollTo(0, 0); }
     for (const e of m.ev || []) { evCur = e[2]; try { onEvent(e[0], e[1] || {}); } catch (x) { console.error(x); } finally { evCur = null; } }
@@ -5231,6 +5594,8 @@
       case 'rules': showRules(); break;
       case 'aid': showAid(); break;
       case 'catalog': showCatalog(); break;
+      case 'cset': showCsets(); break;
+      case 'cset-pick': csPick(); break;
       case 'menu': showMenu(); break;
       case 'log': if (S) showLog(); break;
       // v10: выбор карты руки, листы «Рынок» и «Знамёна», «Мой двор»
@@ -5353,7 +5718,9 @@
   function saveFits(x) {
     if (x.rv !== 11) return false; // 11.0 — новая игра: партии 10.x не продолжаются (решение владельца)
     if ((x.rq || 0) < 4) return false; // 11.4 — новые веры и ритуалы: партии 11.3 и раньше не продолжаются (решение владельца)
+    const was = CSET.current(); // 11.8: партия с набором карт — её новые карты проверяем на данных этого набора
     try {
+      CSET.apply(x.cset || null);
       // v10.14: карту проверяем и по виду — беды двора «Сглаз», «Проклятая реликвия» и «Заговор» стали проклятиями-владениями,
       // и такая карта в руке или колоде двора из прошлой версии сломала бы партию
       const of = (src) => (v) => { const id = v && typeof v === 'object' ? v.id : v; return !!src[id]; };
@@ -5363,7 +5730,7 @@
       const own = { hand: C, deck: C, discard: C, inPlay: C, plots: C, seats: C, trashed: C, sins: C, vassals: B, lords: B, greats: B, estates: Es };
       return Object.keys(rows).every(k => all(x[k], rows[k])) && Object.values(x.faithPool || {}).every(a => all(a, C))
         && (x.players || []).every(p => D.HOUSES[p.house] && Object.keys(own).every(k => all(p[k], own[k])));
-    } catch (e) { return false; }
+    } catch (e) { return false; } finally { CSET.apply(was); }
   }
   // если игра не смогла открыться — не оставлять пустой зелёный экран: показать ошибку и дать сбросить сохранения
   function bootError(e) {

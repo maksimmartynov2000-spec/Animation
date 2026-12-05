@@ -24,11 +24,12 @@ const FULL = [
   ['plots:i15', 'plots.js', ['i15']], ['plots:mini', 'plots.js', ['mini']],
   ['hact:i15', 'hact.js', ['i15']], ['hact:mini', 'hact.js', ['mini']], // 11.5: способность Дома
   ['anom', 'anom.js', []], // 11.7: аномалии и открытия — значок у круга, карта, выбор открытия, лист Дома, каталог, правила
+  ['cset', 'cset.js', []], // 11.8: конструктор карт — набор, правка, новая карта, партия с набором, сохранение, текст набора
   ['prov', 'prov.js', []], // 11.6: бонус провинции — полоска над своим рядом, плитки по провинциям, правила, карты провинций
   ['standalone', 'standalone.js', []],
   ['monkey', 'monkey.js', ['games=1', 'turns=100'], 500],
 ];
-const QUICK = ['info', 'cards', 'cardfit', 'buy:i15', 'wand:i15', 'plots:i15', 'hact:i15', 'prov', 'anom', 'handplay', 'prefs', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
+const QUICK = ['info', 'cards', 'cardfit', 'buy:i15', 'wand:i15', 'plots:i15', 'hact:i15', 'prov', 'anom', 'cset', 'handplay', 'prefs', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
 
 // разбор вывода теста: у тестов разные привычки, поэтому смотрим на все известные признаки провала
 function verdict(name, out, code, timedOut) {

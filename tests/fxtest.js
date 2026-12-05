@@ -1328,6 +1328,51 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok(Object.values(D.ANOM).every(a => a.name && a.text && a.icon && a.art) && Object.values(D.DISC).every(d => d.name && d.text && d.icon && d.art && /^[sb]$/.test(d.size)), '11.7: у каждой аномалии и открытия — имя, текст, значок, рисунок');
     { const bot = ng(null); const p = bot.players[0]; const opts = ['route', 'soil', 'lens', 'paper']; const r = await E.Bot.decide(bot, p, { type: 'disc', size: 's', options: opts }); ok(opts.includes(r), '11.7: бот выбирает открытие из предложенных'); }
   }
+  // ===== 11.8: конструктор карт — набор правок меняет данные игры и возвращает их =====
+  {
+    const C = require(G + 'cset.js');
+    const nc = Object.assign(C.blank('court'), { name: 'Тестовый гонец', fx: [['gold', 4], ['draw', 1]] });
+    const ne = Object.assign(C.blank('estate'), { name: 'Тестовый сад', n: [7], inc: 5, t: 'craft' });
+    const nb = Object.assign(C.blank('ban'), { name: 'Сэр Тест', mods: { startGold: 3 } });
+    const set = { v: 1, name: 'Тест', court: { spicer: { cost: 5, fx: [['gold', 3]] }, xctest: nc, scribe: { off: true } },
+      estate: { shop: { perN: 4 }, field: { inc: 3 }, xetest: ne }, ban: { grain: { cost: 5 }, xbtest: nb, xbtrig: Object.assign(C.blank('ban'), { name: 'Сэр Срабатывание', mods: {}, on: { ev: 'turnStart' }, fx: [['gold', 7]] }) } };
+    eq(C.validate(set).length, 0, '11.8: правильный набор — без замечаний');
+    const cost0 = D.COURT.spicer.cost, fx0 = JSON.stringify(D.COURT.spicer.fx), inc0 = D.ESTATES.field.inc, per0 = D.ESTATES.shop.perN;
+    ok(C.apply(set), '11.8: набор применился');
+    ok(!C.apply(set), '11.8: тот же набор второй раз — без перерисовки');
+    eq(D.COURT.spicer.cost, 5, '11.8: правка цены карты двора');
+    { const S = mk(), [a] = S.players; a.hand = ['spicer']; const g = a.gold; await E.play(S, a, 0); eq(a.gold, g + 3, '11.8: изменённый эффект — +3🪙 вместо прежнего'); }
+    { const S = mk(), [a] = S.players; a.hand = ['xctest']; a.deck = ['tax', 'tax']; const g = a.gold; await E.play(S, a, 0); ok(a.gold === g + 4 && a.hand.length === 1, '11.8: новая карта двора: +4🪙 и карта'); }
+    { const S = mk(), [a] = S.players; est(S, a, 'xetest'); const g = a.gold; await T.resolveRoll(S, a, 7); eq(a.gold, g + 5, '11.8: новое Ремесло на 7 — +5🪙'); await T.resolveRoll(S, a, 6); eq(a.gold, g + 5, '11.8: на другое число — ничего'); }
+    { const S = mk(), [a] = S.players; est(S, a, 'field'); const g = a.gold; await T.resolveRoll(S, a, D.ESTATES.field.n[0]); eq(a.gold, g + 3, '11.8: изменённый доход владения'); }
+    { const S = mk(), [a] = S.players; est(S, a, 'shop'); const g = a.gold; await T.resolveRoll(S, a, D.ESTATES.shop.n[0]); eq(a.gold, g + 4, '11.8: Лавка: доход «за каждое владение Юга» 1 → 4'); }
+    { const S = mk(), [a] = S.players; a.vassals = ['xbtest']; ok(E.mods(S, a).startGold >= 3, '11.8: новое знамя — свойство работает'); }
+    { const run = async (v) => { const S = mk(), [a] = S.players; S.sim = true; a.vassals = v; a.gold = 10; await E.startOfTurn(S, a); return a.gold - 10 + E.upkeepOf(a); };
+      eq(await run(['xbtrig']) - await run(['xbtest']) + 3, 7, '11.8: срабатывание нового знамени — «в начале хода +7🪙»'); }
+    ok(/\+3🪙 в начале хода/.test(D.BAN.xbtest.text), '11.8: текст нового знамени собран из свойств — ' + D.BAN.xbtest.text);
+    { const S = E.newGame({ seed: 4, modules: FULL, players: [{ house: 'deer' }, { house: 'owl' }], cset: set });
+      const court = [...S.courtDeck, ...S.courtRow], ests = [...S.estateDeck, ...S.estateRow], vs = [...S.vDeck, ...S.vRow];
+      ok(court.includes('xctest') && !court.includes('scribe'), '11.8: новая карта — в колоде двора, убранная — нет');
+      ok(ests.includes('xetest') && vs.includes('xbtest'), '11.8: новое владение и знамя — в колодах');
+      ok(!E.cardOn(S, 'court', 'scribe'), '11.8: убранная карта выключена');
+      ok(JSON.stringify(JSON.parse(JSON.stringify(S)).cset) === JSON.stringify(set), '11.8: набор едет в партии (сохранение, гость)'); }
+    ok(C.apply(null), '11.8: выключили набор');
+    ok(D.COURT.spicer.cost === cost0 && JSON.stringify(D.COURT.spicer.fx) === fx0 && D.ESTATES.field.inc === inc0 && D.ESTATES.shop.perN === per0 && !D.COURT.xctest && !D.ESTATES.xetest && !D.BAN.xbtest && !D.COURT.scribe.off, '11.8: данные игры — как были');
+    { const S = E.newGame({ seed: 4, modules: FULL, players: [{ house: 'deer' }, { house: 'owl' }] }); ok([...S.courtDeck, ...S.courtRow].includes('scribe'), '11.8: без набора — карта снова в колоде'); }
+    // проверка правок, пришедших текстом
+    const c1 = C.clean('court', { cost: 999, copies: 0, name: '<b>Злой</b>', hack: 1, fx: [['gold', 2], ['nope', 1], ['again']] });
+    ok(c1.cost === 60 && c1.copies === 1 && !/[<>]/.test(c1.name) && !('hack' in c1) && c1.fx.length === 1, '11.8: правка чистится — пределы, имя, неизвестные поля и эффекты');
+    ok(C.validate({ estate: { xebad: Object.assign(C.blank('estate'), { n: [] }) } }).length > 0, '11.8: владение без чисел — замечание');
+    ok(C.validate({ court: { xcbad: Object.assign(C.blank('court'), { plot: 'on', pon: { ev: 'anyRoll' }, pfx: [] }) } }).length > 0, '11.8: замысел без эффекта — замечание');
+    const txt = C.exportText(set, '11.8'), back = C.importText(txt);
+    ok(/Что изменилось/.test(txt) && /Тестовый гонец/.test(txt) && back.name === 'Тест' && JSON.stringify(back.estate.shop) === '{"perN":4}' && back.ban.xbtest.mods.startGold === 3, '11.8: текст набора → обратно в набор');
+    let err = ''; try { C.importText('привет'); } catch (x) { err = x.message; } ok(/[а-я]/i.test(err), '11.8: не набор — понятная ошибка: ' + err);
+    // проверка ботами: те же партии с набором и без, данные после неё — как были
+    const r = await C.simulate(E, { games: 3, set, compare: true, seed: 9 });
+    ok(r.set.games === 3 && r.base.games === 3 && !r.set.errs && !r.base.errs, '11.8: проверка ботами — 3 + 3 партии без ошибок');
+    ok(r.set.card['court:xctest'] && C.simTable(r).length > 0, '11.8: проверка ботами — счёт по изменённым картам и Домам');
+    ok(C.current() === null && D.COURT.spicer.cost === cost0, '11.8: после проверки ботами набор снят');
+  }
   console.log(`\nИТОГ: ${passes} проверок прошли, ${fails} не прошли`);
 })().catch(e => { console.log('CRASH', e.stack); });
 // ===== Ярмарка на ход (карты двора): таких карт в основе больше нет — проверка убрана =====
