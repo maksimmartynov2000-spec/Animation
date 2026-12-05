@@ -21,10 +21,11 @@ const FULL = [
   ['fly', 'fly.js', []], ['smooth', 'smooth.js', []], ['head', 'head.js', []], ['headbig', 'headbig.js', []],
   ['upd', 'upd.js', []], ['prefs', 'prefs.js', []], ['save', 'save.js', []], ['catalog', 'catalog.js', []], ['curses', 'curses.js', []], ['sins', 'sins.js', []], ['rituals', 'rituals.js', []], ['hints', 'hints.js', []], ['houses', 'houses.js', []], ['upkeep', 'upkeep.js', []], ['split', 'split.js', []], ['pair', 'pair.js', []], ['net2', 'net2.js', []], ['netwin', 'netwin.js', [], 600], ['bans', 'bans.js', []], ['table3', 'table3.js', []],
   ['wand:i15', 'wand.js', ['i15']], ['wand:mini', 'wand.js', ['mini']],
+  ['plots:i15', 'plots.js', ['i15']], ['plots:mini', 'plots.js', ['mini']],
   ['standalone', 'standalone.js', []],
   ['monkey', 'monkey.js', ['games=1', 'turns=100'], 500],
 ];
-const QUICK = ['info', 'cards', 'cardfit', 'buy:i15', 'wand:i15', 'handplay', 'prefs', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
+const QUICK = ['info', 'cards', 'cardfit', 'buy:i15', 'wand:i15', 'plots:i15', 'handplay', 'prefs', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
 
 // разбор вывода теста: у тестов разные привычки, поэтому смотрим на все известные признаки провала
 function verdict(name, out, code, timedOut) {

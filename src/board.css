@@ -123,6 +123,12 @@ body[data-view="game"] #bar, body[data-view="game"] #tabbar { display: none !imp
 .tile.t-faith .num.fi { min-width: 1.6em; padding: 0 .2em; font-size: .92em; line-height: 1.6; height: 1.6em; }
 .tile.t-faith .inc { font-size: .9em; letter-spacing: .01em; }
 .tile.t-faith.done .inc { color: #2f7a4b; }
+/* 11.4.3: отложенная карта (замысел, подготовка) — рубашкой вверх рядом с владениями */
+.tile.t-plot { --tc: #6b4c2f; background: #f3ead6; }
+.tile.t-plot .artw { background: #3a281c; }
+.tile.t-plot .artw img { left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.tile.t-plot .num.pi { min-width: 1.6em; padding: 0 .2em; font-size: .92em; line-height: 1.6; height: 1.6em; background: #3a281c; box-shadow: 0 0 0 1px #c9a45c; }
+.tile.t-plot .inc { font-size: .82em; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; }
 /* подсветка: здесь есть что сделать в этот ход (обряд, взять из сброса, ритуал, принять веру, покупка без действия) */
 /* v10.29: мерцание подсказок — кольцо неподвижно, внешнее свечение — отдельный слой, пульсирует прозрачность (раньше box-shadow каждый кадр) */
 @keyframes exglow { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }

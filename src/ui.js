@@ -57,7 +57,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.4.3'; // Сохранение не пропадает, если на раскладке из игры ушла беда-карта двора. 11.4.2 — Ансельм Мудрый: +1 карта в руку и раз в ход карта из сброса в руку (было как у Иланны). 11.4.1 — Сборщик податей: +2🪙 за каждую «Подать», сыгранную в этот ход. Беглый монах: подсказки «убрать из игры», кнопки у странников во «Дворе». фон рисунков карт веры — по цвету роли (было бирюзовое «вера» у всех); заголовки вер в каталоге — ровно. Партия не встаёт, когда из ряда странников уходит карта в начале круга. 11.4 — очередь 5: 10 новых вер и ритуалы за один ход
+  const VERSION = '11.4.3'; // Сохранение не пропадает, если на раскладке из игры ушла беда-карта двора; отложенные карты лежат на столе рубашкой вверх. 11.4.2 — Ансельм Мудрый: +1 карта в руку и раз в ход карта из сброса в руку (было как у Иланны). 11.4.1 — Сборщик податей: +2🪙 за каждую «Подать», сыгранную в этот ход. Беглый монах: подсказки «убрать из игры», кнопки у странников во «Дворе». фон рисунков карт веры — по цвету роли (было бирюзовое «вера» у всех); заголовки вер в каталоге — ровно. Партия не встаёт, когда из ряда странников уходит карта в начале круга. 11.4 — очередь 5: 10 новых вер и ритуалы за один ход
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -2706,6 +2706,17 @@
     const lab = mine ? (done ? 'обряд ✓' : 'обряд') : 'вера';
     return `<button class="tile t-faith${can ? ' glow' : ''}${done ? ' done' : ''}" data-act="faith-tile" data-id="${f}" data-o="${q.i}" aria-label="Вера «${esc(F.name)}»${can ? ': обряд доступен' : ''}"><span class="artw"><img src="${IMG(`art/r_${f}.svg`)}" alt="" draggable="false"></span><span class="num fi">${F.icon}</span><span class="inc">${lab}</span></button>`;
   }
+  // 11.4.3: отложенные карты (замыслы и подготовки) лежат на столе рядом с владениями рубашкой вверх (пожелание владельца от 4.12).
+  // Свои — со значком и условием срабатывания, нажали — карта; чужие — только рубашка: что за карта, видно, когда сработает
+  const PLOT_DICE = { dbl: 'дубль', even: 'чётные', odd: 'нечётные', adj: 'соседние' };
+  function plotTile(q, pl, mine) {
+    const c = D.COURT[pl.id] || {};
+    const on = pl.kind === 'on', dice = on && pl.on && pl.on.dice;
+    const ico = on ? plotIco(c) : '⏳', lab = on ? (dice ? PLOT_DICE[pl.on.dice] || 'бросок' : 'покупка') : 'след. ход';
+    const back = `<span class="artw"><img src="${backSrc('court')}" alt="" draggable="false"></span>`;
+    if (mine) return `<button class="tile t-plot" data-act="info-court" data-id="${pl.id}" aria-label="Отложено: «${esc(c.name || '')}» — ${on ? esc(RULES11.trigShort(pl.on)) : 'сработает в начале следующего хода'}">${back}<span class="num pi">${ico}</span><span class="inc">${lab}</span></button>`;
+    return `<button class="tile t-plot" data-act="plot-back" data-o="${q.i}" aria-label="Отложенная карта рубашкой вверх">${back}<span class="num pi">?</span><span class="inc">замысел</span></button>`;
+  }
   function tilesHtml(q, mine) {
     const rv = rvShown(), fresh = !!rv && rv.tk === turnKey();
     const hit = fresh ? hitMap(rv, q) : {};
@@ -2723,7 +2734,8 @@
     }
     // v10.17: карта веры лежит плиткой рядом с владениями: светится, когда обряд доступен; нажали — обряд
     const ft = modOn('faith') ? (q.faiths || []).map(f => faithTile(q, f, mine)) : [];
-    if (!gs.length && !ft.length) return `<span class="none">${mine ? 'Владений пока нет — купите на рынке' : 'Владений пока нет'}</span>`;
+    const pt = modOn('plots') ? (q.plots || []).map(pl => plotTile(q, pl, mine)) : [];
+    if (!gs.length && !ft.length && !pt.length) return `<span class="none">${mine ? 'Владений пока нет — купите на рынке' : 'Владений пока нет'}</span>`;
     const tiles = gs.map(g => {
       const d = D.ESTATES[g.id];
       const cs = pend.filter(c => (c.kind === 'roll' && c.uid != null && g.uids.includes(c.uid)) || (c.kind === 'dawn' && c.ck && g.uids.some(u => c.ck === 'est:' + u)));
@@ -2735,8 +2747,8 @@
       const what = take ? `, забрать ${take}` : give ? `, отдать ${give}` : '';
       return `<button class="${cls}" data-act="${man.length ? 'coin-card' : 'info-estate'}" data-id="${g.id}" data-o="${q.i}" data-k="t${q.i}:${g.id}${g.ruined ? '#r' : ''}"${cs.length ? ` data-coins="${cs.map(c => c.k).join(',')}"` : ''} aria-label="${esc(d.name)}${g.n > 1 ? ` ×${g.n}` : ''}${what}"><span class="artw"><img src="${artOf(g.id)}" alt="" draggable="false"></span>${d.n.length ? `<span class="num">${CardFX.numText(d.n)}</span>` : ''}${g.n > 1 ? `<span class="stk">×${g.n}</span>` : ''}${d.p ? `<span class="prov">${gico('prov' + d.p)}</span>` : ''}<span class="inc">${g.ruined ? 'руины' : tileInc(q, d, m, Math.max(0, ...q.estates.filter(e => g.uids.includes(e.uid)).map(e => e.up || 0))) + (d.sym ? `<img class="ic sy" src="${IMG(`icons/i_${d.sym}.svg`)}" alt="">` : '')}</span>${bubble}</button>`;
     });
-    const f = tileFit(gs.length + ft.length, mine), v = mine ? '' : 'o';
-    return `<div class="trow${f.more ? ' more' : ''}" style="--cols:${f.cols}${f.s < 1 ? `;--${v}tw:${f.w}px;--${v}th:${f.h}px` : ''}">${ft.concat(tiles).join('')}</div>`;
+    const f = tileFit(gs.length + ft.length + pt.length, mine), v = mine ? '' : 'o';
+    return `<div class="trow${f.more ? ' more' : ''}" style="--cols:${f.cols}${f.s < 1 ? `;--${v}tw:${f.w}px;--${v}th:${f.h}px` : ''}">${ft.concat(tiles, pt).join('')}</div>`;
   }
   // сколько плиток в ряду и какого они размера: все владения видны без прокрутки, пока плитка не мельче 44 px;
   // ряды ровные (6 плиток — это 3 + 3, а не 5 + 1), неполный ряд стоит по центру
@@ -5163,6 +5175,7 @@
       case 'coach-max': coachMin = null; schedule(); break;
       case 'opp': infoOpp(+el.dataset.i); break;
       case 'info-estate': if (infoOk(el)) showInfo(cardData(el), navFrom(el)); break;
+      case 'plot-back': { const q = S.players[+el.dataset.o]; if (q) toast(`${esc(q.name || '')}: отложенная карта рубашкой вверх — что это, станет видно, когда сработает`); break; } // 11.4.3
       case 'info-court': if (infoOk(el)) { const bt = e.target.closest('button'); if (bt && bt !== el) break; showInfo(cardData(el), navFrom(el)); } break;
       case 'info-ban': if (infoOk(el)) { const bt = e.target.closest('button'); if (bt && bt !== el) break; showInfo(cardData(el), navFrom(el)); } break;
       case 'zoom': if (infoOk(el)) showInfo(cardData(el), navFrom(el)); break;
