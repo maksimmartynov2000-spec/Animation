@@ -279,6 +279,12 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S2 = mk(), [b] = S2.players; b.hand = ['collector']; b.inPlay = []; b.turn.played = []; const h0 = b.gold; await E.play(S2, b, 0); eq(b.gold - h0, 0, 'Сборщик без Податей: 0');
     const S3 = mk(), [c] = S3.players; c.hand = ['collector', 'scribe', 'tax', 'tax']; c.inPlay = []; c.turn.played = []; eq(D.COURT[c.hand[E.Bot.orderIndex(S3, c)]].name === 'Сборщик податей', false, 'бот не начинает со Сборщика');
   }
+  { // 11.4.2: Ансельм Мудрый — +1 карта в руку и раз в ход карта из сброса (у Иланны — только +1 карта)
+    const S = mk(), [a] = S.players; S.cur = 0; a.lords = ['anselm']; a.discard = ['spicer']; a.hand = [];
+    eq(E.mods(S, a).hand, 1, 'Ансельм: +1 карта в руку'); eq(E.fetchLeft(S, a), 1, 'Ансельм: одна карта из сброса за ход');
+    ok(await E.fetchCard(S, a, 'spicer') && a.hand.includes('spicer') && !a.discard.includes('spicer'), 'Ансельм: карта из сброса в руке'); eq(E.fetchLeft(S, a), 0, 'Ансельм: второй раз нельзя');
+    const S2 = mk(), [c] = S2.players; c.vassals = ['ilanna']; eq(E.fetchLeft(S2, c), 0, 'Иланна: из сброса не берёт');
+  }
   { // замысел 🎲 на чужом броске + засада
     const S = mk(), [a, b] = S.players; a.hand = ['sappers']; await E.play(S, a, 0, { plot: true }); const pl = a.plots[0]; ok(pl.kind === 'on' && pl.on.dice === 'odd', 'Подкопщики: замысел на «оба нечётные»');
     let ga = a.gold, gb = b.gold; await T.fire(S, 'roll', { p: b, vals: [3, 4], total: 7 }); ok(a.plots.length === 1 && a.gold === ga, 'соседние числа — не «оба нечётные»: замысел ждёт');
