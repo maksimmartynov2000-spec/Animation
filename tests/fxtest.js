@@ -4,7 +4,7 @@ const E = require(G + 'engine.js'), D = E.D, T = E._t;
 const CardFX = require(G + 'cardfx.js'); // значки на картах (v10.26: Бьорн)
 let ans = null;
 E.setHooks({ ask: async (S, p, q) => (ans ? ans(q, p, S) : E.Bot.decide(S, p, q)) });
-const FULL = D.MODULE_KEYS.slice();
+const FULL = D.MODULE_KEYS.filter(k => k !== 'anom' && k !== 'disc'); // 11.7: аномалия выпадает случайно — её проверяет свой блок в конце
 const R0 = D.RULES;
 // 11.6: проверки ниже сверяют напечатанное на картах — бонус провинции выключен; его проверяет свой блок в конце
 const PROV_CAP = R0.provCap; R0.provCap = 0;
@@ -547,7 +547,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const sh = MK(['lords', 'holds']); ok(!sh.holdDeck.length && !sh.holdRow.length, '11.0: Твердынь нет, даже если модуль передан');
     const sbs = MK(['lords', 'bad', 'sieges']); ok(deckOf(sbs).includes('ashes'), 'Беды + Осады: в колоде и «Пепелище»');
     ok(D.HOUSES.wolf && D.NEEDS.house.wolf === 'sieges' && D.NEEDS.house.rose === 'spy', 'Дом Волка — с Осадами, Дом Розы — со Шпионажем');
-    ok(D.MODULE_PICK.join() === 'faith,sieges,spy,bad,court,wand' && !D.MODULES.conflict, '11.2 на выбор: Вера, Осады, Шпионаж, Беды, Замыслы, Странники'); }
+    ok(D.MODULE_PICK.join() === 'faith,sieges,spy,bad,court,wand,anom,disc' && !D.MODULES.conflict, '11.2 на выбор: Вера, Осады, Шпионаж, Беды, Замыслы, Странники (11.7: + Аномалии, Открытия)'); }
   /* убрано */
 
   // содержание лордов: 2🪙 каждый в начале хода; не хватает — лишний уходит и замешивается в колоду (10.24)
@@ -1299,6 +1299,34 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // бот ценит владение провинции, где у него уже есть владения
     const S = mk(), [a] = S.players; est(S, a, 'field', 'bakery'); const vS = E.Bot.estateValue(S, a, 'shop'); est(S, a, 'pasture', 'mine'); const vN = E.Bot.estateValue(S, a, 'shop');
     ok(vS > vN, `бот: Лавка дороже при двух владениях Юга (${vS.toFixed(1)} > ${vN.toFixed(1)})`);
+  }
+  // ===== 11.7: аномалии и открытия =====
+  {
+    const MODS = ['lords', 'faith', 'sieges', 'spy', 'bad', 'court', 'wand', 'anom', 'disc'];
+    const ng = (anom, seed = 7, mods = MODS) => E.newGame({ players: [{ house: 'deer', isBot: true }, { house: 'lion', isBot: true }], modules: mods, seed, anom });
+    let S = ng('nobles'); ok(S.players.every(p => p.vassals.length === 1) && S.vRow.length === D.RULES.vRow, '11.7 «Знатные семьи»: у каждого по вассалу, ряд полный');
+    S = ng('landgrant'); ok(S.players.every(p => p.estates.length === 4 && D.ESTATES[p.estates[3].id].cost <= 4), '11.7 «Пожалование»: у каждого +1 владение до 4🪙');
+    S = ng('inherit'); ok(S.players.every(p => p.gold >= 6 + D.RULES.startGold), '11.7 «Наследство»: +6🪙 на старте');
+    S = ng('loyal'); S.players[0].vassals.push(S.vDeck.pop()); eq(E.upkeepOf(S.players[0]), 0, '11.7 «Верность»: вассал без содержания');
+    S = ng('short'); eq(E.needOf(S, 'v'), D.RULES.needV - 1, '11.7 «Короткая партия»: вассалов для победы');
+    S = ng('truce'); eq(E.targetsOf(S, S.players[0]).length, 0, '11.7 «Королевский мир»: на 1-м круге целей нет'); S.round = 6; eq(E.targetsOf(S, S.players[0]).length, 1, '11.7 «Королевский мир»: с 6-го круга цели есть');
+    S = ng('earlydisc'); eq(E.discRounds(S).join(), '4,7', '11.7 «Эпоха открытий»: круги открытий');
+    S = ng('harvest'); ok(S.players.every(p => E.mods(S, p).blueBonus >= 1), '11.7 «Урожайный год»: +1 Землям у всех');
+    S = ng('lucky7'); eq((S.trig || []).filter(t => t.anom).length, 2, '11.7 «Счастливая семёрка»: свойство у каждого игрока');
+    S = ng('luxtax'); { const p = S.players[S.cur]; p.gold = 20; await E.startOfTurn(S, p); ok(S.log.some(l => /налог на роскошь/.test(l.t)), '11.7 «Налог на роскошь»: −2🪙 при 12+'); }
+    S = ng('mercy'); { const a = S.players[S.cur], b = S.players[1 - S.cur]; b.vassals.push(S.vDeck.pop(), S.vDeck.pop()); await E.startOfTurn(S, a); ok(S.log.some(l => /народная милость/.test(l.t)), '11.7 «Народная милость»: +3🪙 отстающему на 2 вассала'); }
+    S = ng(null); S.sim = true; S.round = 6; { const c = S.players[S.cur]; await E.startOfTurn(S, c); ok(c.disc.length === 1 && D.DISC[c.disc[0]].size === 's', '11.7: на 6-м круге — малое открытие');
+      await E.startOfTurn(S, c); eq(c.disc.length, 1, '11.7: второй ход в том же круге — нового открытия нет');
+      S.round = 9; await E.startOfTurn(S, c); ok(c.disc.length === 2 && D.DISC[c.disc[1]].size === 'b', '11.7: на 9-м круге — большое открытие');
+      const n = (z) => Object.values(D.DISC).filter(d => d.size === z).length; ok(S.disc.s.length === n('s') - 1 && S.disc.b.length === n('b') - 1, '11.7: невыбранные открытия вернулись в колоду'); }
+    S = ng(null); S.players[0].disc = ['cadastre']; eq(E.provCapOf(S.players[0]), (D.RULES.provCap || 0) + 2, '11.7 «Кадастр»: потолок бонуса провинции +2');
+    S = ng(null); S.players[0].disc = ['mint']; ok(E.mods(S, S.players[0]).startGold >= 4, '11.7 «Монетный двор»: +4🪙 в начале хода');
+    S = ng('flow'); S.sim = true; { const before = S.courtRow.slice(); S.cur = (S.first + 1) % 2; E.endTurn(S, S.players[S.cur]); ok(JSON.stringify(before) !== JSON.stringify(S.courtRow), '11.7 «Течение»: ряд двора обновился с новым кругом'); }
+    S = ng(null, 3, ['lords']); ok(!S.anom && !S.disc && !S.players[0].disc, '11.7: без модулей — нет аномалии и открытий');
+    let bad = 0; for (let sd = 0; sd < 200; sd++) { const T2 = ng(null, sd, ['lords', 'anom', 'disc']); const A = D.ANOM[T2.anom]; if (A.needs && A.needs !== 'disc') bad++; if ([...T2.disc.s, ...T2.disc.b].some(id => D.DISC[id].needs)) bad++; }
+    eq(bad, 0, '11.7: без Осад/Шпионажа/Веры не выпадают их аномалии и открытия');
+    ok(Object.values(D.ANOM).every(a => a.name && a.text && a.icon && a.art) && Object.values(D.DISC).every(d => d.name && d.text && d.icon && d.art && /^[sb]$/.test(d.size)), '11.7: у каждой аномалии и открытия — имя, текст, значок, рисунок');
+    { const bot = ng(null); const p = bot.players[0]; const opts = ['route', 'soil', 'lens', 'paper']; const r = await E.Bot.decide(bot, p, { type: 'disc', size: 's', options: opts }); ok(opts.includes(r), '11.7: бот выбирает открытие из предложенных'); }
   }
   console.log(`\nИТОГ: ${passes} проверок прошли, ${fails} не прошли`);
 })().catch(e => { console.log('CRASH', e.stack); });

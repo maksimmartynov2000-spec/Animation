@@ -27,7 +27,7 @@ const SAVE_KEY = 'velikie-doma-save-v1', PREF_KEY = 'velikie-doma-prefs-v1';
   await open(prefs({ mods: ['lords', 'great', 'faith', 'sieges', 'spy'] }));
   await p.click('[data-act="setup"]'); await p.waitForTimeout(500);
   let m = await modsOn();
-  ok('на экране шесть модулей: Вера, Осады, Шпионаж, Беды, Замыслы, Странники', Object.keys(m).join(',') === 'faith,sieges,spy,bad,court,wand', Object.keys(m).join(','));
+  ok('на экране восемь модулей: Вера, Осады, Шпионаж, Беды, Замыслы, Странники, Аномалии, Открытия (11.7)', Object.keys(m).join(',') === 'faith,sieges,spy,bad,court,wand,anom,disc', Object.keys(m).join(','));
   ok('старые настройки с «Враждой» — Осады, Шпионаж и Беды включены', m.sieges && m.spy && m.bad && m.faith && !m.court, JSON.stringify(m));
 
   // 2. оставить только Беды (и Веру): выключаем Осады и Шпионаж

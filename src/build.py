@@ -45,6 +45,8 @@ for (const id in D.ESTATES) if (!ART[id]) out.add(`art/${id}.svg`);
 for (const id in D.COURT) if (!ART[id]) out.add(`art/${id}.svg`);
 for (const r of ['envy', 'support', 'alms', 'lore', 'trade']) out.add(`art/r_${r}.svg`); // карты правил и значков (Подаяния — во всплывашке дохода соперника)
 for (const m of ['sets', ...(D.MODULE_PICK || [])]) out.add(`art/m_${m}.svg`); // карты модулей
+for (const a of Object.values(D.ANOM || {})) out.add(`art/${a.art}.svg`); // 11.7: аномалии — общие рисунки видов
+for (const d of Object.values(D.DISC || {})) out.add(`art/${d.art}.svg`); // 11.7: открытия — большие со своим рисунком
 for (const p of Object.values(ART)) out.add(p);
 console.log(JSON.stringify([...out]));
 """], cwd=root))

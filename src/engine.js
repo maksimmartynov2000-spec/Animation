@@ -127,7 +127,7 @@ const Engine = (() => {
   const fightOn = (S) => on(S, 'sieges') || spyOn(S);
   const wandOn = (S) => on(S, 'wand') && !!S.wDeck; // 11.2: странники; в партиях до 11.2 колоды странников нет
   // сколько знамён яруса нужно для победы: вассалы — всегда, бароны и великие — если включён их модуль
-  const needOf = (S, t) => (t === 'v' ? R.needV : t === 'l' ? (on(S, 'lords') ? R.needL : 0) : (on(S, 'great') ? R.needG : 0));
+  const needOf = (S, t) => (t === 'v' ? R.needV + (AR(S, 'needV') || 0) : t === 'l' ? (on(S, 'lords') ? R.needL : 0) : (on(S, 'great') ? R.needG : 0));
   const goal = (S) => needOf(S, 'v') + needOf(S, 'l') + needOf(S, 'g');
   // сколько знамён не хватает до цели; чудо «Небесный стяг» (ритуал «Святое знамя») закрывает одно — того уровня, которого нет
   const goalShort = (S, p) => TIERS.reduce((s, t) => s + Math.max(0, needOf(S, t) - tierList(p, t).length), 0);
@@ -142,6 +142,13 @@ const Engine = (() => {
     return true;
   };
   const houseOn = (S, h) => cardOn(S, 'house', h);
+  // 11.7: аномалия партии (одна на партию) и её правило; открытия игрока
+  const anomOf = (S) => (S && S.anom && D.ANOM && D.ANOM[S.anom]) || null;
+  const AR = (S, k) => { const a = anomOf(S); return a && a.rule ? a.rule[k] : undefined; };
+  const discOf = (p) => ((p && p.disc) || []).filter(id => D.DISC && D.DISC[id]);
+  const discRounds = (S) => AR(S, 'discAt') || R.discAt || [6, 9];
+  const provCapOf = (q) => (R.provCap || 0) + discOf(q).reduce((t, id) => t + ((D.DISC[id].mods || {}).provCapPlus || 0), 0); // Кадастр
+  const truceNow = (S) => !!AR(S, 'truceTo') && S.round <= AR(S, 'truceTo'); // Королевский мир
   // вера действует, если включён модуль и на столе нет проклятия «Проклятая реликвия»
   const faithsOf = (S, p) => (on(S, 'faith') ? (p.faiths || []) : []);
   // запрет на один ход (Куртизанка, Клевета): p.turn.curse — ключ → 1, снимается в конце хода
@@ -188,6 +195,8 @@ const Engine = (() => {
     for (const id of miraclesOn(p)) add(RIT[id].miracle.mods); // чудеса ритуалов
     // модуль «Придворные»: свойства карт, которые сидят при дворе
     if (on(S, 'seats')) for (const id of p.seats || []) add((D.COURT[id].seat || {}).mods);
+    { const a = anomOf(S); if (a) add(a.mods); } // 11.7: аномалия — всем
+    for (const id of discOf(p)) add(D.DISC[id].mods); // 11.7: открытия
     return m;
   }
   // откуда у игрока свойство (Лорд-протектор Эдуард → captureImmune): для подсказок «почему нападать бесполезно»
@@ -202,6 +211,8 @@ const Engine = (() => {
     if (faithsOf(S, p).length && faithActive(S, p)) { const st = faithStage(S, p); for (const f of p.faiths) { const F = D.FAITHS[f]; add(F.mods, F.name); if (st >= 2) add(F.mods2, F.name); if (st >= 3) add(F.mods3, F.name); } }
     for (const id of miraclesOn(p)) add(RIT[id].miracle.mods, `Чудо «${RIT[id].miracle.name}»`);
     if (on(S, 'seats')) for (const id of p.seats || []) add((D.COURT[id].seat || {}).mods, D.COURT[id].name);
+    { const a = anomOf(S); if (a) add(a.mods, `Аномалия «${a.name}»`); }
+    for (const id of discOf(p)) add(D.DISC[id].mods, `Открытие «${D.DISC[id].name}»`);
     return [...new Set(out)];
   }
   // сколько свойства даёт каждый источник: [{ name, v }] — для расшифровки дохода «2 · пара +2 · Хаген +1»
@@ -216,6 +227,8 @@ const Engine = (() => {
     if (faithsOf(S, p).length && faithActive(S, p)) { const st = faithStage(S, p); for (const f of p.faiths) { const F = D.FAITHS[f], o = {}; for (const x of [F.mods, st >= 2 ? F.mods2 : null, st >= 3 ? F.mods3 : null]) for (const k in x || {}) o[k] = (o[k] || 0) + x[k]; add(o, F.name, 'faith:' + f); } }
     for (const id of miraclesOn(p)) add(RIT[id].miracle.mods, `Чудо «${RIT[id].miracle.name}»`, 'miracle:' + id);
     if (on(S, 'seats')) for (const id of p.seats || []) add((D.COURT[id].seat || {}).mods, D.COURT[id].name, 'seat:' + id);
+    { const a = anomOf(S); if (a) add(a.mods, a.name, 'anom:' + S.anom); }
+    for (const id of discOf(p)) add(D.DISC[id].mods, D.DISC[id].name, 'disc:' + id);
     return out;
   }
   const emptySyms = () => ({ trade: 0, sci: 0, war: 0, int: 0, faith: 0 });
@@ -312,13 +325,58 @@ const Engine = (() => {
     // 11.3: беда, открывшаяся при раскладке, уходит из игры без вреда
     for (const b of S.bedaQ || []) { S.destroyed.push(b.id); log(S, `Раскладка: открылась беда «${bedaDef(b).name}» — уходит из игры без вреда`, null, 'market'); }
     S.bedaQ = [];
+    anomSetup(S, opts);
     S.players.forEach(p => drawCards(S, p, handSize(S, p)));
     S.first = opts.first != null ? opts.first : Math.floor(rnd(S) * S.players.length);
     S.cur = S.first;
     S.players.forEach(p => { if (p.i !== S.first) p.gold += (R.seatGold || 0); });
     log(S, `Партия началась. Цель — ${goalText(S)}.`, null, 'info');
+    if (anomOf(S)) log(S, `🌀 Аномалия партии — «${anomOf(S).name}»: ${anomOf(S).text}`, null, 'anom');
+    if (S.disc) log(S, `💡 Открытия — на ${discRounds(S)[0]}-м круге малое, на ${discRounds(S)[1]}-м большое: каждый выбирает одно из четырёх.`, null, 'info');
     log(S, `Первый ход: ${nm(S.players[S.cur])}`, null, 'info');
     return S;
+  }
+  // 11.7: аномалия партии (модуль «Аномалии») и колоды открытий (модуль «Открытия»); opts.anom — заданная аномалия (тесты, замеры)
+  function anomSetup(S, opts) {
+    S.trig = S.trig || [];
+    if (on(S, 'anom')) {
+      const pool = Object.keys(D.ANOM).filter(id => cardOn(S, 'anom', id));
+      S.anom = opts.anom && D.ANOM[opts.anom] ? opts.anom : pool.length ? pool[Math.floor(rnd(S) * pool.length)] : null;
+      const a = anomOf(S);
+      if (a) {
+        for (const t of a.trig || []) for (const p of S.players) S.trig.push({ pi: p.i, on: t.on, fx: t.fx, name: a.name, anom: true });
+        if (a.rule && a.rule.vasFree) for (const p of S.players) p.vasFree = 1;
+        for (const p of S.players) {
+          if (a.setup === 'gold') p.gold += a.setupGold || 0;
+          if (a.setup === 'vassal' && S.vDeck.length) { const id = S.vDeck.pop(); p.vassals.push(id); }
+          if (a.setup === 'estate') { const k = S.estateDeck.findIndex(id => !D.ESTATES[id].bad && D.ESTATES[id].t !== 'bad' && D.ESTATES[id].cost <= 4); if (k >= 0) p.estates.push({ uid: S.uid++, id: S.estateDeck.splice(k, 1)[0] }); }
+        }
+        if (a.setup) refill(S);
+      }
+    }
+    if (on(S, 'disc')) {
+      S.disc = { s: [], b: [] };
+      for (const id in D.DISC) if (cardOn(S, 'disc', id)) S.disc[D.DISC[id].size].push(id);
+      shuffle(S, S.disc.s); shuffle(S, S.disc.b);
+      for (const p of S.players) p.disc = [];
+    }
+  }
+  // 11.7: открытие — на 6-м круге малое, на 9-м большое (Время открытий: на 4-м и 7-м); из четырёх случайных, остальные — обратно в колоду
+  async function discPick(S, p) {
+    if (!S.disc || !p.disc || S.winner !== null) return;
+    const k = discRounds(S).indexOf(S.round); if (k < 0) return;
+    const size = k === 0 ? 's' : 'b';
+    if (discOf(p).some(id => D.DISC[id].size === size)) return; // уже выбрали (ещё один ход в том же круге)
+    const pool = S.disc[size]; if (!pool || !pool.length) return;
+    const offer = pool.splice(Math.max(0, pool.length - (R.discOffer || 4)));
+    let pick = await ask(S, p, { type: 'disc', size, options: offer.slice() });
+    if (!offer.includes(pick)) pick = offer[0];
+    p.disc.push(pick);
+    for (const id of offer) if (id !== pick) mixIn(S, pool, id);
+    const d = D.DISC[pick];
+    log(S, `💡 ${nm(p)}: ${size === 's' ? 'малое' : 'большое'} открытие «${d.name}» — ${d.text.replace(/^./, x => x.toLowerCase())}`, p.i, 'disc');
+    emit(S, 'disc', { p: p.i, id: pick, size, offer });
+    emit(S, 'change');
   }
   const goalText = (S) => {
     const parts = [`${needOf(S, 'v')} вассалов`];
@@ -384,7 +442,7 @@ const Engine = (() => {
   // чудо «Верность до гроба» (ритуал «Посвящение»): содержание каждого барона и герцога — 1🪙 (вассал и так 1🪙)
   // v10.27: Аделард (наследник Сов) — содержание баронов и герцогов 1🪙; не действует, пока его «отвлёк» шпион (как и прочие свойства знамён)
   const lordRelief = (p) => { const off = p.distracted && p.distracted.id; return [...p.vassals, ...p.lords, ...p.greats].some(b => b !== off && (D.BAN[b].mods || {}).lordUpkeep1); };
-  const upkeepCost = (p, id) => { const u = D.BAN[id].upkeep || 0, t = D.BAN[id].tier; if (t === 'w') return u; /* 11.2: у странника своё содержание, льготы знамён его не касаются */ if (u > 0 && miracleOn(p, 'upkeepOne')) return 1; if (u > 1 && t !== 'v' && lordRelief(p)) return 1; return u; };
+  const upkeepCost = (p, id) => { const u = D.BAN[id].upkeep || 0, t = D.BAN[id].tier; if (t === 'w') return u; if (t === 'v' && p.vasFree) return 0; /* 11.7: аномалия «Верные вассалы» */ /* 11.2: у странника своё содержание, льготы знамён его не касаются */ if (u > 0 && miracleOn(p, 'upkeepOne')) return 1; if (u > 1 && t !== 'v' && lordRelief(p)) return 1; return u; };
   const upkeepOf = (p) => upkeepList(p).reduce((s, id) => s + upkeepCost(p, id), 0);
   async function payUpkeep(S, p) {
     const extra = p.upkeepExtra || 0; p.upkeepExtra = 0;
@@ -477,6 +535,9 @@ const Engine = (() => {
     if (p.lockNext) { p.turn.curse.lock = 1; p.lockNext = false; log(S, `${nm(p)}: Куртизанка — в этот ход нанимать знамёна нельзя`, p.i, 'envy'); }
     await payUpkeep(S, p);
     await fire(S, 'turnStart', { p }); // 11.0: подготовка и «на N-м круге» — после содержания
+    await discPick(S, p); // 11.7: открытие — после содержания, до дохода начала хода
+    if (S.winner !== null) return;
+    { const lt = AR(S, 'luxTax'); if (lt && p.gold >= AR(S, 'luxFrom')) { p.gold -= lt; log(S, `${nm(p)}: налог на роскошь — −${lt}🪙 в банк (в казне было ${p.gold + lt}🪙)`, p.i, 'anom'); } }
     // 11.0, Капитан Дитрих: в начале хода одно своё владение в руинах отстраивается (самое дорогое)
     if (mods(S, p).repairStart) { const rs = p.estates.filter(e => e.ruined).sort((x, y) => ES(y).cost - ES(x).cost).slice(0, mods(S, p).repairStart); for (const e of rs) repair(S, p, e, []); }
     // Клара Меняла: долг — после содержания знамён (v10.22, решение владельца: содержание всегда первым); списывают сколько есть, не больше долга
@@ -514,6 +575,7 @@ const Engine = (() => {
       p.gold += sv; supportGot = sv;
       log(S, `${nm(p)} получили Народную поддержку: +${sv}🪙 (отстают от лидера на ${D.banners(max - counts[p.i])})`, p.i, 'support');
     }
+    { const mg = AR(S, 'mercy'); if (mg && max - counts[p.i] >= AR(S, 'mercyGap')) { p.gold += mg; supportGot += mg; log(S, `${nm(p)}: народная милость — +${mg}🪙 (отстают от лидера на ${D.banners(max - counts[p.i])})`, p.i, 'support'); } } // 11.7
     // догоняющий наём: если в начале круга у лидера R.catchupFrom+ знамён, кто отстаёт от него (на R.catchupGap и больше), в этом круге может нанять ещё одного вассала (R.catchupTier)
     const cuT = R.catchupTier || 'v'; // некого нанимать (ряд пуст) или свои вассалы уже набраны — догоняющего найма нет
     if (S.catchup && S.catchup[p.i] && !sinned(p, 'envy') && !(R.catchupOnce && p.catchupSpent >= R.catchupOnce) && tierList(p, cuT).length < needOf(S, cuT) && rowOf(S, cuT).length) {
@@ -790,8 +852,8 @@ const Engine = (() => {
   // перемирие: общая вера, которая запрещает единоверцам нападать (у Пламени, Клинка, Тени и Круга перемирия нет)
   const truce = (S, a, t) => faithsOf(S, a).some(f => D.FAITHS[f].truce !== false && faithsOf(S, t).includes(f));
   // v10.26: Святое перемирие больше не запрещает выбирать игрока целью — оно даёт 🧱 Стены +10 (см. walls)
-  const targetsOf = (S, a) => opps(S, a).filter(o => !truce(S, a, o));
-  const noTargetWhy = () => 'соперники — единоверцы';
+  const targetsOf = (S, a) => (truceNow(S) ? [] : opps(S, a).filter(o => !truce(S, a, o))); // 11.7: Королевский мир — первые круги ни на кого
+  const noTargetWhy = (S) => (truceNow(S) ? `Королевский мир — до ${AR(S, 'truceTo') + 1}-го круга нападать и шпионить нельзя` : 'соперники — единоверцы');
   function siegeOdds(S, a, t, bonus) {
     const A = sym(S, a, 'war') + bonus + (mods(S, a).siege || 0);
     const Dv = sym(S, t, 'war') + walls(S, t) + (mods(S, t).defense || 0) + (mods(S, t).shield || 0);
@@ -1857,8 +1919,8 @@ const Engine = (() => {
   let PROV_FROZEN = null;
   const freezeRuins = (S) => { PROV_FROZEN = new Set(); for (const q of S.players) for (const x of q.estates) if (x.ruined) PROV_FROZEN.add(x.uid); };
   const provMates = (q, d, e) => (d.p && d.t !== 'bad' && d.t !== 'hold' ? q.estates.filter(x => x !== e && !(PROV_FROZEN ? PROV_FROZEN.has(x.uid) : x.ruined) && ES(x).p === d.p).length : 0);
-  const provSyn = (q, d, e) => Math.min(R.provCap || 0, (R.provPer || 0) * provMates(q, d, e));
-  const provLab = (q, d, e) => { const n = provMates(q, d, e); return `${D.PROV[d.p].icon} ещё ${n} ${D.PROV[d.p].gen}${(R.provPer || 0) * n > (R.provCap || 0) ? ` (не больше +${R.provCap})` : ''}`; };
+  const provSyn = (q, d, e) => Math.min(provCapOf(q), (R.provPer || 0) * provMates(q, d, e));
+  const provLab = (q, d, e) => { const n = provMates(q, d, e); return `${D.PROV[d.p].icon} ещё ${n} ${D.PROV[d.p].gen}${(R.provPer || 0) * n > provCapOf(q) ? ` (не больше +${provCapOf(q)})` : ''}`; };
   // пара: у вас есть ещё одно (не разрушенное) владение той же провинции
   const pairOn = (q, d) => !!(d.pair && d.p && q.estates.filter(e => !e.ruined && ES(e).p === d.p).length >= 2);
   // ступень веры игрока (0 — веры нет или она не действует)
@@ -2823,7 +2885,7 @@ const Engine = (() => {
       if (S.cur === S.first) {
         S.round++;
         // обновление рынка в начале круга (поток, в правилах выключен): самая старая карта ряда замешивается в колоду, открывается новая
-        for (const [flow, row, deck, what] of [[R.courtFlow, S.courtRow, S.courtDeck, 'court'], [R.estateFlow, S.estateRow, S.estateDeck, 'estate']]) {
+        for (const [flow, row, deck, what] of [[(R.courtFlow || 0) + (AR(S, 'flow') || 0), S.courtRow, S.courtDeck, 'court'], [(R.estateFlow || 0) + (AR(S, 'flow') || 0), S.estateRow, S.estateDeck, 'estate']]) {
           for (let k = 0; k < (flow || 0) && row.length && deck.length; k++) {
             const id = row.shift(); if (deck.length) row.push(deck.pop()); mixIn(S, deck, id);
             log(S, `Рынок обновился: «${(what === 'court' ? D.COURT[id] : D.ESTATES[id]).name}» ${what === 'court' ? 'замешана' : 'замешано'} в колоду`, null, 'market');
@@ -3558,6 +3620,11 @@ const Engine = (() => {
         const n = m[k];
         switch (k) {
           case 'startGold': v += n * T; break;
+          case 'provCapPlus': { // 11.7, Кадастр: потолок бонуса провинции выше — по нынешним владениям провинций (+ запас на будущие)
+            const cap = provCapOf(p), per = R.provPer || 0;
+            for (const pv in D.PROV) { const xs = p.estates.filter(e => !e.ruined && ES(e).p === pv && ES(e).t !== 'bad'); const k = xs.length - 1; if (k <= 0) continue; const ex = Math.max(0, Math.min(cap + n, per * k) - Math.min(cap, per * k)); v += ex * T * xs.reduce((t, e) => t + pOwn(ES(e).n || []), 0); }
+            v += n * T * 0.15; break;
+          }
           case 'marketDiscount': v += n * T * 0.6; break;
           case 'courtCheap': v += n * T * 0.3; break;
           case 'greenBonus': v += n * T * (est('craft').reduce((t, e) => t + pOwn(ES(e).n), 0) + 0.1); break;
@@ -4397,6 +4464,11 @@ const Engine = (() => {
     },
     decide(S, p, q) {
       switch (q.type) {
+        case 'disc': { // 11.7: открытие — самое ценное до конца партии
+          let best = q.options[0], bv = -1e9;
+          for (const id of q.options) { const v = this.modValue(S, p, D.DISC[id].mods || {}, {}); if (v > bv) { bv = v; best = id; } }
+          return best;
+        }
         case 'freeSiege': { // Вольфрада: нападать, если ожидаемая добыча больше риска отдать 3🪙
           let best = -1, bv = 0.5;
           for (const o of q.options) { const t = S.players[o.i]; const v = o.p * this.siegeSwing(S, p, t).v - (1 - o.p) * (q.fee || 3); if (o.loot && v > bv) { bv = v; best = o.i; } }
@@ -4585,6 +4657,7 @@ const Engine = (() => {
     nmG, shortG, canOwnEstate, plotSlots, seatMax, fairLimit, fairOf, isCursed, cursed, sinned, sinCount, sinsOf, migrate, sinCond, sinTake, sinCheck, takeSin, marketOk, sinPurge, sinPurgeBlock, resolveBedas, bedaHit,
     rollPreview, RIT, ritualOn, ritualsFor, ritualsOf, ritualBlock, startRitual, doRitual, ritualProgress, ritualCost, ritualCardOpts, ritualCardsHave, ritualEstOpts, faithDone, ownCards, sinSafe,
     stageOf, hitsRoll, swapOwnOpts, swapRowOpts, swapDiff, // v10.22
+    anomOf, AR, discOf, discRounds, provCapOf, truceNow, discPick: (...a) => discPick(...a), // 11.7
     houseActOf, houseActBlock, houseAct, takeLoan, loanBlock, cycleCard, cycleBlock, cycleTrashNext, swapMarket, swapBlock, swapRow, swapHand, freePurgeOn, delistBlock, delistCard, delistOptions, delistLeft, depositBlock, depositGold, miraclesOf, miraclesOn, miracleOn, deckTopOf, borrowIdx, handFree, upkeepCost, extraCost, goalShort, attackOdds, rite, riteBlock, faithStage, faithCandles, oathBuy, oathPlay, canSeat, seatFromDiscard, unseatOptions, handSize, siegeOdds, razeOdds, spyInfo, capturable, destroyable, targetsOf, sameFaith, truce, buyAction, canBuyAction, extraOn, behindLeader, hireFree, pRoll, estateIncome, nm, ES, Bot, rnd, PERSONAS, NATURAL,
   };
 })();
