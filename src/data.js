@@ -56,7 +56,7 @@ const DATA = (() => {
     seatGold: 0,          // добавка тем, кто ходит не первым (в короткой партии давала второму слишком много)
     vassalUpkeep: 1, lordUpkeep: 2, greatUpkeep: 4, // содержание в начале хода (v10.24, решение владельца): каждый вассал 1🪙, барон 2🪙, герцог 4🪙
     catchupGap: 1, catchupHireOnly: true, catchupFrom: 6, catchupTier: 'v', catchupOff: 'balance', // догоняющий наём: если в начале круга у лидера 6+ знамён, кто отстаёт — в этом круге может нанять ещё одного вассала; с «Балансом» вместо него Зависть и Поддержка
-    unionGold: 3, unionFirst: 2, unionSyms: 2,  // союз: +3🪙 сразу, первый в провинции за столом ещё +2🪙; 2 значка провинции
+    provPer: 1, provCap: 3, // 11.6 (очередь 7, решение владельца 1А): бонус провинции — владение сработало: +1🪙 за каждое другое ваше владение той же провинции, не больше +3 (модуль «Союзы» убран)
     faithInGame: 4, faithStage2: 3, faithStage3: 5, renounceCost: 3, // 11.4: в партии 4 случайные веры из 10; ступени II и III — при 🕯3 и 🕯5; отречение −3🪙
     ritualCards: 5, ritualEstates: 5, ritualAlms: 20, // 11.4: ритуал — 5 карт ролей веры и 5 владений уходят из игры, самому бедному сопернику 20🪙 (цена барона)
     basicStock: {},       // отдельного запаса «всегда в продаже» больше нет: Пашня, Пекарня и Каменная стена — обычные карты колоды владений
@@ -74,10 +74,10 @@ const DATA = (() => {
   };
 
   const PROV = {
-    N: { name: 'Север', gen: 'Севера', icon: '🏔', union: '⚔️⚔️', sym: 'war' },
-    S: { name: 'Юг', gen: 'Юга', icon: '🌾', union: '⚖️⚖️', sym: 'trade' },
-    E: { name: 'Восток', gen: 'Востока', icon: '🔮', union: '📜📜', sym: 'sci' },
-    W: { name: 'Запад', gen: 'Запада', icon: '🌲', union: '🔗🔗', sym: 'int' },
+    N: { name: 'Север', gen: 'Севера', icon: '🏔', sym: 'war' },
+    S: { name: 'Юг', gen: 'Юга', icon: '🌾', sym: 'trade' },
+    E: { name: 'Восток', gen: 'Востока', icon: '🔮', sym: 'sci' },
+    W: { name: 'Запад', gen: 'Запада', icon: '🌲', sym: 'int' },
   };
 
   const ETYPE = {
@@ -121,6 +121,11 @@ const DATA = (() => {
     orchard: { name: 'Яблоневый сад', n: [10], t: 'land', inc: 3, cost: 3, p: 'W', copies: 3, pair: 2 },
     den: { name: 'Притон', n: [10], t: 'raid', inc: 3, cost: 3, p: 'W', sym: 'int', copies: 3 },
     port: { name: 'Пристань контрабандистов', n: [11, 12], t: 'raid', inc: 3, cost: 4, p: 'W', sym: 'trade', copies: 3 },
+    // 11.6 (очередь 7, решение 2А): Востоку и Западу — по 2 владения, чтобы в каждой провинции было по 5 видов
+    herbvillage: { name: 'Слобода знахарей', n: [2], t: 'land', inc: 1, cost: 1, p: 'E', copies: 3 },
+    alchemy: { name: 'Алхимическая лаборатория', n: [7], t: 'craft', inc: 3, cost: 4, p: 'E', sym: 'sci', copies: 3 },
+    lumbermill: { name: 'Лесопилка', n: [5], t: 'craft', inc: 2, cost: 2, p: 'W', copies: 3 },
+    shipwood: { name: 'Корабельный лес', n: [8], t: 'land', inc: 2, cost: 3, p: 'W', copies: 3 },
     thieves: { name: 'Гильдия воров', n: [5], t: 'hold', inc: 2, cost: 7, p: 'W', copies: 4, mods: { redBonus: 1 }, ptext: 'ваши 🟥 Набеги забирают на 1🪙 больше' },
     embassy: { name: 'Посольство', n: [1, 2], t: 'hold', inc: 1, cost: 6, p: 'W', copies: 4, mods: { courtCheap: 1 }, ptext: 'карты двора вам на 1🪙 дешевле' },
 
@@ -157,7 +162,8 @@ const DATA = (() => {
     meadery: { name: 'Ягодная поляна', n: [2], t: 'land', inc: 1, cost: 2, p: 'W', house: 'bear' }, // v10.27: на 2 (было на 2 и 5)
     sacredgrove: { name: 'Священная роща', n: [3], t: 'land', inc: 0, temp: { faith: 2 }, cost: 3, p: 'W', sym: 'faith', house: 'bear' },
     royalgarden: { name: 'Королевский сад', n: [1], t: 'craft', inc: 1, fairCourt: 1, cost: 1, p: 'S', house: 'lion' },
-    palacekitchen: { name: 'Дворцовая кухня', n: [2, 3], t: 'craft', per: 'hand', perN: 1, cost: 2, p: 'S', house: 'lion' },
+    palacekitchen: { name: 'Дворцовая кухня', n: [3], // 11.6: на 3 (было 2–3)
+      t: 'craft', per: 'hand', perN: 1, cost: 2, p: 'S', house: 'lion' },
     throneroom: { name: 'Тронный зал', n: [5, 6], t: 'land', inc: 2, courtDisc: 2, cost: 3, p: 'S', sym: 'trade', walls: 2, house: 'lion' }, // v10.27: Земля (было Ремесло)
     poisongarden: { name: 'Сад ядов', n: ['дубль'], dbl: true, t: 'land', inc: 5, cost: 1, p: 'N', house: 'rose' },
     whisperhouse: { name: 'Дом шёпота', n: [6, 7], t: 'craft', inc: 0, spy: [1, 'steal', 2], cost: 2, p: 'N', house: 'rose' },
@@ -166,7 +172,8 @@ const DATA = (() => {
     dawntemple: { name: 'Храм зари', n: [3], t: 'land', per: 'faith', perN: 1, temp: { faith: 1 }, cost: 2, p: 'E', house: 'sun' }, // v10.27: Земля (было Ремесло); 11.5: на 3 (было 2–3)
     belltower: { name: 'Колокольня', n: [9, 10], t: 'land', inc: 2, perStage: 1, cost: 3, p: 'E', sym: 'faith', walls: 2, house: 'sun' }, // v10.27: Земля (было Ремесло); 11.5: на 9–10 (было 5–6)
     // 11.5 (очередь 6): Дом Быка — ремёсла, Дом Ворона — беды
-    bull_tannery: { name: 'Дубильня', n: [2, 3], t: 'craft', inc: 2, cost: 1, p: 'N', house: 'bull' },
+    bull_tannery: { name: 'Дубильня', n: [3], t: 'craft', inc: 1, // 11.6: на 3, +1🪙 (было 2–3, +2🪙)
+      cost: 1, p: 'N', house: 'bull' },
     bull_forge: { name: 'Горн мастеров', n: [4, 5], t: 'craft', per: 'craft', perN: 1, cost: 2, p: 'N', house: 'bull' },
     bull_guild: { name: 'Цеховой двор', n: [6, 8], t: 'land', inc: 2, cost: 3, p: 'N', sym: 'trade', walls: 2, house: 'bull' },
     raven_nest: { name: 'Воронье гнездо', n: [1, 2], t: 'land', inc: 2, cost: 1, p: 'W', house: 'raven' },
@@ -355,8 +362,8 @@ const DATA = (() => {
       name: 'Дом Волка', short: 'Волки', gen: 'Волков', dat: 'Волкам', sigil: '🐺', path: 'Война', dir: 'war',
       about: 'Северные лорды, живут войной. Герб — волк.',
       ability: 'Каждое ваше нападение +2⚔️. Боевой клич: в начале хода +2⚔️ до конца хода.',
-      mods: { siege: 2, warCry: 2 }, gold: 4, // 11.5: боевой клич (решение владельца), золото 4 (было 0)
-      act: { name: 'Ночной набег', cost: 3, fx: [['siege', 1]], needs: 'sieges' },
+      mods: { siege: 2, warCry: 2 }, gold: 6, // 11.5: боевой клич (решение владельца); 11.6: золото 6 (было 4), «Ночной набег» 2🪙 (было 3)
+      act: { name: 'Ночной набег', cost: 2, fx: [['siege', 1]], needs: 'sieges' },
       deck: ['collector', 'wolf_hunt', 'wolf_trophy'], estates: ['huntground', 'armory', 'wolfden'], heir: 'heir_wolf', courtier: 'armsmaster',
     },
     serpent: {
@@ -371,15 +378,15 @@ const DATA = (() => {
       name: 'Дом Медведя', short: 'Медведи', gen: 'Медведей', dat: 'Медведям', sigil: '🐻', path: 'Земли и старые боги', dir: 'faith',
       about: 'Лесные бароны Севера: пашни, пасеки, священные рощи. Герб — бурый медведь.',
       ability: '🟦 Ваши Земли на вашем броске приносят +1🪙.',
-      mods: { landOwn: 1 }, gold: 2, // v10.27: было — на любом броске
-      act: { name: 'Медвежья сила', cost: 2, fx: [['goldPerLand', 1]] },
+      mods: { landOwn: 1 }, gold: 4, // v10.27: было — на любом броске; 11.6: золото 4 (было 2), «Медвежья сила» 1🪙 (было 2)
+      act: { name: 'Медвежья сила', cost: 1, fx: [['goldPerLand', 1]] },
       deck: ['collector', 'bear_honey', 'bear_sleep'], estates: ['apiary', 'meadery', 'sacredgrove'], heir: 'heir_bear', courtier: 'forester',
     },
     lion: {
       name: 'Дом Льва', short: 'Львы', gen: 'Львов', dat: 'Львам', sigil: '🦁', path: 'Двор', dir: 'trade',
       about: 'Столичная знать: приёмы, посольства, большой двор. Герб — золотой лев.',
       ability: 'Купленная карта двора сразу идёт в руку — её можно сыграть в тот же ход.',
-      mods: { courtToHand: 1 }, gold: 5,
+      mods: { courtToHand: 1 }, gold: 3, // 11.6: 3 (было 5) — бонус провинции усилил кухню и сад
       act: { name: 'Аудиенция', cost: 2, fx: [['fairCourt', 1]] },
       deck: ['collector', 'lion_pride', 'lion_grace'], estates: ['royalgarden', 'palacekitchen', 'throneroom'], heir: 'heir_lion', courtier: 'steward',
     },
@@ -388,7 +395,7 @@ const DATA = (() => {
       name: 'Дом Розы', short: 'Розы', gen: 'Роз', dat: 'Розам', sigil: '🌹', path: 'Интриги и шпионы', dir: 'int',
       about: 'Интриганы Севера: тайные письма, яды и шёпот за портьерой. Герб — алая роза.',
       ability: 'Тайная канцелярия: в начале хода — шпионаж без карты; удача — украдите 2🪙.',
-      mods: { freeSpy: 1 }, gold: 3,
+      mods: { freeSpy: 1 }, gold: 6, // 11.6: 6 (было 3)
       act: { name: 'Тайная переписка', cost: 2, fx: [['draw', 1], ['temp', 'int', 1]] },
       deck: ['collector', 'rose_whisper', 'rose_swap'], estates: ['poisongarden', 'whisperhouse', 'dovecote'], heir: 'heir_rose', courtier: 'confidante',
     },
@@ -405,8 +412,8 @@ const DATA = (() => {
       name: 'Дом Быка', short: 'Быки', gen: 'Быков', dat: 'Быкам', sigil: '🐂', path: 'Ремёсла', dir: 'trade',
       about: 'Кузнецы и цеховые мастера Севера: горны, дубильни, гильдии. Герб — чёрный бык.',
       ability: 'Цеха: 🟩 Ремёсла приносят +1🪙.',
-      mods: { greenBonus: 1 }, gold: 5,
-      act: { name: 'Внеурочная смена', cost: 3, fx: [['fire', 'craft']] },
+      mods: { greenBonus: 1 }, gold: 2, // 11.6: золото 2 (было 5), «Внеурочная смена» 5🪙 (было 3) — с бонусом провинции она приносила ~10🪙
+      act: { name: 'Внеурочная смена', cost: 5, fx: [['fire', 'craft']] },
       deck: ['collector', 'bull_hammer', 'bull_yoke'], estates: ['bull_tannery', 'bull_forge', 'bull_guild'], heir: 'heir_bull',
     },
     raven: {
@@ -533,15 +540,16 @@ const DATA = (() => {
   ban('l', 'int', 'morena', 'Морена Шёпот', 'мастер интриг', 20, { bedaGold: 2, bedaDraw: 1 }, 'Покупка соперника открыла беду — возьмите карту и +2🪙.', { needs: 'bad', black: 1 });
   ban('l', 'faith', 'clement', 'Отец Климент', 'инквизитор', 20, { sinPurge: 1 }, 'Раз в ход, без действия: уберите из игры грех из руки — он вернётся в открытые грехи.', { needs: 'faith', black: 1 });
   ban('g', 'int', 'lucrezia', 'Лукреция Отравительница', 'королева ядов', 27, { bedaRedirect: 2 }, 'Беда, открытая вашей покупкой, бьёт не вас, а соперника на ваш выбор. Вам +2🪙.', { needs: 'bad', black: 1 });
-  // очередь 7 (провинции) — наместники; пока в колоды не выходят
-  ban('v', 'sci', 'ida', 'Сестра Ида', 'библиотекарь', 8, { provBonus_E: 1 }, 'Ваши владения Востока приносят +1🪙.', { off: 'q7' });
-  ban('v', 'war', 'gunnar', 'Гуннар Хольт', 'оружейник', 8, { provBonus_N: 1 }, 'Ваши владения Севера приносят +1🪙.', { off: 'q7' });
-  ban('v', 'int', 'sabina', 'Госпожа Сабина', 'хозяйка соглядатаев', 8, { provBonus_W: 1 }, 'Ваши владения Запада приносят +1🪙.', { off: 'q7' });
-  ban('v', 'faith', 'emmerich', 'Брат Эммерих', 'паломник', 8, { provBonus_S: 1 }, 'Ваши владения Юга приносят +1🪙.', { off: 'q7' });
-  ban('l', 'sci', 'theodor', 'Теодор Учёный', 'наместник Востока', 20, { provBonus_E: 2 }, 'Ваши владения Востока приносят +2🪙.', { off: 'q7' });
-  ban('l', 'war', 'hagen', 'Хаген Железнобокий', 'наместник Севера', 20, { provBonus_N: 2 }, 'Ваши владения Севера приносят +2🪙.', { off: 'q7' });
-  ban('l', 'int', 'rowena', 'Леди Ровена', 'наместница Запада', 20, { provBonus_W: 2 }, 'Ваши владения Запада приносят +2🪙.', { off: 'q7' });
-  ban('l', 'faith', 'sebastian', 'Аббат Себастьян', 'настоятель Юга', 20, { provBonus_S: 2 }, 'Ваши владения Юга приносят +2🪙.', { off: 'q7' });
+  // очередь 7 (провинции) — наместники и вассалы провинций
+  // 11.6 (очередь 7, решение 5А): знамёна провинций вернулись — надбавка к бонусу провинции (и при одном владении)
+  ban('v', 'sci', 'ida', 'Сестра Ида', 'библиотекарь', 8, { provBonus_E: 1 }, 'Бонус провинции Востока у вас +1🪙 — даже при одном владении.');
+  ban('v', 'war', 'gunnar', 'Эйвинд Хольт', 'оружейник', 8, { provBonus_N: 1 }, 'Бонус провинции Севера у вас +1🪙 — даже при одном владении.'); // 11.6: был Гуннар Хольт — Гуннар теперь наследник Быков
+  ban('v', 'int', 'sabina', 'Госпожа Сабина', 'хозяйка соглядатаев', 8, { provBonus_W: 1 }, 'Бонус провинции Запада у вас +1🪙 — даже при одном владении.');
+  ban('v', 'faith', 'emmerich', 'Брат Эммерих', 'паломник', 8, { provBonus_S: 1 }, 'Бонус провинции Юга у вас +1🪙 — даже при одном владении.');
+  ban('l', 'sci', 'theodor', 'Теодор Учёный', 'наместник Востока', 20, { provBonus_E: 2 }, 'Бонус провинции Востока у вас +2🪙 — даже при одном владении.');
+  ban('l', 'war', 'hagen', 'Хаген Железнобокий', 'наместник Севера', 20, { provBonus_N: 2 }, 'Бонус провинции Севера у вас +2🪙 — даже при одном владении.');
+  ban('l', 'int', 'rowena', 'Леди Ровена', 'наместница Запада', 20, { provBonus_W: 2 }, 'Бонус провинции Запада у вас +2🪙 — даже при одном владении.');
+  ban('l', 'faith', 'sebastian', 'Аббат Себастьян', 'настоятель Юга', 20, { provBonus_S: 2 }, 'Бонус провинции Юга у вас +2🪙 — даже при одном владении.');
   // убраны в 11.2 (решение владельца): в колоды не выходят; в старых сохранениях доигрываются как были
   ban('v', 'trade', 'frida', 'Фрида Шёлковая', 'торговка тканями', 12, { craftIncome: 1 }, 'В начале хода +1🪙 за каждые 2 ваших 🟩 Ремесла.', { off: true });
   ban('l', 'war', 'bertrand', 'Бертран Рыжий', 'капитан наёмников', 19, { redBonus: 2 }, '🟥 Набеги забирают +2🪙.', { off: true });
@@ -822,7 +830,6 @@ const DATA = (() => {
   function reqText(req) {
     const parts = [];
     for (const s of SYMS) if (req && req[s]) parts.push(SYM[s].repeat(req[s]));
-    if (req && req.unions) parts.push(`${req.unions} союза`);
     return parts.join(' ');
   }
 
@@ -833,7 +840,6 @@ const DATA = (() => {
     faith: { name: 'Вера', short: 'Вера', icon: '🕯', desc: '10 вер, в партии — 4 случайные. Принимают бесплатно, по условию веры. У каждой — три ступени блага, обряд, обет, две карты веры для того, кто примет её первым, и ритуал: чудо до конца игры.' },
     plots: { member: 'court', hidden: true, name: 'Замыслы', short: 'Двор', icon: '🪑', ownIcon: '⏳', desc: 'Карты с ⏳ и замыслом можно отложить рубашкой вверх ради усиленного эффекта.' },
     seats: { member: 'court', hidden: true, name: 'Придворные', short: 'Двор', icon: '🪑', ownIcon: '🪑', desc: 'Карту можно не сыграть, а посадить ко двору ради постоянного свойства. Мест: 2 + 1 за каждого барона.' },
-    unions: { hidden: true, name: 'Союзы провинций', short: 'Союзы', icon: '🏔', desc: 'Каждые 3 владения провинции — союз: 2 значка и золото сразу.' },
     balance: { hidden: true, name: 'Зависть и поддержка', short: 'Баланс', icon: '🫱', desc: 'Лидер по знамёнам платит, отстающие получают золото.' },
     // v10.25 (решение владельца): «Вражда» разделена на четыре модуля — Осады, Шпионаж, Беды, Твердыни
     sieges: { name: 'Осады', short: 'Осады', icon: '⚔️', desc: 'Нападения на владения: победа — владение соперника в руинах и 2🪙 с него. Защита — 🧱 Стены.' },
@@ -859,11 +865,11 @@ const DATA = (() => {
   const PRESETS = {
     intro: { name: 'Знакомство', desc: 'Первая партия: владения, карты двора и вассалы, цель — 6 вассалов. Вдвоём берите Оленей и Львов — это равная пара.', modules: [] },
     basic: { name: 'Базовая', desc: 'Владения, карты двора, вассалы и бароны. Цель — 6 вассалов и 4 барона.', modules: ['lords'] },
-    full: { name: 'Полная', desc: 'Все правила. Цель — 6 вассалов, 4 барона и 2 герцога.', modules: MODULE_KEYS.filter(k => k !== 'balance' && k !== 'unions' && !RULES.off11.includes(k)) },
+    full: { name: 'Полная', desc: 'Все правила. Цель — 6 вассалов, 4 барона и 2 герцога.', modules: MODULE_KEYS.filter(k => k !== 'balance' && !RULES.off11.includes(k)) },
   };
   // что без модуля теряет смысл: такие Дома недоступны, такие карты убираются из колод
   const NEEDS = {
-    house: { wolf: 'sieges', rose: 'spy', moon: 'plots', eagle: 'unions', sun: 'faith', raven: 'bad' },
+    house: { wolf: 'sieges', rose: 'spy', sun: 'faith', raven: 'bad' },
     court: { siegeband: 'sieges', wolfpack: 'sieges', sappers: 'sieges', pickpocket: 'spy', saboteur: 'spy', blackmailer: 'spy', briber: 'spy',
       ballista: 'sieges', ram: 'sieges', catapult: 'sieges', siegetower: 'sieges', trebuchet: 'sieges', interceptor: 'spy', torchman: 'spy', courtesan: 'spy', agitator: 'spy', recruiter: 'spy',
       pr_grain: 'faith', pr_bounty: 'faith', pr_star: 'faith', pr_seer: 'faith', pr_flame: 'faith', pr_blade: 'faith', pr_shade: 'faith', pr_circle: 'faith', pr_cathedral: 'faith', pr_ash: 'faith', pr_harvest: 'faith', pr_mercy: 'faith',

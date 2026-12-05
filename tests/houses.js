@@ -25,9 +25,9 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   ok('Роза: в начале хода шпионаж без карты — окно выбора цели', /Шпионаж: украсть 2/.test(t1), t1.slice(0, 90));
   await pick(/Отказаться/); await p.waitForTimeout(500);
   ok('мой ход', await myTurn());
-  // 2. стол: Сад ядов — «дубль», Дом шёпота — значок шпиона, а не «+0»
+  // 2. стол: Сад ядов — «дубль» (+5 и бонус провинции +2: у Роз ещё 2 владения Севера — 11.6), Дом шёпота — значок шпиона, а не «+0»
   const tiles = await me(() => [...document.querySelectorAll('.tile')].filter(t => t.closest('.myzone, .me, .mine') || true).map(t => t.innerText.replace(/\s+/g, ' ').trim()));
-  ok('плитки: Сад ядов на дубле +5, Дом шёпота без «+0»', tiles.some(x => /дубль/.test(x) && /\+5/.test(x)) && !tiles.some(x => /6–7/.test(x) && /\+0/.test(x)), tiles.join(' | '));
+  ok('плитки: Сад ядов на дубле +7, Дом шёпота без «+0»', tiles.some(x => /дубль/.test(x) && /\+7/.test(x)) && !tiles.some(x => /6–7/.test(x) && /\+0/.test(x)), tiles.join(' | '));
   // 3. Спячка: до броска — без броска, +2🪙 за Землю
   await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; a.estates = [{ uid: 9001, id: 'apiary' }, { uid: 9002, id: 'meadery' }, { uid: 9003, id: 'poisongarden' }]; a.gold = 10; a.hand = ['bear_sleep', 'tax', 'tax']; V.redraw(); });
   await p.waitForTimeout(400);
