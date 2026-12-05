@@ -57,7 +57,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.4.2'; // Ансельм Мудрый: +1 карта в руку и раз в ход карта из сброса в руку (было как у Иланны). 11.4.1 — Сборщик податей: +2🪙 за каждую «Подать», сыгранную в этот ход. Беглый монах: подсказки «убрать из игры», кнопки у странников во «Дворе». фон рисунков карт веры — по цвету роли (было бирюзовое «вера» у всех); заголовки вер в каталоге — ровно. Партия не встаёт, когда из ряда странников уходит карта в начале круга. 11.4 — очередь 5: 10 новых вер и ритуалы за один ход
+  const VERSION = '11.4.3'; // Сохранение не пропадает, если на раскладке из игры ушла беда-карта двора. 11.4.2 — Ансельм Мудрый: +1 карта в руку и раз в ход карта из сброса в руку (было как у Иланны). 11.4.1 — Сборщик податей: +2🪙 за каждую «Подать», сыгранную в этот ход. Беглый монах: подсказки «убрать из игры», кнопки у странников во «Дворе». фон рисунков карт веры — по цвету роли (было бирюзовое «вера» у всех); заголовки вер в каталоге — ровно. Партия не встаёт, когда из ряда странников уходит карта в начале круга. 11.4 — очередь 5: 10 новых вер и ритуалы за один ход
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -5268,7 +5268,7 @@
       const of = (src) => (v) => { const id = v && typeof v === 'object' ? v.id : v; return !!src[id]; };
       const C = of(D.COURT), Es = of(D.ESTATES), B = of(D.BAN);
       const all = (a, ok) => a == null || (Array.isArray(a) && a.every(ok));
-      const rows = { courtDeck: C, courtRow: C, estateDeck: Es, estateRow: Es, holdDeck: Es, holdRow: Es, vDeck: B, vRow: B, lDeck: B, lRow: B, gDeck: B, gRow: B, destroyed: Es };
+      const rows = { courtDeck: C, courtRow: C, estateDeck: Es, estateRow: Es, holdDeck: Es, holdRow: Es, vDeck: B, vRow: B, lDeck: B, lRow: B, gDeck: B, gRow: B, destroyed: (v) => Es(v) || C(v) }; // 11.4.3: из игры уходят и беды-карты двора (Поджог, Клевета…) — раньше такая партия считалась «из прошлой версии» и пропадала
       const own = { hand: C, deck: C, discard: C, inPlay: C, plots: C, seats: C, trashed: C, sins: C, vassals: B, lords: B, greats: B, estates: Es };
       return Object.keys(rows).every(k => all(x[k], rows[k])) && Object.values(x.faithPool || {}).every(a => all(a, C))
         && (x.players || []).every(p => D.HOUSES[p.house] && Object.keys(own).every(k => all(p[k], own[k])));
