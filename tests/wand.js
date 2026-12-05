@@ -47,6 +47,33 @@ const dev = process.argv[2] || 'i15';
   const pop = await p.evaluate(async () => { const V = window.__VD, S = V.S, o = S.players.find(q => q.i !== V.ME); const id = S.wRow[0]; o.wand = o.wand || []; o.wand.push(id); S.wRow.splice(0, 1); V.ev('regalia', { p: o.i, id, tier: 'w', cost: 10 }); let t = ''; for (let k = 0; k < 30 && !/Наняли странника/.test(t); k++) { await new Promise(r => setTimeout(r, 100)); t = [...document.querySelectorAll('.cpop')].map(e => e.textContent).join(' ').replace(/\s+/g, ' '); } return (t.match(/Наняли странника.{0,60}?\d\/\d/) || [''])[0] || ('нет всплывашки: ' + t.slice(0, 120)); });
   ok('соперник нанял странника — подпись без счёта знамён', /Наняли странника.*1\/2$/.test(pop), pop);
   await shot('4-opp');
+  // 11.4.1: новый круг — из ряда странников ничего не взяли, первая карта уходит в колоду. Подсказка и карта посреди стола
+  // принимали странника за владение — ошибка обрывала ход, и партия вставала (замечание владельца)
+  await p.evaluate(() => { for (const s of document.querySelectorAll('.scrim')) if (s.close) s.close(); }); await p.waitForTimeout(300);
+  const rf0 = await p.evaluate(() => { const V = window.__VD, S = V.S; window.__rfDone = false; const out = S.wRow[0]; S.refreshDue = ['w']; Engine._t.refreshRows(S).then(() => { window.__rfDone = true; }, (e) => { window.__rfDone = 'err: ' + e.message; }); return out; });
+  await p.waitForTimeout(700);
+  const rfMid = await p.evaluate(() => { const c = document.querySelector('.rf-out'); const w = document.querySelector('.cmid.rf .why, .cfoot .why'); return { card: !!c, why: w ? w.innerText.replace(/\s+/g, ' ') : '' }; });
+  for (let i = 0; i < 40 && !(await p.evaluate(() => window.__rfDone)); i++) { await p.evaluate(() => { const c = document.querySelector('[data-act="refresh-tap"]'); if (c) c.click(); }); await p.waitForTimeout(200); }
+  const rf1 = await p.evaluate((out) => ({ done: window.__rfDone, gone: !window.__VD.S.wRow.includes(out), row: window.__VD.S.wRow.length }), rf0);
+  ok('новый круг: странник ушёл из ряда без ошибки, ряд добран', rf1.done === true && rf1.gone && rf1.row === 3, JSON.stringify(rf1) + ' ' + JSON.stringify(rfMid));
+  ok('посреди стола — уходящий странник с подписью «ряд странников»', !rfMid.card || /странников/.test(rfMid.why), JSON.stringify(rfMid));
+  await p.waitForTimeout(400);
+  // 11.4.1: Беглый монах — подсказка, кнопка и окно говорят «убрать из игры», а не «сбросить» (замечание владельца)
+  await p.evaluate(() => { for (const s of document.querySelectorAll('.scrim')) if (s.close) s.close(); const c = document.querySelector('.drawer [data-act="drawer-close"]'); if (c) c.click(); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { const V = window.__VD, a = V.S.players[V.ME]; a.wand = ['w_monk']; a.turn.cycled = false; a.turn.cycledN = 0; a.hand = ['tax', 'scribe', 'spicer']; a.deck = ['herald', 'herald', 'herald']; V.redraw(); });
+  await p.waitForTimeout(500);
+  const mk1 = await p.evaluate(() => [...document.querySelectorAll('.exline [data-act="ex"], .turnrow [data-act="ex"]')].filter(x => x.dataset.k === 'cycle').map(x => x.innerText.replace(/\s+/g, ' ')).join('|'));
+  ok('монах: «Ещё можно» — «убрать», не «сбросить»', /убрать/i.test(mk1) && !/сбросить/i.test(mk1), mk1);
+  const myb2 = await p.$('.myb'); if (myb2) { await myb2.click(); await p.waitForTimeout(700); }
+  const mk2 = await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const b = s && s.querySelector('[data-act="cycle"]'); return b ? b.innerText.replace(/\s+/g, ' ') : ''; });
+  ok('монах: кнопка в «Дворе» — «Убрать карту из игры, взять новую»', /Убрать карту из игры/.test(mk2), mk2);
+  await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const b = s && s.querySelector('[data-act="cycle"]'); if (b) b.click(); }); await p.waitForTimeout(700);
+  const mk3 = await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return s ? s.innerText.replace(/\s+/g, ' ').slice(0, 200) : ''; });
+  ok('монах: окно — «Беглый монах: какую карту убрать из игры?»', /Беглый монах: какую карту убрать из игры/.test(mk3) && /уйдёт из игры/.test(mk3), mk3);
+  await shot('5-monk');
+  await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const o = s && s.querySelector('.optlist [data-i], .optlist [data-v]'); if (o) o.click(); const k = s && s.querySelector('[data-ok]'); if (k && !k.disabled) k.click(); }); await p.waitForTimeout(800);
+  const mk4 = await p.evaluate(() => { const V = window.__VD, a = V.S.players[V.ME]; return { tr: (a.trashed || []).slice(), hand: a.hand.length }; });
+  ok('монах: выбранная карта — в «Убраны из игры», рука та же', mk4.tr.length >= 1 && mk4.hand === 3, JSON.stringify(mk4));
   ok('ошибок нет', !errs.length, errs.slice(0, 3).join(' | '));
   console.log(`[${dev}${big ? ', большой экран' : ''}]\n` + res.join('\n'));
   console.log(res.some(r => r.startsWith('FAIL')) ? 'ЕСТЬ ОШИБКИ' : 'ВСЁ ПРОШЛО');

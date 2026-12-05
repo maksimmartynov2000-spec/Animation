@@ -272,6 +272,13 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a] = S.players; a.hand = ['collector']; await E.play(S, a, 0, { plot: true }); eq(a.plots.length, 1, 'отложили ⏳');
     a.turn.rolled = true; E.endTurn(S, a); S.cur = 0; const g0 = a.gold; await E.startOfTurn(S, a); eq(a.gold - g0, 5, '⏳ сработал в начале следующего хода: +5'); ok(a.discard.includes('collector'), 'потом — в сброс');
   }
+  { // 11.4.1: Сборщик податей — +2🪙 за каждую «Подать», сыгранную в этот ход до него; без Подати — 0
+    const S = mk(), [a] = S.players; a.hand = ['tax', 'tax', 'collector']; a.inPlay = []; a.turn.played = []; const g0 = a.gold;
+    await E.play(S, a, 0); await E.play(S, a, 0); const g1 = a.gold; await E.play(S, a, 0);
+    eq(a.gold - g1, 4, 'Сборщик после двух Податей: +4🪙'); eq(a.gold - g0, 6, 'за ход: 1+1+4');
+    const S2 = mk(), [b] = S2.players; b.hand = ['collector']; b.inPlay = []; b.turn.played = []; const h0 = b.gold; await E.play(S2, b, 0); eq(b.gold - h0, 0, 'Сборщик без Податей: 0');
+    const S3 = mk(), [c] = S3.players; c.hand = ['collector', 'scribe', 'tax', 'tax']; c.inPlay = []; c.turn.played = []; eq(D.COURT[c.hand[E.Bot.orderIndex(S3, c)]].name === 'Сборщик податей', false, 'бот не начинает со Сборщика');
+  }
   { // замысел 🎲 на чужом броске + засада
     const S = mk(), [a, b] = S.players; a.hand = ['sappers']; await E.play(S, a, 0, { plot: true }); const pl = a.plots[0]; ok(pl.kind === 'on' && pl.on.dice === 'odd', 'Подкопщики: замысел на «оба нечётные»');
     let ga = a.gold, gb = b.gold; await T.fire(S, 'roll', { p: b, vals: [3, 4], total: 7 }); ok(a.plots.length === 1 && a.gold === ga, 'соседние числа — не «оба нечётные»: замысел ждёт');
@@ -1167,9 +1174,10 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     eq(a.gold - g0, 4, 'Евфросиния: +2🪙 за каждую Отставку'); }
   { // Беглый монах: первая замена за ход убирает карту из игры
     const S = mk(), [a] = S.players; S.cur = 0; a.wand = ['w_monk']; a.hand = ['tax', 'scribe']; a.deck = Array(5).fill('scribe'); a.discard = [];
+    ok(E.cycleTrashNext(S, a), 'монах: подсказка знает, что карта уйдёт из игры');
     ok((await E.cycleCard(S, a, 0)).ok, 'монах: замена'); ok(a.trashed.includes('tax') && !a.discard.includes('tax') && a.hand.length === 2, 'монах: заменённая Подать — из игры, новая карта в руке');
     ok(!(await E.cycleCard(S, a, 0)).ok, 'монах: одна замена за ход');
-    const S2 = mk(), [c] = S2.players; c.wand = ['w_scribe']; c.hand = ['tax']; c.deck = ['scribe', 'scribe']; c.discard = []; await E.cycleCard(S2, c, 0); ok(c.discard.includes('tax') && !c.trashed.includes('tax'), 'книжник: замена — в сброс, не из игры'); }
+    const S2 = mk(), [c] = S2.players; c.wand = ['w_scribe']; c.hand = ['tax']; c.deck = ['scribe', 'scribe']; c.discard = []; ok(!E.cycleTrashNext(S2, c), 'книжник: подсказка — «сбросить»'); await E.cycleCard(S2, c, 0); ok(c.discard.includes('tax') && !c.trashed.includes('tax'), 'книжник: замена — в сброс, не из игры'); }
   { // Пилигрим: ход без покупок и найма — +4🪙 и ещё карта в руку
     const hand = async (pil, did) => { const S = mk(), [a] = S.players; S.cur = 0; a.turn.rolled = true; a.turn.did = did; a.wand = pil ? ['w_pilgrim'] : []; a.deck = Array(15).fill('tax'); const g0 = a.gold; await T.afterTurn(S, a); return [a.gold - g0, a.hand.length]; };
     const [g0, h0] = await hand(false, {}), [g1, h1] = await hand(true, {}), [g2, h2] = await hand(true, { market: true }), [g3, h3] = await hand(true, { hire: true });

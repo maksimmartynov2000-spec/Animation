@@ -9,7 +9,8 @@ const Engine = (() => {
   function setHooks(h) { HOOKS = h || {}; }
   const CAP = (x) => (R.courtCapOff ? Infinity : x); // «макс.» на разовых картах двора
   // S.sim — партия-«прикидка» сильного бота: без событий, журнала и пауз
-  function emit(S, type, data) { if (S.players) goldTrack(S); if (HOOKS.event && !S.sim) HOOKS.event(S, type, data); }
+  // 11.4.1: ошибка в подсказке или анимации экрана не должна обрывать ход — сообщаем о ней отдельно, партия идёт дальше
+  function emit(S, type, data) { if (S.players) goldTrack(S); if (HOOKS.event && !S.sim) { try { HOOKS.event(S, type, data); } catch (e) { setTimeout(() => { throw e; }, 0); } } }
   // 11.3: золото, полученное за ход, — у того, чей ход (условие Алчности); считается при каждой записи журнала и каждом событии
   function goldTrack(S) { const c = S.players[S.cur]; if (c && c.turn && c.turn.gLast != null) { if (c.gold > c.turn.gLast) c.turn.gain = (c.turn.gain || 0) + c.gold - c.turn.gLast; c.turn.gLast = c.gold; } }
   // ---------- 11.0: триггеры (замыслы, беды, аномалии, открытия) ----------
@@ -1563,6 +1564,8 @@ const Engine = (() => {
     if (!handFree(p).length) return 'В руке нет карт';
     return null;
   }
+  // 11.4.1: следующая замена уберёт карту из игры (Беглый монах), а не в сброс — для подсказок и окна выбора
+  function cycleTrashNext(S, p) { const m = mods(S, p); return (p.turn.cycledN || (p.turn.cycled ? 1 : 0)) < (m.cycleTrash || 0); }
   async function cycleCard(S, p, idx) {
     const why = cycleBlock(S, p);
     if (why) return { ok: false, why };
@@ -3222,7 +3225,7 @@ const Engine = (() => {
             case 'discount': v += a * 0.6; break;
             case 'fairCourt': v += a * 1.4; break;
             case 'stageGold': v += faithsOf(S, p).length ? a * faithStage(S, p) : 0; break;
-            case 'perPlayed': v += b * Math.max(0.6, Math.min(3, p.hand.concat(p.deck).filter(id => id === a).length / Math.max(1, p.hand.length + p.deck.length) * 3)); break;
+            case 'perPlayed': v += (p.turn && p.turn.played && p.turn.played.includes(a)) ? b * p.turn.played.filter(id => id === a).length : b * Math.max(0.6, Math.min(3, p.hand.concat(p.deck).filter(id => id === a).length / Math.max(1, p.hand.length + p.deck.length) * 3)); break;
             case 'regDiscount': v += a * 0.7; break;
             case 'reroll': v += 0.8; break;
             // 11.0, свита по ролям: золото к осадам и шпионажам в этот ход — если в руке есть чем нападать
@@ -3806,7 +3809,7 @@ const Engine = (() => {
         const fx = D.COURT[id].fx;
         if (fx.some(op => op[0] === 'draw' || op[0] === 'drawPerSym' || op[0] === 'drawPerStage')) return 0;
         if (fx.some(op => op[0] === 'temp')) return 1;
-        if (fx.some(op => op[0] === 'goldPerPlay')) return 5; // Прайд — последним: +1🪙 за каждую сыгранную карту
+        if (fx.some(op => op[0] === 'goldPerPlay' || op[0] === 'perPlayed')) return 5; // Прайд, Сборщик податей — последним: +1🪙 за каждую сыгранную карту
         if (fx.some(op => ['siege', 'raze', 'spy', 'plant', 'forage', 'board'].includes(op[0]))) return 4;
         if (fx.some(op => op[0] === 'trash')) return 3;
         return 2;
@@ -4495,7 +4498,7 @@ const Engine = (() => {
     nmG, shortG, canOwnEstate, plotSlots, seatMax, fairLimit, fairOf, isCursed, cursed, sinned, sinCount, sinsOf, migrate, sinCond, sinTake, sinCheck, takeSin, marketOk, sinPurge, sinPurgeBlock, resolveBedas, bedaHit,
     rollPreview, RIT, ritualOn, ritualsFor, ritualsOf, ritualBlock, startRitual, doRitual, ritualProgress, ritualCost, ritualCardOpts, ritualCardsHave, ritualEstOpts, faithDone, ownCards, sinSafe,
     stageOf, hitsRoll, swapOwnOpts, swapRowOpts, swapDiff, // v10.22
-    takeLoan, loanBlock, cycleCard, cycleBlock, swapMarket, swapBlock, swapRow, swapHand, freePurgeOn, delistBlock, delistCard, delistOptions, delistLeft, depositBlock, depositGold, miraclesOf, miraclesOn, miracleOn, deckTopOf, borrowIdx, handFree, upkeepCost, extraCost, goalShort, attackOdds, rite, riteBlock, faithStage, faithCandles, oathBuy, oathPlay, canSeat, seatFromDiscard, unseatOptions, handSize, siegeOdds, razeOdds, spyInfo, capturable, destroyable, targetsOf, sameFaith, truce, buyAction, canBuyAction, extraOn, behindLeader, hireFree, pRoll, estateIncome, nm, ES, Bot, rnd, PERSONAS, NATURAL,
+    takeLoan, loanBlock, cycleCard, cycleBlock, cycleTrashNext, swapMarket, swapBlock, swapRow, swapHand, freePurgeOn, delistBlock, delistCard, delistOptions, delistLeft, depositBlock, depositGold, miraclesOf, miraclesOn, miracleOn, deckTopOf, borrowIdx, handFree, upkeepCost, extraCost, goalShort, attackOdds, rite, riteBlock, faithStage, faithCandles, oathBuy, oathPlay, canSeat, seatFromDiscard, unseatOptions, handSize, siegeOdds, razeOdds, spyInfo, capturable, destroyable, targetsOf, sameFaith, truce, buyAction, canBuyAction, extraOn, behindLeader, hireFree, pRoll, estateIncome, nm, ES, Bot, rnd, PERSONAS, NATURAL,
   };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
