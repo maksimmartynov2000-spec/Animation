@@ -1564,6 +1564,8 @@ const Engine = (() => {
     if (!handFree(p).length) return 'В руке нет карт';
     return null;
   }
+  // 11.4.1: следующая замена уберёт карту из игры (Беглый монах), а не в сброс — для подсказок и окна выбора
+  function cycleTrashNext(S, p) { const m = mods(S, p); return (p.turn.cycledN || (p.turn.cycled ? 1 : 0)) < (m.cycleTrash || 0); }
   async function cycleCard(S, p, idx) {
     const why = cycleBlock(S, p);
     if (why) return { ok: false, why };
@@ -4496,7 +4498,7 @@ const Engine = (() => {
     nmG, shortG, canOwnEstate, plotSlots, seatMax, fairLimit, fairOf, isCursed, cursed, sinned, sinCount, sinsOf, migrate, sinCond, sinTake, sinCheck, takeSin, marketOk, sinPurge, sinPurgeBlock, resolveBedas, bedaHit,
     rollPreview, RIT, ritualOn, ritualsFor, ritualsOf, ritualBlock, startRitual, doRitual, ritualProgress, ritualCost, ritualCardOpts, ritualCardsHave, ritualEstOpts, faithDone, ownCards, sinSafe,
     stageOf, hitsRoll, swapOwnOpts, swapRowOpts, swapDiff, // v10.22
-    takeLoan, loanBlock, cycleCard, cycleBlock, swapMarket, swapBlock, swapRow, swapHand, freePurgeOn, delistBlock, delistCard, delistOptions, delistLeft, depositBlock, depositGold, miraclesOf, miraclesOn, miracleOn, deckTopOf, borrowIdx, handFree, upkeepCost, extraCost, goalShort, attackOdds, rite, riteBlock, faithStage, faithCandles, oathBuy, oathPlay, canSeat, seatFromDiscard, unseatOptions, handSize, siegeOdds, razeOdds, spyInfo, capturable, destroyable, targetsOf, sameFaith, truce, buyAction, canBuyAction, extraOn, behindLeader, hireFree, pRoll, estateIncome, nm, ES, Bot, rnd, PERSONAS, NATURAL,
+    takeLoan, loanBlock, cycleCard, cycleBlock, cycleTrashNext, swapMarket, swapBlock, swapRow, swapHand, freePurgeOn, delistBlock, delistCard, delistOptions, delistLeft, depositBlock, depositGold, miraclesOf, miraclesOn, miracleOn, deckTopOf, borrowIdx, handFree, upkeepCost, extraCost, goalShort, attackOdds, rite, riteBlock, faithStage, faithCandles, oathBuy, oathPlay, canSeat, seatFromDiscard, unseatOptions, handSize, siegeOdds, razeOdds, spyInfo, capturable, destroyable, targetsOf, sameFaith, truce, buyAction, canBuyAction, extraOn, behindLeader, hireFree, pRoll, estateIncome, nm, ES, Bot, rnd, PERSONAS, NATURAL,
   };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;

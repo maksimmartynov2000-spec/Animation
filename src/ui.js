@@ -57,7 +57,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.4.1'; // Сборщик податей: +2🪙 за каждую «Подать», сыгранную в этот ход. фон рисунков карт веры — по цвету роли (было бирюзовое «вера» у всех); заголовки вер в каталоге — ровно. Партия не встаёт, когда из ряда странников уходит карта в начале круга. 11.4 — очередь 5: 10 новых вер и ритуалы за один ход
+  const VERSION = '11.4.1'; // Сборщик податей: +2🪙 за каждую «Подать», сыгранную в этот ход. Беглый монах: подсказки «убрать из игры», кнопки у странников во «Дворе». фон рисунков карт веры — по цвету роли (было бирюзовое «вера» у всех); заголовки вер в каталоге — ровно. Партия не встаёт, когда из ряда странников уходит карта в начале круга. 11.4 — очередь 5: 10 новых вер и ритуалы за один ход
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -2313,7 +2313,7 @@
     // v10.21: раз в ход со знамён — Климент (проклятие бесплатно), Ортензия, Евстафий, Клара
     if (!E.sinPurgeBlock(S, p)) out.push({ k: 'purge', t: 'убрать грех из руки — Климент', s: 'грех', hard: true }); // 11.3: Отец Климент
     if (!E.swapBlock(S, p)) out.push({ k: 'swap', t: 'обмен с рынком', s: 'обмен' });
-    if (!E.cycleBlock(S, p)) out.push({ k: 'cycle', t: 'сбросить и взять карту', s: 'сбросить' });
+    if (!E.cycleBlock(S, p)) out.push(E.cycleTrashNext(S, p) ? { k: 'cycle', t: 'убрать карту из игры и взять новую', s: 'убрать' } : { k: 'cycle', t: 'сбросить и взять карту', s: 'сбросить' });
     if (!E.loanBlock(S, p)) out.push({ k: 'loan', t: 'взять в долг', s: 'в долг' });
     if (!E.depositBlock(S, p)) out.push({ k: 'deposit', t: '1🪙 во вклад', s: 'вклад', hard: true }); // Эльвира: напомнить перед «Завершить ход»
     if (!E.delistBlock(S, p)) out.push({ k: 'delist', t: 'снять с торгов', s: 'с торгов' });
@@ -2325,7 +2325,7 @@
     const m = (D.BAN[id] || {}).mods || {};
     const b = (act, why, label) => `<button class="btn small ${why ? '' : 'primary'}" data-act="${act}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : label}</button>`;
     if (m.loan) return b('loan', E.loanBlock(S, p), `Взять ${R.loanGold || 3}🪙 в долг`);
-    if (m.cycle) return b('cycle', E.cycleBlock(S, p), 'Сбросить карту, взять новую');
+    if (m.cycle) return b('cycle', E.cycleBlock(S, p), E.cycleTrashNext(S, p) ? 'Убрать карту из игры, взять новую' : 'Сбросить карту, взять новую');
     if (m.marketSwap) return b('swap', E.swapBlock(S, p), 'Обмен с рынком');
     if (m.deposit) return b('deposit', E.depositBlock(S, p), 'Положить 1🪙 во вклад');
     if (m.delist) { const left = E.delistLeft(S, p); return b('delist', E.delistBlock(S, p), left === 1 && m.delist > 1 ? 'Снять с торгов ещё одну' : 'Снять с торгов'); }
@@ -2342,7 +2342,9 @@
   const cardOpt = (id, value) => { const c = D.COURT[id]; return { icon: '🂠', value, html: `<b>${esc(c.name)}</b><br><span class="muted">${esc(c.bad ? c.badText || '' : D.fxText(c.fx))}</span>` }; };
   async function doCycle(p) {
     const ids = p.hand.slice();
-    const k = await choiceSheet('📜 Евстафий: какую карту сбросить?', '<p class="note">Карта уйдёт в ваш сброс, взамен возьмёте новую из колоды.</p>',
+    const gone = E.cycleTrashNext(S, p), src = E.modSources(S, p, gone ? 'cycleTrash' : 'cycle').join(', ') || (gone ? 'Беглый монах' : 'Бродячий книжник');
+    const k = await choiceSheet(gone ? `${esc(src)}: какую карту убрать из игры?` : `${esc(src)}: какую карту сбросить?`,
+      gone ? '<p class="note">Карта уйдёт из игры навсегда (в «Убраны из игры»), взамен возьмёте новую из колоды.</p>' : '<p class="note">Карта уйдёт в ваш сброс, взамен возьмёте новую из колоды.</p>',
       E.handFree(p).map(k2 => cardOpt(p.hand[k2], k2)).concat([{ icon: '✖️', value: -1, html: '<b>Не сейчас</b>' }]));
     if (k < 0 || !isMyTurn()) return;
     if (p.hand[k] !== ids[k]) { toast('Рука изменилась — выберите снова'); return; } // окно сворачивали, пока играли карты
@@ -3317,7 +3319,7 @@
     h += `<div class="sec-h"><h3>Дом и знамёна</h3><span>${E.regCount(p)}/${E.goal(S)} · действуют всегда</span></div><div class="pgrid mini">${wrap(pcard('house', p.house, { badge: dawnB(dawnOf(D.HOUSES[p.house].mods)) }), dwhy('house:' + p.house))}${bans.map(id => (dist === id ? pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: '<span class="pcb tag">отвлечён</span>' }) : wrap(pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: dawnB(dawnOf(D.BAN[id].mods)) }), dwhy('ban:' + id) + banAct(p, id, mine && my)))).join('')}</div>`;
     if (p.loan) h += `<p class="note">⚖️ Долг Кларе Меняле: ${p.loan}🪙 — спишут в начале следующего хода, после содержания знамён.</p>`;
     if (p.deposit) h += `<p class="note">🏦 Вклад у Банкирши Эльвиры: ${p.deposit}🪙 — в начале каждого хода +${p.deposit}🪙. Его не украсть; уйдёт Эльвира — вклад пропадёт.</p>`;
-    if ((p.wand || []).length) h += `<div class="sec-h"><h3>Странники</h3><span>${p.wand.length}/${R.wandMax || 2} · для победы не считаются</span></div><div class="pgrid mini">${p.wand.map(id => pcard('ban', id, { o: p.i, st: 'built', cls: 'built' })).join('')}</div>`; // 11.2
+    if ((p.wand || []).length) h += `<div class="sec-h"><h3>Странники</h3><span>${p.wand.length}/${R.wandMax || 2} · для победы не считаются</span></div><div class="pgrid mini">${p.wand.map(id => wrap(pcard('ban', id, { o: p.i, st: 'built', cls: 'built' }), banAct(p, id, mine && my))).join('')}</div>`; // 11.2; 11.4.1 — кнопка действия (Беглый монах, Бродячий книжник), как у знамён
     if (!bans.length) h += `<p class="muted" style="margin:0;font-size:13px">Знамён пока нет — нанять можно ${L.big ? `в колонке «Знамёна» ${shopSide()}` : 'кнопкой «Знамёна» внизу стола'}.</p>`;
     if (modOn('faith') && (p.faiths || []).length) { const st = E.faithStage(S, p); h += `<div class="sec-h"><h3>Вера</h3><span>ступень ${['I', 'II', 'III'][st - 1]} · 🕯${E.faithCandles(S, p)}</span></div><div class="pgrid mini">${p.faiths.map(f => wrap(pcard('faith', f, { cls: 'built', badge: `<span class="pcb own">🕯 ${['I', 'II', 'III'][st - 1]}</span>` }), dwhy('faith:' + f))).join('')}</div>`; }
     if (modOn('faith') && (p.faiths || []).length) h += ritualHtml(p, mine, my);

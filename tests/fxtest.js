@@ -1174,9 +1174,10 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     eq(a.gold - g0, 4, 'Евфросиния: +2🪙 за каждую Отставку'); }
   { // Беглый монах: первая замена за ход убирает карту из игры
     const S = mk(), [a] = S.players; S.cur = 0; a.wand = ['w_monk']; a.hand = ['tax', 'scribe']; a.deck = Array(5).fill('scribe'); a.discard = [];
+    ok(E.cycleTrashNext(S, a), 'монах: подсказка знает, что карта уйдёт из игры');
     ok((await E.cycleCard(S, a, 0)).ok, 'монах: замена'); ok(a.trashed.includes('tax') && !a.discard.includes('tax') && a.hand.length === 2, 'монах: заменённая Подать — из игры, новая карта в руке');
     ok(!(await E.cycleCard(S, a, 0)).ok, 'монах: одна замена за ход');
-    const S2 = mk(), [c] = S2.players; c.wand = ['w_scribe']; c.hand = ['tax']; c.deck = ['scribe', 'scribe']; c.discard = []; await E.cycleCard(S2, c, 0); ok(c.discard.includes('tax') && !c.trashed.includes('tax'), 'книжник: замена — в сброс, не из игры'); }
+    const S2 = mk(), [c] = S2.players; c.wand = ['w_scribe']; c.hand = ['tax']; c.deck = ['scribe', 'scribe']; c.discard = []; ok(!E.cycleTrashNext(S2, c), 'книжник: подсказка — «сбросить»'); await E.cycleCard(S2, c, 0); ok(c.discard.includes('tax') && !c.trashed.includes('tax'), 'книжник: замена — в сброс, не из игры'); }
   { // Пилигрим: ход без покупок и найма — +4🪙 и ещё карта в руку
     const hand = async (pil, did) => { const S = mk(), [a] = S.players; S.cur = 0; a.turn.rolled = true; a.turn.did = did; a.wand = pil ? ['w_pilgrim'] : []; a.deck = Array(15).fill('tax'); const g0 = a.gold; await T.afterTurn(S, a); return [a.gold - g0, a.hand.length]; };
     const [g0, h0] = await hand(false, {}), [g1, h1] = await hand(true, {}), [g2, h2] = await hand(true, { market: true }), [g3, h3] = await hand(true, { hire: true });
