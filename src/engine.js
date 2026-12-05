@@ -138,6 +138,7 @@ const Engine = (() => {
   const cardOn = (S, kind, id) => {
     const k = D.NEEDS && D.NEEDS[kind] && D.NEEDS[kind][id];
     if (k && !k.split('|').some(x => x.split('&').every(y => on(S, y)))) return false;
+    if ((kind === 'court' && D.COURT[id] && D.COURT[id].off) || (kind === 'estate' && D.ESTATES[id] && D.ESTATES[id].off)) return false; // 11.8: убрана в наборе конструктора
     if (kind === 'ban') { const t = D.BAN[id] && D.BAN[id].tier; if (D.BAN[id] && D.BAN[id].off) return false; /* 11.2: убранные и отложенные */ if (t === 'l' && !on(S, 'lords')) return false; if (t === 'g' && !on(S, 'great')) return false; if (t === 'w' && !wandOn(S)) return false; }
     return true;
   };
@@ -281,6 +282,7 @@ const Engine = (() => {
       v: 2, rv: 11, rq: 4, seed: opts.seed != null ? opts.seed : (Math.random() * 2 ** 31) | 0, gid: Math.random().toString(36).slice(2, 10), uid: 1, round: 1, cur: 0, first: 0,
       log: [], winner: null, lastRoll: null, players: [], turnNo: 0, extraTaken: false, destroyed: [],
     };
+    if (opts.cset) S.cset = opts.cset; // 11.8: набор конструктора карт — едет с партией (сохранение, гость по сети)
     // opts.modules: массив включённых модулей или объект {модуль: true/false}; нет — включено всё
     const om = opts.modules;
     S.mod = Object.fromEntries(D.MODULE_KEYS.map(k => [k, !(R.off11 || []).includes(k) && (!om ? true : Array.isArray(om) ? om.includes(k) : om[k] !== false)])); // 11.0: Придворные и Твердыни убраны
