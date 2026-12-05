@@ -235,6 +235,7 @@ body.perf-flat .board *, body.perf-flat .board *::before, body.perf-flat .board 
 .mcard .fcm img.off { filter: grayscale(1) brightness(.75); opacity: .55; }
 .catalog .fgroup { display: grid; gap: 10px; margin-top: 8px; }
 .catalog .fgh { margin: 6px 0 0; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font: 600 18px/1.2 var(--font-display, Georgia, serif); }
+.catalog .fgh b { font-weight: inherit; }
 .catalog .fgh span { font: 500 13px/1.2 var(--font-body, system-ui, sans-serif); color: var(--muted, var(--mut)); }
 
 /* ---------- v10.7: плашка «Вышла версия …» — только вне партии (итоги, сетевая комната) ---------- */
