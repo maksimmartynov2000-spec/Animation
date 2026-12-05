@@ -729,6 +729,7 @@ const DATA = (() => {
       case 'drawPerStage': return `возьмите ${cards(a)}; есть вера — ещё по карте за каждую её ступень`;
       case 'truce': return `🧱 Стены +${a || 10} до вашего следующего хода`;
       case 'unseat': return 'опала: отправьте одного придворного соперника в его сброс';
+      case 'hex': { const d = ESTATES[a] || {}; return `порча: беда «${d.name || a}» бьёт соперника — ${(d.badText || '').replace(/^./, (x) => x.toLowerCase())}`; } // 11.5, Дом Ворона
       default: return k;
     }
   }
@@ -754,6 +755,7 @@ const DATA = (() => {
     else if (d.t === 'hold') s = `Заберите ${d.inc}🪙 у самого богатого соперника`;
     else if (d.per === 'land') s = `+${d.perN}🪙 за каждую вашу 🟦 Землю`;
     else if (d.per === 'raid') s = `+${d.perN}🪙 за каждый ваш 🟥 Набег`;
+    else if (d.per === 'craft') s = `+${d.perN}🪙 за каждое ваше 🟩 Ремесло`;
     else if (d.perProv) s = `+${d.perN}🪙 за каждое ваше владение ${PROV[d.perProv].gen}`;
     else if (d.per === 'provS') s = `+${d.perN}🪙 за каждое ваше владение Юга`;
     else if (d.per === 'prov') s = `+${d.perN}🪙 за каждую провинцию, где у вас есть владение`;

@@ -17,6 +17,7 @@ const RULES11 = (() => {
     drawPerStage: 'n', drawPerSym: 'sym n', siege: 'n', raze: 'n n? flag?', spy: 'n spyfx n?', ambush: 'n', levy: 'n', forage: 'sym n', board: 'n',
     fire: 'etype', landUp: 'n', sleep: 'n', raidNow: 'n?', truce: 'n?', trash: 'n', trashGold: 'n n',
     siegeGold: 'n', spyGold: 'n', again: '', ruinBought: '', trashDiscard: 'n',
+    hex: 'curse',
     echo: '', fetchOne: '', snatch: '', shield: '', ownRoll: '', swapEstate: '', swapHand: '', unseat: '',
   };
   const SPYFX = ['steal', 'sabotage', 'estate', 'poach', 'distract', 'lock', 'tax', 'riot', 'arson', 'denounce', 'slander', 'feast', 'handCard', 'grab', 'burn'];
@@ -121,7 +122,7 @@ const RULES11 = (() => {
     ps.forEach((t, i) => {
       const v = args[i], opt = t.endsWith('?'), k = t.replace('?', '');
       if (v === undefined || (opt && v === null)) return;
-      const ok = k === 'n' ? Number.isFinite(v) : k === 'sym' ? SYMS.includes(v) : k === 'card' ? !!(D && D.COURT[v]) : k === 'etype' ? ETYPES.includes(v)
+      const ok = k === 'n' ? Number.isFinite(v) : k === 'sym' ? SYMS.includes(v) : k === 'card' ? !!(D && D.COURT[v]) : k === 'etype' ? ETYPES.includes(v) : k === 'curse' ? !!(D && D.ESTATES[v] && D.ESTATES[v].bad)
         : k === 'spyfx' ? SPYFX.includes(v) : k === 'flag' ? typeof v === 'string' : true;
       if (!ok) out.push(`«${op[0]}»: параметр ${i + 1} (${k}) = ${JSON.stringify(v)}`);
     });
