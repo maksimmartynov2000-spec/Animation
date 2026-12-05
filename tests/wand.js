@@ -47,6 +47,17 @@ const dev = process.argv[2] || 'i15';
   const pop = await p.evaluate(async () => { const V = window.__VD, S = V.S, o = S.players.find(q => q.i !== V.ME); const id = S.wRow[0]; o.wand = o.wand || []; o.wand.push(id); S.wRow.splice(0, 1); V.ev('regalia', { p: o.i, id, tier: 'w', cost: 10 }); let t = ''; for (let k = 0; k < 30 && !/Наняли странника/.test(t); k++) { await new Promise(r => setTimeout(r, 100)); t = [...document.querySelectorAll('.cpop')].map(e => e.textContent).join(' ').replace(/\s+/g, ' '); } return (t.match(/Наняли странника.{0,60}?\d\/\d/) || [''])[0] || ('нет всплывашки: ' + t.slice(0, 120)); });
   ok('соперник нанял странника — подпись без счёта знамён', /Наняли странника.*1\/2$/.test(pop), pop);
   await shot('4-opp');
+  // 11.4.1: новый круг — из ряда странников ничего не взяли, первая карта уходит в колоду. Подсказка и карта посреди стола
+  // принимали странника за владение — ошибка обрывала ход, и партия вставала (замечание владельца)
+  await p.evaluate(() => { for (const s of document.querySelectorAll('.scrim')) if (s.close) s.close(); }); await p.waitForTimeout(300);
+  const rf0 = await p.evaluate(() => { const V = window.__VD, S = V.S; window.__rfDone = false; const out = S.wRow[0]; S.refreshDue = ['w']; Engine._t.refreshRows(S).then(() => { window.__rfDone = true; }, (e) => { window.__rfDone = 'err: ' + e.message; }); return out; });
+  await p.waitForTimeout(700);
+  const rfMid = await p.evaluate(() => { const c = document.querySelector('.rf-out'); const w = document.querySelector('.cmid.rf .why, .cfoot .why'); return { card: !!c, why: w ? w.innerText.replace(/\s+/g, ' ') : '' }; });
+  for (let i = 0; i < 40 && !(await p.evaluate(() => window.__rfDone)); i++) { await p.evaluate(() => { const c = document.querySelector('[data-act="refresh-tap"]'); if (c) c.click(); }); await p.waitForTimeout(200); }
+  const rf1 = await p.evaluate((out) => ({ done: window.__rfDone, gone: !window.__VD.S.wRow.includes(out), row: window.__VD.S.wRow.length }), rf0);
+  ok('новый круг: странник ушёл из ряда без ошибки, ряд добран', rf1.done === true && rf1.gone && rf1.row === 3, JSON.stringify(rf1) + ' ' + JSON.stringify(rfMid));
+  ok('посреди стола — уходящий странник с подписью «ряд странников»', !rfMid.card || /странников/.test(rfMid.why), JSON.stringify(rfMid));
+  await p.waitForTimeout(400);
   ok('ошибок нет', !errs.length, errs.slice(0, 3).join(' | '));
   console.log(`[${dev}${big ? ', большой экран' : ''}]\n` + res.join('\n'));
   console.log(res.some(r => r.startsWith('FAIL')) ? 'ЕСТЬ ОШИБКИ' : 'ВСЁ ПРОШЛО');

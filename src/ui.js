@@ -57,7 +57,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.4.1'; // фон рисунков карт веры — по цвету роли (было бирюзовое «вера» у всех); заголовки вер в каталоге — ровно. 11.4 — очередь 5: 10 новых вер и ритуалы за один ход
+  const VERSION = '11.4.1'; // фон рисунков карт веры — по цвету роли (было бирюзовое «вера» у всех); заголовки вер в каталоге — ровно. Партия не встаёт, когда из ряда странников уходит карта в начале круга. 11.4 — очередь 5: 10 новых вер и ритуалы за один ход
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -505,7 +505,7 @@
       case 'refresh': {
         if (rfTapped) { rfTapped = false; break; }
         if (WATCH || ME === null) break;
-        const k = d.row, nmOf = (id) => (id == null ? '' : ['v', 'l', 'g'].includes(k) ? D.BAN[id].name : k === 'court' ? D.COURT[id].name : D.ESTATES[id].name);
+        const k = d.row, nmOf = (id) => { if (id == null) return ''; const x = ['v', 'l', 'g', 'w'].includes(k) ? D.BAN[id] : k === 'court' ? D.COURT[id] : D.ESTATES[id]; return (x || D.BAN[id] || D.COURT[id] || D.ESTATES[id] || {}).name || ''; }; // 11.4.1: ряд странников ('w') — знамёна, не владения (из-за этого вставала партия)
         const L1 = (kk, out, inn) => ({ row: RF_NAME[kk] || '', one: `ряд ${RF_NAME[kk] || ''} — «${esc(out)}» замешана в колоду${inn ? `, открылась «${esc(inn)}»` : ''}` });
         // несколько рядов за раз — одной подсказкой
         rfBuf.push(L1(k, nmOf(d.out), d.in != null ? nmOf(d.in) : null));
@@ -888,14 +888,14 @@
   }
   function stepDone() { const r = stepReq; stepReq = null; if (r) { if (r.d && r.d.kind === 'refresh') rfTapped = true; if (sound) Sfx.card(); r.res(); } schedule(); }
   // ↻ обновление рядов: в последний ход круга помечаем крайнюю карту ряда, из которого ещё ничего не взяли, — её замешают в колоду (10.24)
-  const RF_NAME = { estate: 'владений', court: 'двора', hold: 'твердынь', v: 'вассалов', l: 'баронов', g: 'герцогов' };
+  const RF_NAME = { estate: 'владений', court: 'двора', hold: 'твердынь', v: 'вассалов', l: 'баронов', g: 'герцогов', w: 'странников' };
   function rfSoon(k) {
     if (!S || S.winner !== null || (stepReq && stepReq.d.kind === 'refresh')) return false;
     if ((S.cur + 1) % S.players.length !== S.first) return false; // не последний ход круга
     if ((S.rowHired || {})[k]) return false;
     if (!R.rowRefresh && !['v', 'l', 'g'].includes(k)) return false;
     const row = k === 'estate' ? S.estateRow : k === 'court' ? S.courtRow : k === 'hold' ? S.holdRow : E.rowOf(S, k);
-    const deck = k === 'estate' ? S.estateDeck : k === 'court' ? S.courtDeck : k === 'hold' ? S.holdDeck : k === 'v' ? S.vDeck : k === 'l' ? S.lDeck : S.gDeck;
+    const deck = k === 'estate' ? S.estateDeck : k === 'court' ? S.courtDeck : k === 'hold' ? S.holdDeck : k === 'v' ? S.vDeck : k === 'l' ? S.lDeck : k === 'w' ? S.wDeck : S.gDeck;
     return !!(row && row.length && deck && deck.length);
   }
   const rfNow = (k) => !!(stepReq && stepReq.d.kind === 'refresh' && stepReq.d.row === k);
@@ -2788,7 +2788,7 @@
     const row = `<div class="turnrow"><button class="rnd" data-act="log" aria-label="Круг ${S.round}: журнал партии">Круг ${S.round}</button><b class="whose${ti.me ? ' mine' : ''}">${ti.whose}</b>${coach}${exr ? `<span class="exr"><span class="exlab">ещё:</span>${exr}</span>` : ti.text && (hintOn || ti.warn) ? `<span class="hint${ti.warn ? ' warn' : ''}">${ti.text}</span>` : ''}</div>`;
     // ↻ обновление ряда: уходящая карта лежит посреди стола
     if (stepReq && stepReq.d.kind === 'refresh') {
-      const d = stepReq.d, isBan = ['v', 'l', 'g'].includes(d.row);
+      const d = stepReq.d, isBan = ['v', 'l', 'g', 'w'].includes(d.row); // 11.4.1: странники — тоже знамёна
       const card = mcard(isBan ? 'ban' : d.row === 'court' ? 'court' : 'estate', d.id, { act: 'refresh-tap', cls: 'rf-out' });
       return { cls: '', html: `${row}<div class="cmid rf"><div class="rfw">${card}</div></div><div class="cfoot"><div class="why">ряд ${RF_NAME[d.row] || ''}: за круг ничего не взяли — <b>«${esc(pcName(isBan ? 'ban' : d.row === 'court' ? 'court' : 'estate', d.id))}»</b> уходит — её замешают в колоду</div></div>` };
     }

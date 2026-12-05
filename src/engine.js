@@ -9,7 +9,8 @@ const Engine = (() => {
   function setHooks(h) { HOOKS = h || {}; }
   const CAP = (x) => (R.courtCapOff ? Infinity : x); // «макс.» на разовых картах двора
   // S.sim — партия-«прикидка» сильного бота: без событий, журнала и пауз
-  function emit(S, type, data) { if (S.players) goldTrack(S); if (HOOKS.event && !S.sim) HOOKS.event(S, type, data); }
+  // 11.4.1: ошибка в подсказке или анимации экрана не должна обрывать ход — сообщаем о ней отдельно, партия идёт дальше
+  function emit(S, type, data) { if (S.players) goldTrack(S); if (HOOKS.event && !S.sim) { try { HOOKS.event(S, type, data); } catch (e) { setTimeout(() => { throw e; }, 0); } } }
   // 11.3: золото, полученное за ход, — у того, чей ход (условие Алчности); считается при каждой записи журнала и каждом событии
   function goldTrack(S) { const c = S.players[S.cur]; if (c && c.turn && c.turn.gLast != null) { if (c.gold > c.turn.gLast) c.turn.gain = (c.turn.gain || 0) + c.gold - c.turn.gLast; c.turn.gLast = c.gold; } }
   // ---------- 11.0: триггеры (замыслы, беды, аномалии, открытия) ----------
