@@ -14,7 +14,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   await p.goto('file://' + FILE); await p.waitForSelector('#splash', { state: 'detached', timeout: 6000 }).catch(() => {});
   await p.click('[data-act="setup"]'); await p.waitForTimeout(400);
   const hs = await p.evaluate(() => [...document.querySelectorAll('.houses .house')].map(x => x.innerText.split('\n')[0].trim()));
-  ok('выбор Дома: 8 Домов, есть Роза и Солнце', hs.length === 8 && hs.some(x => /Розы/.test(x)) && hs.some(x => /Солнца/.test(x)), hs.join(', '));
+  ok('выбор Дома: 10 Домов, есть Роза, Солнце, Бык и Ворон', hs.length === 10 && ['Розы', 'Солнца', 'Быка', 'Ворона'].every(n => hs.some(x => x.includes(n))), hs.join(', '));
   await p.click('[data-act="start"]');
   const myTurn = async () => { for (let i = 0; i < 300; i++) { if (await p.evaluate(() => window.__VD.isMyTurn() && !window.__VD.busy && !document.body.classList.contains('dealing'))) return true; await p.waitForTimeout(100); } return false; };
   const sheet = () => p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return s ? s.innerText.replace(/\s+/g, ' ') : ''; });
@@ -56,7 +56,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   await p.waitForTimeout(400); await p.click('.handz .hcard[data-i="0"]'); await p.waitForTimeout(300); await p.click('[data-act="play"]'); await p.waitForTimeout(600);
   ok('Медовые соты: окно «какой Земле метку»', /Медовые соты: какой Земле/.test(await sheet()));
   await pick(/Пасека/); await p.waitForTimeout(700); await myTurn();
-  const s6 = await me(() => { const V = window.__VD, a = V.S.players[V.ME]; const t = [...document.querySelectorAll('.tile')].find(x => /Пасека/.test(x.getAttribute('aria-label') || '')); return { up: a.estates[0].up, tile: t ? t.innerText.replace(/\s+/g, ' ') : '' }; });
+  const s6 = await me(() => { const V = window.__VD, a = V.S.players[V.ME]; const t = [...document.querySelectorAll('.tiles.own .tile')].find(x => /Пасека/.test(x.getAttribute('aria-label') || '')); return { up: a.estates[0].up, tile: t ? t.innerText.replace(/\s+/g, ' ') : '' }; });
   ok('Медовые соты: метка лежит, плитка Пасеки +2', s6.up === 1 && /\+2/.test(s6.tile), JSON.stringify(s6));
   // 7. Подмена: отдать карту — взять случайную из руки соперника
   await me(() => { const V = window.__VD, S = V.S, a = S.players[V.ME], o = S.players[1 - V.ME]; a.hand = ['rose_swap', 'tax']; o.hand = ['spicer']; V.redraw(); });

@@ -18,6 +18,8 @@ const Music = (() => {
     lion: { mode: 'ion', root: 65, bpm: 92, lead: 'horn', bass: 'drum' },
     eagle: { mode: 'mix', root: 69, bpm: 100, lead: 'flute', bass: 'drone' },
     sun: { mode: 'ion', root: 64, bpm: 80, lead: 'bell', bass: 'drone' },
+    bull: { mode: 'mix', root: 52, bpm: 90, lead: 'horn', bass: 'drum' }, // 11.5: кузня — низко и мерно
+    raven: { mode: 'phr', root: 61, bpm: 62, lead: 'flute', bass: 'drone' }, // 11.5: болота — медленно и тревожно
   };
   function ac() {
     if (!on) return null;

@@ -431,6 +431,7 @@ details.mods[open] > summary::after { transform: rotate(180deg); }
 .house.off { opacity: .55; cursor: not-allowed; background: var(--surface-2); }
 .house .ab.need { color: var(--muted); font-style: italic; }
 .house .ab.st { font-size: 12px; color: var(--muted); font-weight: 600; }
+.house .ab.act { font-size: 12.5px; color: var(--gold1, #f3cb62); } /* 11.5: способность Дома */
 .cnt button:disabled { opacity: .35; cursor: not-allowed; }
 .reg .rt.off { opacity: .55; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .reg .rt.off .offnote { font-size: 12px; color: var(--muted); font-style: italic; }

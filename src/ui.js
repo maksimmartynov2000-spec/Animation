@@ -57,7 +57,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.4.2'; // Ансельм Мудрый: +1 карта в руку и раз в ход карта из сброса в руку (было как у Иланны). 11.4.1 — Сборщик податей: +2🪙 за каждую «Подать», сыгранную в этот ход. Беглый монах: подсказки «убрать из игры», кнопки у странников во «Дворе». фон рисунков карт веры — по цвету роли (было бирюзовое «вера» у всех); заголовки вер в каталоге — ровно. Партия не встаёт, когда из ряда странников уходит карта в начале круга. 11.4 — очередь 5: 10 новых вер и ритуалы за один ход
+  const VERSION = '11.5'; // Очередь 6: у каждого Дома платная способность (✦ на своей табличке — раз в ход, без действия, 2–3🪙); новые Дома Быка (ремёсла) и Ворона (беды); правки Совы, Солнца, Волка и чисел Домов под коридор 40–60% побед. 11.4.3 — Сохранение не пропадает, если на раскладке из игры ушла беда-карта двора; отложенные карты лежат на столе рубашкой вверх; странники рыцарь и охотник — на уровне барона, Освин +4🪙. 11.4.2 — Ансельм Мудрый: +1 карта в руку и раз в ход карта из сброса в руку (было как у Иланны). 11.4.1 — Сборщик податей: +2🪙 за каждую «Подать», сыгранную в этот ход. Беглый монах: подсказки «убрать из игры», кнопки у странников во «Дворе». фон рисунков карт веры — по цвету роли (было бирюзовое «вера» у всех); заголовки вер в каталоге — ровно. Партия не встаёт, когда из ряда странников уходит карта в начале круга. 11.4 — очередь 5: 10 новых вер и ритуалы за один ход
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -347,9 +347,15 @@
       case 'summon': toast(`😈 ${d.p === ME ? 'Вы собрали' : `${esc(H(S.players[d.p]).short)} собрали`} все семь грехов — призыв знамён!`, 4500); break;
       // ---------- v10.22: фамильные карты Домов — тосты, чтобы соперник видел, что произошло ----------
       case 'raidNow': {
-        const got = d.ev.filter(x => x.amt > 0), me = got.filter(x => x.from === ME).reduce((t, x) => t + x.amt, 0), all = got.reduce((t, x) => t + x.amt, 0);
-        if (d.p === ME) toast(all ? `🏴‍☠️ Пиратский рейд: +${all}🪙` : '🏴‍☠️ Пиратский рейд: взять нечего', 3200);
-        else if (me) toast(`🏴‍☠️ ${esc(H(S.players[d.p]).short)}: Пиратский рейд — вы отдали ${me}🪙`, 3800);
+        const got = d.ev.filter(x => x.amt > 0), me = got.filter(x => x.from === ME).reduce((t, x) => t + x.amt, 0), all = got.reduce((t, x) => t + x.amt, 0), nm0 = esc(d.src || 'Пиратский рейд');
+        if (d.p === ME) toast(all ? `🏴‍☠️ ${nm0}: +${all}🪙` : `🏴‍☠️ ${nm0}: взять нечего`, 3200);
+        else if (me) toast(`🏴‍☠️ ${esc(H(S.players[d.p]).short)}: ${nm0} — вы отдали ${me}🪙`, 3800);
+        break;
+      }
+      case 'houseAct': { // 11.5: способность Дома — соперник видит, что произошло
+        const q = S.players[d.p], A = q && D.HOUSES[d.id] && D.HOUSES[d.id].act; if (!A) break;
+        if (d.p === ME) { if (d.gold > 0) toast(`✦ «${esc(A.name)}»: +${d.gold}🪙`, 2600); }
+        else toast(`${H(q).sigil} ${esc(H(q).short)}: «${esc(A.name)}» — способность Дома за ${A.cost}🪙. ${esc(D.fxText(A.fx))}`, 4200);
         break;
       }
       case 'swapHand': {
@@ -1286,7 +1292,7 @@
   function askTarget(p, q) {
     if (q.kind === 'lust') return choiceSheet('😈 Похоть: из чьего сброса взять карты?', `<p class="note">До ${R.lustTake || 4} карт из его сброса — вам в руку, сколько захотите. Грехи не берутся.</p>`, q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: '', html: `<b>${esc(H(t).short)}</b><br><span class="muted">в сбросе ${D.cards(o.n)}</span>` }; }));
     if (q.kind === 'wrath') return choiceSheet('😈 Гнев: у кого забрать владение?', `<p class="note">Владение до ${R.wrathLoot || 8}🪙 — без нападения, оно придёт к вам целым.</p>`, q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: '', html: `<b>${esc(H(t).short)}</b><br><span class="muted">можно забрать: ${o.loot}</span>` }; }));
-    if (q.kind === 'beda') { const def = q.bkind === 'estate' ? D.ESTATES[q.beda] : D.COURT[q.beda]; return choiceSheet(`☠️ Лукреция: кого бьёт беда «${esc(def.name)}»?`, `<p class="note">${esc(def.badText)}</p>`, q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `${o.gold}🪙`, html: `<b>${esc(H(t).short)}</b><br><span class="muted">знамён ${E.regCount(t)}</span>` }; })); }
+    if (q.kind === 'beda') { const def = q.bkind === 'estate' ? D.ESTATES[q.beda] : D.COURT[q.beda]; return choiceSheet(q.hex ? `${H(p).sigil} «${esc((E.houseActOf(p) || {}).name || 'Порча')}»: на кого беда «${esc(def.name)}»?` : `☠️ Лукреция: кого бьёт беда «${esc(def.name)}»?`, `<p class="note">${esc(def.badText)}</p>`, q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `${o.gold}🪙`, html: `<b>${esc(H(t).short)}</b><br><span class="muted">знамён ${E.regCount(t)}</span>` }; })); }
     if (q.kind === 'hex') return choiceSheet('🦇 Чёрная порча: чьё владение — в руины?', '<p class="note">Владение на ваш выбор будет в руинах — отстроится, когда выпадет его число.</p>', q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `${o.gold}🪙`, html: `<b>${esc(H(t).short)}</b><br><span class="muted">можно разорить: ${o.loot}</span>` }; }));
     if (q.kind === 'penancePoor' || q.kind === 'ritualPoor') return choiceSheet(q.kind === 'ritualPoor' ? '✨ Милостыня: кому отдать?' : 'Кому отдать?', '<p class="note">Самых бедных несколько — выберите любого.</p>', q.options.map(o => { const t = S.players[o.i]; return { icon: H(t).sigil, value: o.i, right: `${o.gold}🪙`, html: `<b>${esc(H(t).short)}</b>` }; }));
     if (q.kind === 'plantEstate') {
@@ -1937,6 +1943,7 @@
     ['plot', (p) => p.plots.length > 0 && { title: 'Карта отложена', text: `⏳ подготовка сработает в начале вашего следующего хода, замысел — когда выполнится его условие (бросок или покупка). Держать можно ${E.plotSlots(S, p)}.` }],
     ['attack', (p, my) => my && p.hand.some(id => D.COURT[id].fx.some(op => ['siege', 'raze', 'spy', 'plant'].includes(op[0]))) && { title: 'Карта нападения', text: `${ATTACK_RULE('war')} Перед выбором цели игра покажет шанс успеха.`, focus: 'hand' }],
     ['retire', (p, my) => my && R.retire !== false && S.tut.turns === 2 && !p.turn.retired && p.hand.includes('tax') && { title: 'Отставка', text: R.retireTo === 'discard' ? `Раз в ход, не тратя действие, можно сбросить карту и взять ${R.retireDraw || 2}: нажмите на карту → «Отставка». Обычно сбрасывают «Подать».` : 'Раз в ход можно убрать карту из игры и взять новую: нажмите на карту → «Отставка». Обычно убирают «Подать».', focus: 'hand' }],
+    ['hact', (p, my) => my && S.tut.turns >= 2 && hactOf(p) && !E.houseActBlock(S, p) && { title: 'Способность Дома', text: `Печать ✦ рядом с гербом — способность вашего Дома «${esc(hactOf(p).name)}»: ${esc(D.fxText(hactOf(p).fx))}. Раз в ход, за ${hactOf(p).cost}🪙, действие не тратится.`, focus: 'hact' }], // 11.5
     ['lords', (p) => modOn('lords') && p.vassals.length >= 3 && !p.lords.length && { title: 'Не забудьте баронов', text: `Для победы нужно ${R.needL} барона. Они дороже вассалов, но меняют правила лично для вас. Ряд баронов — в «Знамёнах».`, focus: 'tab-regalia' }],
     ['faith', (p, my) => my && modOn('faith') && !p.faiths.length && (S.faithRow || []).some(f => !E.canAdopt(S, p, f)) && { title: 'Можно принять веру', text: 'Значков хватает: ряд «Вера» — в «Знамёнах». Вера бесплатна: даёт благо и запрет.', focus: 'tab-regalia' }],
     ['done', (p, my) => my && S.tut.turns >= 3 && !p.turn.rolled && { title: 'Основы вы знаете', text: `Дальше подсказки — только при новых событиях. Выключить их можно в меню ☰.${MODK.some(k => !modOn(k)) ? ' Освоитесь — попробуйте партию с модулями.' : ''}` }],
@@ -1993,6 +2000,7 @@
     pips: () => '.pbar.own .pipsb', hand: () => '.handz .hcard', roll: () => '.abar .tdie-w', coins: () => '.tiles .tile.take, .tiles .tile.give, .pbar .barcoin',
     'tab-regalia': () => (L.big ? '.shopcol > .shop.rg' : '.abar .sq[data-d="regalia"]'), 'tab-market': () => (L.big ? '.shopcol > .shop.mk' : '.abar .sq[data-d="market"]'),
     hire: () => '.buyb.ok[data-act="hire"]', end: () => '.abar .primary[data-act="end"]', opp: () => ':scope > .center',
+    hact: () => '.pbar.own .hactb', // 11.5: печать способности Дома
   };
   function placeSpot(b, hint) {
     let sp = b.querySelector(':scope > .spot');
@@ -2317,6 +2325,7 @@
     if (!E.loanBlock(S, p)) out.push({ k: 'loan', t: 'взять в долг', s: 'в долг' });
     if (!E.depositBlock(S, p)) out.push({ k: 'deposit', t: '1🪙 во вклад', s: 'вклад', hard: true }); // Эльвира: напомнить перед «Завершить ход»
     if (!E.delistBlock(S, p)) out.push({ k: 'delist', t: 'снять с торгов', s: 'с торгов' });
+    { const A = hactOf(p); if (A && !E.houseActBlock(S, p)) out.push({ k: 'hact', t: `«${A.name}» за ${A.cost}🪙`, s: 'способность' }); } // 11.5: способность Дома
     return out;
   }
   // v10.21: кнопка действия под знаменем в «Дворе» — Клара, Евстафий, Ортензия
@@ -2338,6 +2347,25 @@
       [{ icon: '💰', value: 1, html: `<b>Взять ${g}🪙 в долг</b><br><span class="muted">в начале следующего хода −${due}🪙</span>` }, { icon: '✖️', value: 0, html: '<b>Не брать</b>' }]);
     if (!yes || !isMyTurn()) return;
     if (guest()) netDoWait('loan', {}); else guarded(async () => { const r = E.takeLoan(S, p); if (!r.ok) toast(esc(r.why || 'Нельзя')); });
+  }
+  // 11.5: способность Дома — раз в ход, без действия, за золото. Кнопка — на своей табличке рядом с гербом; нажал — окно с подтверждением
+  const hactOf = (p) => { const A = p && E.houseActOf(p); return A && (!A.needs || modOn(A.needs)) ? A : null; };
+  const hactWhy = (p) => (isMyTurn() && S.players[S.cur] === p ? E.houseActBlock(S, p) : 'Сейчас не ваш ход');
+  function hactBtn(p) {
+    const A = hactOf(p); if (!A || WATCH) return '';
+    const why = hactWhy(p), used = !!(p.turn && p.turn.houseAct && S.players[S.cur] === p);
+    return `<button class="hactb${why ? '' : ' ready'}${used ? ' used' : ''}" data-act="hact" aria-label="Способность Дома «${esc(A.name)}», ${A.cost} золота${why ? ` — ${esc(why)}` : ''}"><i aria-hidden="true">✦</i><b>${A.cost}${gico('gold')}</b></button>`;
+  }
+  async function doHouseAct(p) {
+    const A = hactOf(p); if (!A) return;
+    const why = hactWhy(p), Hh = H(p), left = p.gold - A.cost;
+    const when = A.when === 'pre' ? ', только до броска' : A.when === 'post' ? ', только после броска' : '';
+    const body = `<p class="muted" style="margin:0 0 6px">Способность ${esc(Hh.name.replace(/^Дом /, 'Дома '))}</p><p class="note"><b>${esc(D.fxText(A.fx))}.</b></p><p class="muted" style="margin:0 0 8px">Раз в ход, действие не тратится${when}. Цена — ${A.cost}🪙.</p>`;
+    const opts = why ? [{ icon: '✖️', value: 0, bad: true, html: `<b>${esc(why)}</b><br><span class="muted">${p.turn && p.turn.houseAct ? 'в следующий ход — снова' : 'закрыть'}</span>` }]
+      : [{ icon: '✦', value: 1, right: `${A.cost}🪙`, html: `<b>«${esc(A.name)}»</b><br><span class="muted">у вас ${p.gold}🪙 → останется ${left}🪙</span>` }, { icon: '✖️', value: 0, html: '<b>Не сейчас</b>' }];
+    const yes = await choiceSheet(`${Hh.sigil} «${esc(A.name)}»`, body, opts);
+    if (!yes || !isMyTurn()) return;
+    if (guest()) netDoWait('hact', {}); else guarded(async () => { const r = await E.houseAct(S, p); if (!r.ok) toast(esc(r.why || 'Нельзя')); });
   }
   const cardOpt = (id, value) => { const c = D.COURT[id]; return { icon: '🂠', value, html: `<b>${esc(c.name)}</b><br><span class="muted">${esc(c.bad ? c.badText || '' : D.fxText(c.fx))}</span>` }; };
   async function doCycle(p) {
@@ -2674,7 +2702,7 @@
   function myBarHtml(p) {
     const n = E.regCount(p), g = E.goal(S);
     const extra = [modOn('seats') && (p.seats || []).length ? `${gico('seat')}${p.seats.length}` : '', modOn('plots') && p.plots.length ? `${gico('plot')}${p.plots.length}` : '', E.sinsOf(p).length ? `😈${E.sinsOf(p).length}` : '', (p.miracles || []).length ? `🌟${p.miracles.length}` : ''].filter(Boolean).join(' '); // грехи, покаяние, ритуал и чудеса — на кнопке «Двор»
-    return `<button class="crestb${S.first === p.i ? ' first' : ''}" data-act="my" aria-label="${esc(H(p).name)}: мой двор${S.first === p.i ? ', первый игрок круга' : ''}"><img class="crest" src="${crestOf(p)}" alt=""></button><button class="goldbig" data-act="res" data-s="gold" data-i="${p.i}" data-gold="${p.i}" aria-label="Золото: ${shownGold(p)}">${gico('gold')}<b>${shownGold(p)}</b>${popHtml(p.i, 'gold-pop')}</button>${barCoins(p.i)}<button class="pipsb" data-act="drawer" data-d="regalia" aria-label="Знамёна: ${n} из ${g}">${pipsOf(p)}<small>знамёна · ${n} из ${g}</small></button><span class="sp"></span><button class="myb${extrasOf(p).some(x => x.k === 'ritual' || x.k === 'ritstart') ? ' glow' : ''}" data-act="my">${extra ? `<i>${extra}</i>` : ''}${WATCH || hotseat() ? esc(H(p).short) : 'Двор'}</button>`;
+    return `<button class="crestb${S.first === p.i ? ' first' : ''}" data-act="my" aria-label="${esc(H(p).name)}: мой двор${S.first === p.i ? ', первый игрок круга' : ''}"><img class="crest" src="${crestOf(p)}" alt=""></button>${hactBtn(p)}<button class="goldbig" data-act="res" data-s="gold" data-i="${p.i}" data-gold="${p.i}" aria-label="Золото: ${shownGold(p)}">${gico('gold')}<b>${shownGold(p)}</b>${popHtml(p.i, 'gold-pop')}</button>${barCoins(p.i)}<button class="pipsb" data-act="drawer" data-d="regalia" aria-label="Знамёна: ${n} из ${g}">${pipsOf(p)}<small>знамёна · ${n} из ${g}</small></button><span class="sp"></span><button class="myb${extrasOf(p).some(x => x.k === 'ritual' || x.k === 'ritstart') ? ' glow' : ''}" data-act="my">${extra ? `<i>${extra}</i>` : ''}${WATCH || hotseat() ? esc(H(p).short) : 'Двор'}</button>`;
   }
 
   // ---------- плитки владений ----------
@@ -2706,6 +2734,17 @@
     const lab = mine ? (done ? 'обряд ✓' : 'обряд') : 'вера';
     return `<button class="tile t-faith${can ? ' glow' : ''}${done ? ' done' : ''}" data-act="faith-tile" data-id="${f}" data-o="${q.i}" aria-label="Вера «${esc(F.name)}»${can ? ': обряд доступен' : ''}"><span class="artw"><img src="${IMG(`art/r_${f}.svg`)}" alt="" draggable="false"></span><span class="num fi">${F.icon}</span><span class="inc">${lab}</span></button>`;
   }
+  // 11.4.3: отложенные карты (замыслы и подготовки) лежат на столе рядом с владениями рубашкой вверх (пожелание владельца от 4.12).
+  // Свои — со значком и условием срабатывания, нажали — карта; чужие — только рубашка: что за карта, видно, когда сработает
+  const PLOT_DICE = { dbl: 'дубль', even: 'чётные', odd: 'нечётные', adj: 'соседние' };
+  function plotTile(q, pl, mine) {
+    const c = D.COURT[pl.id] || {};
+    const on = pl.kind === 'on', dice = on && pl.on && pl.on.dice;
+    const ico = on ? plotIco(c) : '⏳', lab = on ? (dice ? PLOT_DICE[pl.on.dice] || 'бросок' : 'покупка') : 'след. ход';
+    const back = `<span class="artw"><img src="${backSrc('court')}" alt="" draggable="false"></span>`;
+    if (mine) return `<button class="tile t-plot" data-act="info-court" data-id="${pl.id}" aria-label="Отложено: «${esc(c.name || '')}» — ${on ? esc(RULES11.trigShort(pl.on)) : 'сработает в начале следующего хода'}">${back}<span class="num pi">${ico}</span><span class="inc">${lab}</span></button>`;
+    return `<button class="tile t-plot" data-act="plot-back" data-o="${q.i}" aria-label="Отложенная карта рубашкой вверх">${back}<span class="num pi">?</span><span class="inc">замысел</span></button>`;
+  }
   function tilesHtml(q, mine) {
     const rv = rvShown(), fresh = !!rv && rv.tk === turnKey();
     const hit = fresh ? hitMap(rv, q) : {};
@@ -2723,7 +2762,8 @@
     }
     // v10.17: карта веры лежит плиткой рядом с владениями: светится, когда обряд доступен; нажали — обряд
     const ft = modOn('faith') ? (q.faiths || []).map(f => faithTile(q, f, mine)) : [];
-    if (!gs.length && !ft.length) return `<span class="none">${mine ? 'Владений пока нет — купите на рынке' : 'Владений пока нет'}</span>`;
+    const pt = modOn('plots') ? (q.plots || []).map(pl => plotTile(q, pl, mine)) : [];
+    if (!gs.length && !ft.length && !pt.length) return `<span class="none">${mine ? 'Владений пока нет — купите на рынке' : 'Владений пока нет'}</span>`;
     const tiles = gs.map(g => {
       const d = D.ESTATES[g.id];
       const cs = pend.filter(c => (c.kind === 'roll' && c.uid != null && g.uids.includes(c.uid)) || (c.kind === 'dawn' && c.ck && g.uids.some(u => c.ck === 'est:' + u)));
@@ -2735,8 +2775,8 @@
       const what = take ? `, забрать ${take}` : give ? `, отдать ${give}` : '';
       return `<button class="${cls}" data-act="${man.length ? 'coin-card' : 'info-estate'}" data-id="${g.id}" data-o="${q.i}" data-k="t${q.i}:${g.id}${g.ruined ? '#r' : ''}"${cs.length ? ` data-coins="${cs.map(c => c.k).join(',')}"` : ''} aria-label="${esc(d.name)}${g.n > 1 ? ` ×${g.n}` : ''}${what}"><span class="artw"><img src="${artOf(g.id)}" alt="" draggable="false"></span>${d.n.length ? `<span class="num">${CardFX.numText(d.n)}</span>` : ''}${g.n > 1 ? `<span class="stk">×${g.n}</span>` : ''}${d.p ? `<span class="prov">${gico('prov' + d.p)}</span>` : ''}<span class="inc">${g.ruined ? 'руины' : tileInc(q, d, m, Math.max(0, ...q.estates.filter(e => g.uids.includes(e.uid)).map(e => e.up || 0))) + (d.sym ? `<img class="ic sy" src="${IMG(`icons/i_${d.sym}.svg`)}" alt="">` : '')}</span>${bubble}</button>`;
     });
-    const f = tileFit(gs.length + ft.length, mine), v = mine ? '' : 'o';
-    return `<div class="trow${f.more ? ' more' : ''}" style="--cols:${f.cols}${f.s < 1 ? `;--${v}tw:${f.w}px;--${v}th:${f.h}px` : ''}">${ft.concat(tiles).join('')}</div>`;
+    const f = tileFit(gs.length + ft.length + pt.length, mine), v = mine ? '' : 'o';
+    return `<div class="trow${f.more ? ' more' : ''}" style="--cols:${f.cols}${f.s < 1 ? `;--${v}tw:${f.w}px;--${v}th:${f.h}px` : ''}">${ft.concat(tiles, pt).join('')}</div>`;
   }
   // сколько плиток в ряду и какого они размера: все владения видны без прокрутки, пока плитка не мельче 44 px;
   // ряды ровные (6 плиток — это 3 + 3, а не 5 + 1), неполный ряд стоит по центру
@@ -2839,7 +2879,7 @@
   }
 
   // v10.17: «Ещё можно: обряд · из сброса…» — кнопки ведут прямо к делу
-  const EX_ICON = { rite: '🕯', ritual: '✨', ritstart: '✨', adopt: '🕯', fetch: '🂠', fair: '🏷' };
+  const EX_ICON = { rite: '🕯', ritual: '✨', ritstart: '✨', adopt: '🕯', fetch: '🂠', fair: '🏷', hact: '✦' };
   const exInRow = () => L.mode === 'land' || L.mode === 'wide'; // лёжа центр низкий: кнопки — в строке хода, внизу места не держим
   function exChips(p, short) {
     if (!S || WATCH || !isMyTurn() || S.players[S.cur] !== p) return '';
@@ -3316,7 +3356,7 @@
     const dg = E.dawnGold(S, p, E.mods(S, p)), up = E.upkeepOf(p), bans = E.allBans(p), dist = p.distracted && p.distracted.id;
     let h = `<div class="res">${SYMS5.map(s => `<button class="rsb" data-act="res" data-s="${s}" data-i="${p.i}" aria-label="${esc(D.SYM_NAME[s])}: откуда">${D.SYM[s]} ${pr[s]}${tmp(s)}</button>`).join('')}${modOn('sieges') ? `<button class="rsb" data-act="res" data-s="walls" data-i="${p.i}" aria-label="Стены: откуда">🧱 ${E.walls(S, p)}</button>` : ''}</div>`;
     if (dg.g || up) h += `<p class="note">🌅 В начале вашего хода: ${dg.g ? `+${dg.g}🪙 (${esc(dg.src.join(', '))})` : 'дохода нет'}${up ? `; содержание −${up}🪙` : ''}.</p>`;
-    h += `<div class="sec-h"><h3>Дом и знамёна</h3><span>${E.regCount(p)}/${E.goal(S)} · действуют всегда</span></div><div class="pgrid mini">${wrap(pcard('house', p.house, { badge: dawnB(dawnOf(D.HOUSES[p.house].mods)) }), dwhy('house:' + p.house))}${bans.map(id => (dist === id ? pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: '<span class="pcb tag">отвлечён</span>' }) : wrap(pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: dawnB(dawnOf(D.BAN[id].mods)) }), dwhy('ban:' + id) + banAct(p, id, mine && my)))).join('')}</div>`;
+    h += `<div class="sec-h"><h3>Дом и знамёна</h3><span>${E.regCount(p)}/${E.goal(S)} · действуют всегда</span></div><div class="pgrid mini">${wrap(pcard('house', p.house, { badge: dawnB(dawnOf(D.HOUSES[p.house].mods)) }), dwhy('house:' + p.house) + (mine && hactOf(p) ? `<button class="btn small ${my && !E.houseActBlock(S, p) ? 'primary' : ''}" data-act="hact" ${busy || adjustReq ? 'disabled' : ''}>✦ «${esc(hactOf(p).name)}» · ${hactOf(p).cost}🪙</button>` : ''))}${bans.map(id => (dist === id ? pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: '<span class="pcb tag">отвлечён</span>' }) : wrap(pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: dawnB(dawnOf(D.BAN[id].mods)) }), dwhy('ban:' + id) + banAct(p, id, mine && my)))).join('')}</div>`;
     if (p.loan) h += `<p class="note">⚖️ Долг Кларе Меняле: ${p.loan}🪙 — спишут в начале следующего хода, после содержания знамён.</p>`;
     if (p.deposit) h += `<p class="note">🏦 Вклад у Банкирши Эльвиры: ${p.deposit}🪙 — в начале каждого хода +${p.deposit}🪙. Его не украсть; уйдёт Эльвира — вклад пропадёт.</p>`;
     if ((p.wand || []).length) h += `<div class="sec-h"><h3>Странники</h3><span>${p.wand.length}/${R.wandMax || 2} · для победы не считаются</span></div><div class="pgrid mini">${p.wand.map(id => wrap(pcard('ban', id, { o: p.i, st: 'built', cls: 'built' }), banAct(p, id, mine && my))).join('')}</div>`; // 11.2; 11.4.1 — кнопка действия (Беглый монах, Бродячий книжник), как у знамён
@@ -3464,7 +3504,7 @@
           <div class="modlist">${MODK.map(k => { const x = D.MODULES[k]; return `<button class="mod ${setupOn(k) ? 'on' : ''}" data-act="mod" data-k="${k}" role="switch" aria-checked="${setupOn(k)}"><span class="sw" aria-hidden="true"></span><span class="mi">${x.icon}</span><span><b>${x.name}</b><span class="muted">${x.desc}</span></span></button>`; }).join('')}</div>
         </details>
         <h2 class="lbl">Ваш Дом</h2>
-        <div class="houses">${hs.map(h => { const x = D.HOUSES[h]; const ok = av.includes(h); const need = needOf('house', h); return `<button class="house ${setup.house === h ? 'on' : ''} ${ok ? '' : 'off'}" data-act="pick" data-h="${h}" ${ok ? '' : 'disabled'}><img class="sgi" src="${IMG(`icons/h_${h}.svg`)}" alt=""><b>${x.name}</b><span class="pth">${x.path}</span>${ok ? `<span class="ab muted">${x.about}</span><span class="ab">${x.ability}</span><span class="ab st">Старт: ${R.startGold + (x.gold || 0)}🪙 · ${x.estates.map(id => D.ESTATES[id].name).join(', ')}</span>` : `<span class="ab need">Нужен модуль «${modName(need)}»</span>`}</button>`; }).join('')}</div>
+        <div class="houses">${hs.map(h => { const x = D.HOUSES[h]; const ok = av.includes(h); const need = needOf('house', h); return `<button class="house ${setup.house === h ? 'on' : ''} ${ok ? '' : 'off'}" data-act="pick" data-h="${h}" ${ok ? '' : 'disabled'}><img class="sgi" src="${IMG(`icons/h_${h}.svg`)}" alt=""><b>${x.name}</b><span class="pth">${x.path}</span>${ok ? `<span class="ab muted">${x.about}</span><span class="ab">${x.ability}</span>${x.act && (!x.act.needs || setupOn(x.act.needs)) ? `<span class="ab act">✦ «${x.act.name}» · ${x.act.cost}🪙 — ${D.fxText(x.act.fx)}</span>` : ''}<span class="ab st">Старт: ${R.startGold + (x.gold || 0)}🪙 · ${x.estates.map(id => D.ESTATES[id].name).join(', ')}</span>` : `<span class="ab need">Нужен модуль «${modName(need)}»</span>`}</button>`; }).join('')}</div>
         <div class="sec-h"><h2 class="lbl">Соперники · ${setup.seats.length}</h2><span class="seat-n"><button class="btn small" data-act="seat-del" aria-label="Убрать игрока" ${setup.seats.length > 1 ? '' : 'disabled'}>−</button><button class="btn small" data-act="seat-add" aria-label="Добавить игрока" ${setup.seats.length < Math.min(av.length - 1, R.maxPlayers - 1) ? '' : 'disabled'}>+</button></span></div>
         <div class="seats">${setup.seats.map((s, k) => seatEditor(s, k, av)).join('')}</div>
         <p class="muted seatnote"><b>Человек</b> играет на этом же устройстве: передаёте его по очереди, карты каждого скрыты от остальных. <b>По сети</b> — со своего телефона по коду комнаты${NETOK ? '' : ' (только в отдельной версии игры — файл index.html)'}.</p>
@@ -4467,7 +4507,7 @@
         const hs = L.houses();
         return hs.length ? hs.map(h => {
           const x = D.HOUSES[h], hk = catSel ? [] : offOf('house', h);
-          return `${sec(`${x.sigil} ${x.name}`, `${D.SYM[x.dir]} ${D.DIRS[x.dir].name}`)}${hk.length ? `<p class="pmeta" style="text-align:left"><span class="miss">${offTxt(hk)}</span></p>` : ''}<p class="muted" style="margin:0">${x.about}</p><p class="note">${x.ability}</p>
+          return `${sec(`${x.sigil} ${x.name}`, `${D.SYM[x.dir]} ${D.DIRS[x.dir].name}`)}${hk.length ? `<p class="pmeta" style="text-align:left"><span class="miss">${offTxt(hk)}</span></p>` : ''}<p class="muted" style="margin:0">${x.about}</p><p class="note">${x.ability}${x.act && (!x.act.needs || modOn(x.act.needs)) ? `<br>✦ <b>«${x.act.name}»</b> — ${x.act.cost}🪙, раз в ход, без действия: ${D.fxText(x.act.fx)}.` : ''}</p>
           <p style="margin:0;font-size:14px"><b>Старт:</b> ${R.startGold + (x.gold || 0)}🪙; ${x.estates.map(id => D.ESTATES[id].name).join(', ')}; колода — ${R.startTax}× Подать, ${Object.entries(x.deck.reduce((m, id) => (m[id] = (m[id] || 0) + 1, m), {})).map(([id, n]) => (n > 1 ? n + '× ' : '') + D.COURT[id].name).join(', ')}.${!catSel || catSel.has('faith') ? ` <b>Вера:</b> ${x.dir === 'faith' ? 'любая' : `любая ${D.SYM[x.dir]}`} — на 1🕯 проще.` : ''}</p>
           ${grid(L.houseCards(h).map(([k, id]) => k === 'ban' ? slot(k, id, '<span>Наследник</span>') : slot(k, id)))}`;
         }).join('') : empty;
@@ -4898,6 +4938,7 @@
       case 'sinpurge': { let k = m.k | 0; if (m.id && p.hand[k] !== m.id) k = p.hand.indexOf(String(m.id)); return Object.assign({}, E.sinPurge(S, p, k)); }
       case 'ritstart': return Object.assign({}, await E.startRitual(S, p, String(m.id)));
       case 'loan': return Object.assign({}, E.takeLoan(S, p));
+      case 'hact': return Object.assign({}, await E.houseAct(S, p)); // 11.5
       case 'deposit': { const r = Object.assign({}, E.depositGold(S, p)); if (r.ok) r.note = `🏦 Во вкладе ${r.total}🪙 — в начале каждого хода +${r.total}🪙`; return r; }
       case 'delist': { const r = Object.assign({}, await E.delistCard(S, p, String(m.src), m.k | 0, m.id != null ? String(m.id) : null)); if (r.ok && r.now) r.note = `На рынке вместо неё — «${(m.src === 'court' ? D.COURT[r.now] : D.ESTATES[r.now]).name}»`; return r; }
       // карта по номеру и по имени: стол у гостя мог не успеть обновиться — тогда номер ищем заново
@@ -5102,7 +5143,7 @@
     // нажатие мимо кнопок на столе снимает выбор с карты руки
     if (!el) { if (selCard && e.target.closest('.board') && !e.target.closest('.handz .hcard')) { selCard = null; schedule(); } return; }
     if (el.disabled) return;
-    if (el.closest('.scrim') && !['new', 'info-estate', 'info-court', 'info-ban', 'zoom', 'fetch', 'discard-seat', 'res', 'pile', 'sinpurge', 'ritstart', 'rite-go', 'loan', 'deposit', 'delist', 'cycle', 'swap'].includes(el.dataset.act)) return;
+    if (el.closest('.scrim') && !['new', 'info-estate', 'info-court', 'info-ban', 'zoom', 'fetch', 'discard-seat', 'res', 'pile', 'sinpurge', 'ritstart', 'rite-go', 'loan', 'deposit', 'delist', 'cycle', 'swap', 'hact'].includes(el.dataset.act)) return;
     const a = el.dataset.act;
     const p = S ? S.players[ME !== null ? ME : S.cur] : null;
     switch (a) {
@@ -5163,6 +5204,7 @@
       case 'coach-max': coachMin = null; schedule(); break;
       case 'opp': infoOpp(+el.dataset.i); break;
       case 'info-estate': if (infoOk(el)) showInfo(cardData(el), navFrom(el)); break;
+      case 'plot-back': { const q = S.players[+el.dataset.o]; if (q) toast(`${esc(q.name || '')}: отложенная карта рубашкой вверх — что это, станет видно, когда сработает`); break; } // 11.4.3
       case 'info-court': if (infoOk(el)) { const bt = e.target.closest('button'); if (bt && bt !== el) break; showInfo(cardData(el), navFrom(el)); } break;
       case 'info-ban': if (infoOk(el)) { const bt = e.target.closest('button'); if (bt && bt !== el) break; showInfo(cardData(el), navFrom(el)); } break;
       case 'zoom': if (infoOk(el)) showInfo(cardData(el), navFrom(el)); break;
@@ -5212,6 +5254,7 @@
         if (k === 'rite') { const f = el.dataset.f; if (guest()) netDo('rite', { id: f }); else guarded(async () => { const r = await E.rite(S, p, f); if (!r.ok) toast(esc(r.why || 'Нельзя')); }); }
         else if (k === 'ritual' || k === 'ritstart') { showMy(); setTimeout(() => { const h = [...document.querySelectorAll('.scrim:not(.out) .sec-h h3')].find(x => /Ритуал/.test(x.innerText)); if (h) h.closest('.sec-h').scrollIntoView({ block: 'start' }); }, 60); }
         else if (k === 'fetch') { const b = document.querySelector('.handz .pile.disc'); if (b) b.click(); }
+        else if (k === 'hact') doHouseAct(p); // 11.5
         else if (k === 'loan') doLoan(p); else if (k === 'cycle') doCycle(p); else if (k === 'swap') doSwap(p); else if (k === 'deposit') doDeposit(p); else if (k === 'delist') doDelist(p); // v10.21
         else if (k === 'purge') { showMy(); setTimeout(() => { const h = [...document.querySelectorAll('.scrim:not(.out) .sec-h h3')].find(x => /Грехи/.test(x.innerText)); if (h) h.closest('.sec-h').scrollIntoView({ block: 'start' }); }, 120); }
         else if (k === 'adopt' || k === 'fair') { if (!L.big) { drawer = k === 'adopt' ? 'regalia' : 'market'; selCard = null; schedule(); } else { const c = document.querySelector(k === 'adopt' ? '.shopcol > .shop.rg' : '.shopcol > .shop.mk'); if (c) c.scrollIntoView({ block: 'nearest' }); } }
@@ -5219,6 +5262,7 @@
       case 'ritstart': if (isMyTurn()) { e.stopPropagation(); const id = el.dataset.id; closeLooseSheets(); if (guest()) netDo('ritstart', { id }); else guarded(async () => { const r = await E.startRitual(S, p, id); if (!r.ok) toast(esc(r.why || 'Нельзя')); }); } break;
       case 'loan': if (isMyTurn()) { e.stopPropagation(); closeLooseSheets(); doLoan(p); } break; // v10.21: Клара, Евстафий, Ортензия — кнопки в «Дворе»
       case 'deposit': if (isMyTurn()) { e.stopPropagation(); closeLooseSheets(); doDeposit(p); } break;
+      case 'hact': if (S && p) { e.stopPropagation(); closeLooseSheets(); doHouseAct(p); } break; // 11.5: способность Дома
       case 'cycle': if (isMyTurn()) { e.stopPropagation(); closeLooseSheets(); doCycle(p); } break;
       case 'swap': if (isMyTurn()) { e.stopPropagation(); closeLooseSheets(); doSwap(p); } break;
       case 'delist': if (isMyTurn()) { e.stopPropagation(); closeLooseSheets(); doDelist(p); } break;
@@ -5268,7 +5312,7 @@
       const of = (src) => (v) => { const id = v && typeof v === 'object' ? v.id : v; return !!src[id]; };
       const C = of(D.COURT), Es = of(D.ESTATES), B = of(D.BAN);
       const all = (a, ok) => a == null || (Array.isArray(a) && a.every(ok));
-      const rows = { courtDeck: C, courtRow: C, estateDeck: Es, estateRow: Es, holdDeck: Es, holdRow: Es, vDeck: B, vRow: B, lDeck: B, lRow: B, gDeck: B, gRow: B, destroyed: Es };
+      const rows = { courtDeck: C, courtRow: C, estateDeck: Es, estateRow: Es, holdDeck: Es, holdRow: Es, vDeck: B, vRow: B, lDeck: B, lRow: B, gDeck: B, gRow: B, destroyed: (v) => Es(v) || C(v) }; // 11.4.3: из игры уходят и беды-карты двора (Поджог, Клевета…) — раньше такая партия считалась «из прошлой версии» и пропадала
       const own = { hand: C, deck: C, discard: C, inPlay: C, plots: C, seats: C, trashed: C, sins: C, vassals: B, lords: B, greats: B, estates: Es };
       return Object.keys(rows).every(k => all(x[k], rows[k])) && Object.values(x.faithPool || {}).every(a => all(a, C))
         && (x.players || []).every(p => D.HOUSES[p.house] && Object.keys(own).every(k => all(p[k], own[k])));

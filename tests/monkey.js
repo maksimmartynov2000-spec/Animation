@@ -103,6 +103,7 @@ const MODS = (ARGS.mods || 'lords,great,faith,plots,seats,unions,balance,sieges,
           return null;
         }
         if (myActs > 12 || r < 0.1) { const e = q('.abar [data-act="end"]')[0]; if (e) { e.click(); return 'end'; } }
+        if (r < 0.2) { const h = q('.pbar.own .hactb.ready')[0]; if (h) { h.click(); return 'hact'; } } // 11.5: способность Дома
         if (r < 0.3) { const cards = q('.handz .hcard[data-act="sel"]'); if (cards.length) { pick(cards).click(); return 'sel'; } }
         if (r < 0.65) { const d = pick(q('.abar [data-act="drawer"]')); if (d) { d.click(); return 'drawer:open'; } }
         if (r < 0.72) { const m = q('.pbar.own [data-act="my"]')[0]; if (m) { m.click(); return 'my'; } }

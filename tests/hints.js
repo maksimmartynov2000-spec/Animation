@@ -34,7 +34,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   // 1. стол: карта веры светится, строка «Ещё можно», «Двор» светится
   const s1 = await p.evaluate(() => { const t = document.querySelector('.tiles.own .tile.t-faith'); return { tile: t ? t.className : null, lab: t ? t.innerText.replace(/\s+/g, ' ') : '', ex: [...document.querySelectorAll('.exline [data-act="ex"]')].map(x => x.dataset.k).join(','), myb: (document.querySelector('.myb') || {}).className || '' }; });
   ok('карта веры на столе светится: обряд доступен', /glow/.test(s1.tile || '') && /обряд/.test(s1.lab), JSON.stringify(s1));
-  ok('«Ещё можно»: обряд и ритуал; «Двор» светится', s1.ex === 'rite,ritstart' && /glow/.test(s1.myb), JSON.stringify(s1));
+  ok('«Ещё можно»: обряд, ритуал и способность Дома (11.5); «Двор» светится', s1.ex === 'rite,ritstart,hact' && /glow/.test(s1.myb), JSON.stringify(s1));
   // 2. кнопка «ритуал готов» в строке — открывает «Двор» на ритуале
   if (!(await p.$('.exline [data-act="ex"][data-k="ritstart"]'))) { ok('кнопка «ритуал готов» в строке', false, await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME]; return JSON.stringify({ est: me.estates.map(e => e.id), sins: Engine.sinsOf(me), faiths: me.faiths, why: Engine.ritualBlock(V.S, me, 'star') }); })); console.log(res.join('\n')); await b.close(); return; }
   await p.click('.exline [data-act="ex"][data-k="ritstart"]'); await p.waitForTimeout(700);
@@ -67,7 +67,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   ok('карта веры: нажатие — лист веры с кнопкой «Провести обряд», обряда ещё нет', s6b.open && /Провести обряд/.test(s6b.btn || '') && /false$/.test(s6b.btn || '') && !s6b.rite, JSON.stringify(s6b));
   await p.click('.scrim:not(.out) [data-act="rite-go"]'); await p.waitForTimeout(1200); await myTurn();
   const s7 = await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME], t = document.querySelector('.tiles.own .tile.t-faith'); return { rite: !!(me.turn.rites && me.turn.rites.star), gold: me.gold, hand: me.hand.length, open: document.querySelectorAll('.scrim:not(.out)').length, tile: t ? t.className : '', lab: t ? t.innerText.replace(/\s+/g, ' ') : '', ex: [...document.querySelectorAll('.exline [data-act="ex"]')].map(x => x.dataset.k).join(',') }; });
-  ok('«Провести обряд»: бесплатно, +1 карта, лист закрыт, подсветка погасла', s7.rite && s7.gold === g0.gold && s7.hand === g0.hand + 1 && !s7.open && !/glow/.test(s7.tile) && /обряд ✓/.test(s7.lab) && s7.ex === 'ritstart', JSON.stringify(s7));
+  ok('«Провести обряд»: бесплатно, +1 карта, лист закрыт, подсветка погасла', s7.rite && s7.gold === g0.gold && s7.hand === g0.hand + 1 && !s7.open && !/glow/.test(s7.tile) && /обряд ✓/.test(s7.lab) && s7.ex === 'ritstart,hact', JSON.stringify(s7));
   await p.click('.tiles.own .tile.t-faith'); await p.waitForTimeout(700);
   const s8 = await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const rg = s && s.querySelector('[data-act="rite-go"]'); return s ? { t: /Свет Разума/.test(s.innerText), btn: [...s.querySelectorAll('[data-act="ritstart"]')].map(x => x.dataset.id + ':' + x.disabled).join(','), rite: rg ? rg.innerText + ':' + rg.disabled : null } : null; });
   ok('обряд уже был — в листе веры кнопка обряда выключена, «Провести ритуал» под ритуалом', s8 && s8.t && s8.btn === 'star:false' && /уже был/.test(s8.rite || '') && /true$/.test(s8.rite || ''), JSON.stringify(s8));
