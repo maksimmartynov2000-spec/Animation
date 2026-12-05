@@ -21,7 +21,9 @@
     deer: 'Олени', owl: 'Совы', wolf: 'Волки', rose: 'Розы', serpent: 'Змеи', moon: 'Лунные', bear: 'Медведи', lion: 'Львы', eagle: 'Орлы', sun: 'Солнечные', econ: 'экономика',
     seat: 'место при дворе', guard: 'стража', card: 'карта', action: 'действие', siege: 'осада', trash: 'убрать из игры', reroll: 'переброс', shift: 'сдвиг броска', tag: 'скидка', dawn: 'в начале хода',
     crown: 'барон', foreign: 'герцог', spring: 'Весна', summer: 'Лето', autumn: 'Осень', winter: 'Зима', treasurer: 'Казначей', magister: 'Магистр', marshal: 'Маршал', whisperer: 'Тайный советник', landlord: 'Землевладелец', unifier: 'Объединитель', courtier: 'Первый при дворе', seigneur: 'Сеньор' };
-  const src = Object.keys(MAP).sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  // 11.5: эмодзи с ⬛ внутри (знак Дома Ворона 🐦‍⬛) остаются текстом — иначе ⬛ превратится в значок «беды»
+  const KEEP = ['🐦‍⬛'];
+  const src = [...Object.keys(MAP), ...KEEP].sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
   const RE = new RegExp(src, 'gu'), HAS = new RegExp(src, 'u');
   // слово вместе со значком («+2🪙», «⏳-замыслы») не разрывается переносом строки
   const WORD = new RegExp(`[^\\s<>]*(?:${src})[^\\s<>]*`, 'gu');
@@ -55,7 +57,7 @@
         const m = /^<(\/?)\s*(script|style|textarea|option|title)\b/i.exec(part);
         if (m) skip = !m[1];
         out += part;
-      } else out += skip ? part : glue(typo(part)).replace(WORD, (w) => `<span class="icw">${w.replace(RE, (e) => img(MAP[e], Object.assign({ alt: e }, opts)))}</span>`);
+      } else out += skip ? part : glue(typo(part)).replace(WORD, (w) => `<span class="icw">${w.replace(RE, (e) => (KEEP.includes(e) ? e : img(MAP[e], Object.assign({ alt: e }, opts))))}</span>`);
     }
     return out;
   }
@@ -71,6 +73,7 @@
   function fixText(n, srcFn) {
     const s = n.nodeValue, p = n.parentNode;
     if (!s || !p || !HAS.test(s) || p.namespaceURI !== XHTML || SKIP.test(p.nodeName) || p.isContentEditable) return;
+    if (p.classList && p.classList.contains('icw')) return; // уже разобрано (11.5: внутри может остаться 🐦‍⬛ текстом — не разбирать по кругу)
     const s2 = glue(typo(s));
     const frag = document.createDocumentFragment();
     let last = 0, w;
@@ -84,7 +87,7 @@
       RE.lastIndex = 0;
       while ((m = RE.exec(t))) {
         if (m.index > l2) span.appendChild(document.createTextNode(t.slice(l2, m.index)));
-        span.appendChild(makeImg(MAP[m[0]], m[0], srcFn));
+        span.appendChild(KEEP.includes(m[0]) ? document.createTextNode(m[0]) : makeImg(MAP[m[0]], m[0], srcFn));
         l2 = m.index + m[0].length;
       }
       if (l2 < t.length) span.appendChild(document.createTextNode(t.slice(l2)));

@@ -926,26 +926,27 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   const RR = (S, who, r, ro) => T.resolveRoll(S, who, r, ro || {});
   { // Пасека (v10.27) — только на 1; Набег Волчьего логова на 4 и 7
     const S = mk(), [a, b] = S.players; est(S, a, 'apiary', 'wolfden'); a.gold = 0; b.gold = 10;
-    await RR(S, b, 4); eq(a.gold, 3, 'Пасека на 4 молчит (v10.27: только на 1); Волчье логово (4 и 7): забрали 3🪙');
-    eq(b.gold, 7, 'Волчье логово: у того, чей ход, −3🪙');
-    await RR(S, b, 7); eq(a.gold, 6, 'Волчье логово: и на 7');
-    await RR(S, b, 1); eq(a.gold, 7, 'Пасека: на 1 у соперника +1🪙');
+    await RR(S, b, 4); eq(a.gold, 4, 'Пасека на 4 молчит (v10.27: только на 1); Волчье логово (4 и 7): забрали 4🪙 (11.5: было 3)');
+    eq(b.gold, 6, 'Волчье логово: у того, чей ход, −4🪙');
+    await RR(S, b, 7); eq(a.gold, 8, 'Волчье логово: и на 7');
+    await RR(S, b, 1); eq(a.gold, 9, 'Пасека: на 1 у соперника +1🪙');
     eq(D.numText([1, 4]), '1 и 4', 'числа через «и»'); eq(D.numText([9, 10, 11]), '9–11', 'подряд — через тире'); }
   { // Сад ядов: на любом дубле у кого угодно +5🪙; без дубля — ничего
     const S = mk(), [a, b] = S.players; est(S, a, 'poisongarden'); a.gold = 0;
     await RR(S, b, 6, { dbl: false }); eq(a.gold, 0, 'Сад ядов: не дубль — ничего');
     await RR(S, b, 6, { dbl: true }); eq(a.gold, 5, 'Сад ядов: дубль у соперника — +5🪙');
     await RR(S, a, 4, { dbl: true }); eq(a.gold, 10, 'Сад ядов: и на своём дубле'); }
-  { // Аптекарский огород: Земля на 1 — +1🪙 и карта, в ход любого игрока
+  { // Аптекарский огород (11.5): Земля на 1 — +2🪙 без карты (было +1🪙 и карта), в ход любого игрока
     const S = mk(), [a, b] = S.players; est(S, a, 'herbgarden'); a.gold = 0;
-    await RR(S, b, 1); ok(a.gold === 1 && a.hand.length === 1, 'Аптекарский огород: +1🪙 и карта в ход соперника'); }
+    await RR(S, b, 1); ok(a.gold === 2 && a.hand.length === 0, 'Аптекарский огород (11.5): +2🪙 без карты в ход соперника'); }
   { // Скрипторий: карта и +1🪙 за каждый 📜; Звездочётная башня: +2🪙 и 2 карты (v10.22, ответ владельца 4.2 «а» + 2 карты)
     const NOU = FULL.filter(k => k !== 'unions'); // без «Союзов»: три владения одной провинции дали бы ещё значки
     const S = mk(['tA', 'tB'], NOU), [a] = S.players; est(S, a, 'scriptorium', 'observatory', 'observatory'); a.gold = 0;
-    await RR(S, a, 2); ok(a.gold === 2 && a.hand.length === 1, 'Скрипторий: 📜2 — +2🪙 и карта');
-    await RR(S, a, 4); ok(a.hand.length === 3 && a.gold === 2 + 4, 'Звездочётная башня ×2 на 4 (v10.27): по +2🪙 и 1 карте с каждой');
-    const b = S.players[1]; await RR(S, b, 5); ok(a.hand.length === 5 && a.gold === 2 + 4 + 4, 'Звездочётная башня (v10.27) — Земля: срабатывает и на броске соперника');
-    await RR(S, b, 3); ok(a.gold === 2 + 4 + 4 + 2 && a.hand.length === 6, 'Скрипторий (v10.27) — Земля: на броске соперника +2🪙 за 📜 и карта'); }
+    await RR(S, a, 3); ok(a.gold === 2 && a.hand.length === 0, 'Скрипторий (11.5: на 3, без карты): 📜2 — +2🪙');
+    await RR(S, a, 9); ok(a.hand.length === 2 && a.gold === 2 + 4, 'Звездочётная башня ×2 на 9 (11.5): по +2🪙 и 1 карте с каждой');
+    const b = S.players[1]; await RR(S, b, 10); ok(a.hand.length === 4 && a.gold === 2 + 4 + 4, 'Звездочётная башня (v10.27) — Земля: срабатывает и на броске соперника (на 10)');
+    await RR(S, b, 3); ok(a.gold === 2 + 4 + 4 + 2 && a.hand.length === 4, 'Скрипторий (v10.27) — Земля: на броске соперника +2🪙 за 📜');
+    await RR(S, b, 4); ok(a.gold === 12 && a.hand.length === 4, 'на 4 Сова больше ничего не получает (11.5: башня была на 4–5)'); }
   { // Оружейная: +1🪙 за ⚔️ и +1⚔️ до конца хода; Верфь: +1🪙 за каждый Набег (ответ 4.1 «б»); Голубятня: +2🪙 и +2🔗 до конца хода
     const S = mk(['tA', 'tB'], FULL.filter(k => k !== 'unions')), [a, b] = S.players; est(S, a, 'armory', 'wolfden', 'privateer', 'dovecote'); a.vassals = ['olaf']; a.gold = 0; // ⚔️ — от вассала Войны: у Волчьего логова с v10.27 значка нет
     await RR(S, a, 9); ok(a.gold === 1 + 1 + 2 && a.temp.war === 1 && a.temp.int === 2, 'на 9: Оружейная +1🪙 и +1⚔️, Верфь +1🪙, Голубятня +2🪙 и +2🔗');
@@ -974,9 +975,10 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a, b] = S.players; est(S, a, 'sunfield', 'dawntemple', 'belltower'); a.gold = 0;
     await RR(S, b, 1); eq(a.gold, 1, 'Солнечная нива: без веры — +1🪙');
     a.faiths = ['star']; await RR(S, b, 1); eq(a.gold, 3, 'Солнечная нива: с верой — ещё раз: +2🪙');
-    a.gold = 0; await RR(S, a, 2); ok(a.gold === 1 && a.temp.faith === 1, 'Храм зари: 🕯1 (Колокольня) — +1🪙 и +1🕯 до конца хода');
-    a.gold = 0; a.temp.faith = 0; await RR(S, a, 5); eq(a.gold, 2 + E.faithStage(S, a), 'Колокольня: +2🪙 и +1🪙 за ступень веры');
-    a.faiths = []; a.gold = 0; await RR(S, a, 6); eq(a.gold, 2, 'Колокольня без веры: +2🪙'); }
+    a.gold = 0; await RR(S, a, 2); eq(a.gold, 0, 'Храм зари на 2 молчит (11.5: только на 3)');
+    a.gold = 0; await RR(S, a, 3); ok(a.gold === 1 && a.temp.faith === 1, 'Храм зари: 🕯1 (Колокольня) — +1🪙 и +1🕯 до конца хода');
+    a.gold = 0; a.temp.faith = 0; await RR(S, a, 9); eq(a.gold, 2 + E.faithStage(S, a), 'Колокольня (11.5: на 9–10): +2🪙 и +1🪙 за ступень веры');
+    a.faiths = []; a.gold = 0; await RR(S, a, 10); eq(a.gold, 2, 'Колокольня без веры: +2🪙'); }
   { // Дом шёпота: на 6–7 своего броска — шпионаж без карты, удача — 2🪙
     const S = mk(), [a, b] = S.players; est(S, a, 'whisperhouse'); a.gold = 0; b.gold = 10; a.temp.int = 60; ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? false : null);
     await RR(S, a, 6); ans = null; ok(a.gold === 2 && b.gold === 8, 'Дом шёпота: шпионаж без карты — украли 2🪙'); }
@@ -1023,9 +1025,9 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // Подмена: ваша карта — на случайную из руки соперника
     const S = mk(), [a, b] = S.players; a.hand = ['tax']; b.hand = ['spicer']; ans = (q) => (q.type === 'swapHand' ? 'tax' : null);
     await fx(S, a, D.COURT.rose_swap.fx); ans = null; ok(a.hand[0] === 'spicer' && b.hand[0] === 'tax', 'Подмена: Подать — сопернику, его карта — вам'); }
-  { // Восход: 1 карта; есть вера — ещё по карте за каждую ступень
-    const S = mk(), [a] = S.players; await fx(S, a, D.COURT.sun_dawn.fx); eq(a.hand.length, 1, 'Восход без веры: 1 карта');
-    a.faiths = ['star']; const st = E.faithStage(S, a); await fx(S, a, D.COURT.sun_dawn.fx); eq(a.hand.length, 1 + 1 + st, `Восход с верой на ${st} ступени: ещё ${1 + st}`); }
+  { // Восход (11.5): карта и +1🪙 за каждую ступень веры (было — ещё по карте за ступень)
+    const S = mk(), [a] = S.players; a.gold = 0; await fx(S, a, D.COURT.sun_dawn.fx); ok(a.hand.length === 1 && a.gold === 0, 'Восход без веры: 1 карта, золота нет');
+    a.faiths = ['star']; const st = E.faithStage(S, a); await fx(S, a, D.COURT.sun_dawn.fx); ok(st > 0 && a.hand.length === 2 && a.gold === st, `Восход с верой на ${st} ступени: карта и +${st}🪙`); }
   { // Святое перемирие (v10.26): до своего следующего хода 🧱 Стены +10 (было — неприкосновенность: ни нападений, ни шпионов)
     const S = mk(), [a, b] = S.players; const w0 = E.walls(S, a), g0 = E.guardOf(S, a); await fx(S, a, D.COURT.sun_truce.fx);
     eq(E.walls(S, a) - w0, 10, 'Святое перемирие: 🧱 Стены +10'); eq(E.guardOf(S, a) - g0, 10, 'Святое перемирие: и против шпионов, проклятий и козней +10');
@@ -1051,7 +1053,8 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // Солнце: Храм зари и Колокольня — Земли; Львы: Тронный зал — Земля: срабатывают и на броске соперника
     const S = mk(['tA', 'tB'], FULL.filter(k => k !== 'unions')), [a, b] = S.players; est(S, a, 'belltower', 'dawntemple', 'throneroom'); a.gold = 0; b.gold = 10;
     for (const id of ['belltower', 'dawntemple', 'throneroom', 'scriptorium', 'observatory', 'dovecote']) eq(D.ESTATES[id].t, 'land', `${D.ESTATES[id].name} — Земля`);
-    await RR(S, b, 6); ok(a.gold === 2 + 2, 'Колокольня и Тронный зал на 6 у соперника: по +2🪙'); }
+    await RR(S, b, 6); eq(a.gold, 2, 'Тронный зал на 6 у соперника: +2🪙');
+    await RR(S, b, 9); eq(a.gold, 2 + 2, 'Колокольня на 9 у соперника (11.5: была на 5–6): +2🪙'); }
   { // Пиратская бухта и Волчье логово — без ⚔️; Змеи и Медведи: способности
     eq(D.ESTATES.piratecove.sym, undefined, 'Пиратская бухта — без ⚔️'); eq(D.ESTATES.wolfden.sym, undefined, 'Волчье логово — без ⚔️');
     eq(JSON.stringify(D.HOUSES.serpent.mods), '{"redBonus":1}', 'Змеи: только +1🪙 к Набегам'); eq(JSON.stringify(D.HOUSES.bear.mods), '{"landOwn":1}', 'Медведи: +1🪙 с Земли на своём броске');
@@ -1077,9 +1080,9 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a] = S.players; a.lords = ['heir_lion']; a.loan = 4; a.gold = 4; const up = E.upkeepOf(a);
     await T.startOfTurn(S, a); const i1 = S.log.findIndex(x => /Содержание|содержание/.test(x.t) && x.pi === a.i), i2 = S.log.findIndex(x => /долг Кларе/.test(x.t));
     ok(a.lords.includes('heir_lion') && i2 > i1 && a.loan === 0, `Клара: сначала содержание (−${up}🪙), потом долг из того, что осталось`); }
-  { // все 8 Домов: колода — Подать ×6, Сборщик и две фамильные; владения и наследник на месте
+  { // все 10 Домов (11.5: + Бык и Ворон): колода — Подать ×6, Сборщик и две фамильные; владения и наследник на месте
     let good = true; for (const h of Object.keys(D.HOUSES).filter(x => !/^t[A-C]$/.test(x))) { const H = D.HOUSES[h]; if (H.deck.length !== 3 || H.deck[0] !== 'collector' || H.estates.length !== 3 || !D.BAN[H.heir] || H.estates.some(id => D.ESTATES[id].house !== h)) good = false; }
-    ok(good && Object.keys(D.HOUSES).filter(x => !/^t[A-C]$/.test(x)).length === 8, 'все 8 Домов: колода из Сборщика и двух фамильных, 3 своих владения, наследник'); }
+    ok(good && Object.keys(D.HOUSES).filter(x => !/^t[A-C]$/.test(x)).length === 10, 'все 10 Домов: колода из Сборщика и двух фамильных, 3 своих владения, наследник'); }
   // ---------- 11.0: каркас — карты данными, триггеры, условия кубиков, свита ролей, куда идут карты ----------
   { const X = E.R11, bad = X.validate(D);
     eq(bad.length, 0, `11.0: все карты проходят проверку формата${bad.length ? ' — ' + bad.slice(0, 3).map(b => b.where + ': ' + b.problem).join('; ') : ''}`);
@@ -1203,6 +1206,54 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // убранные и отложенные знамёна в игру не идут
     const S = mk(); const offs = Object.keys(D.BAN).filter(id => D.BAN[id].off); ok(offs.length > 0, 'есть убранные знамёна');
     ok(offs.every(id => !E.cardOn(S, 'ban', id)) && ![...S.vDeck, ...S.lDeck, ...S.gDeck, ...S.vRow, ...S.lRow, ...S.gRow].some(id => D.BAN[id].off), 'убранных нет ни в колодах, ни в рядах'); }
+  // ================= 11.5: способность Дома, Бык и Ворон =================
+  { const RULES11 = require(G + 'rules11.js'), real = Object.keys(D.HOUSES).filter(h => !/^t[ABC]$/.test(h));
+    eq(real.length, 10, '11.5: Домов — 10');
+    for (const h of real) {
+      const A = D.HOUSES[h].act;
+      ok(A && A.name && A.cost >= 2 && A.cost <= 4, `${h}: у Дома способность за 2–4🪙`);
+      ok(A && A.fx.length && A.fx.every(op => RULES11.OPS[op[0]]), `${h}: эффекты способности известны движку`);
+      ok(A && D.fxText(A.fx).length > 5 && !/undefined|NaN/.test(D.fxText(A.fx)), `${h}: у способности есть текст`);
+    }
+    ok(D.HOUSES.bull && D.HOUSES.raven && D.BAN.heir_bull && D.BAN.heir_raven, 'Бык и Ворон с наследниками');
+    for (const h of ['bull', 'raven']) for (const id of D.HOUSES[h].estates) ok(D.ESTATES[id] && D.ESTATES[id].house === h, `${h}: стартовое владение ${id}`);
+    for (const id of [...D.HOUSES.bull.deck, ...D.HOUSES.raven.deck]) ok(D.COURT[id], `колода Быка/Ворона: карта ${id} есть`);
+  }
+  { // общий порядок: платим, раз в ход, без денег нельзя, не в свой ход нельзя, действие не тратится
+    const S = mk(['deer', 'owl']), [a, b] = S.players; est(S, a, 'field', 'shop', 'mine'); a.turn.rolled = true; a.gold = 5; const u0 = a.turn.buysUsed;
+    eq(E.houseActBlock(S, a), null, 'Олень: «Караван» можно');
+    ok((await E.houseAct(S, a)).ok, 'Олень: «Караван»'); eq(a.gold, 5 - 3 + 3, 'Караван: −3🪙, +1🪙 за каждое из 3 владений'); eq(a.turn.buysUsed, u0, 'способность не тратит действие');
+    ok(/уже была/.test(E.houseActBlock(S, a) || ''), 'второй раз за ход — нельзя'); ok(!(await E.houseAct(S, a)).ok, 'второй раз — отказ');
+    a.turn = fresh(); a.gold = 2; ok(/Нужно 3/.test(E.houseActBlock(S, a) || ''), 'мало денег — нельзя'); eq(a.gold, 2, 'отказ — деньги на месте');
+    ok(/не ваш ход/.test(E.houseActBlock(S, b) || ''), 'не в свой ход — нельзя');
+    const S2 = mk(['tA', 'tB']); ok(E.houseActBlock(S2, S2.players[0]), 'у тестового Дома способности нет'); }
+  { // Бык: «Внеурочная смена» — все целые Ремёсла приносят доход сейчас (+1 Цеха), руины — отстраиваются
+    const S = mk(['bull', 'owl']), [a] = S.players; a.turn.rolled = true; a.gold = 3;
+    est(S, a, 'field', 'mine'); ok(/Ремёсел/.test(E.houseActBlock(S, a) || ''), 'Бык: без Ремёсел — нельзя');
+    est(S, a, 'bull_tannery', 'shop'); const sh = a.estates[1]; sh.ruined = true; const exp = D.ESTATES.bull_tannery.inc + 1;
+    ok((await E.houseAct(S, a)).ok, 'Бык: «Внеурочная смена»'); eq(a.gold, exp, `Бык: Дубильня ${D.ESTATES.bull_tannery.inc}🪙 + Цеха 1🪙`); ok(!sh.ruined, 'Бык: руины Ремесла отстроены'); }
+  { // Бык: Цеха (+1🪙 за Ремесло на броске) и наследник Гуннар (+2🪙 за каждые 2 Ремесла в начале хода)
+    const S = mk(['bull', 'owl']), [a, b] = S.players; est(S, a, 'bull_tannery'); const g0 = a.gold; await RR(S, a, 2); eq(a.gold - g0, D.ESTATES.bull_tannery.inc + 1, 'Цеха: Дубильня +1🪙');
+    const S2 = mk(['owl', 'deer']), [c] = S2.players; c.lords = ['heir_bull']; est(S2, c, 'bull_tannery', 'shop', 'bull_forge'); await E.startOfTurn(S2, c); ok(S2.log.some(x => /за Ремёсла \+2\b/.test(x.t || x.text || '')), 'Гуннар: за 3 Ремесла +2🪙 в начале хода'); }
+  { // Змей: «На абордаж» — срабатывает только лучший Набег, у каждого соперника
+    const S = mk(['serpent', 'owl']), [a, b] = S.players; a.turn.rolled = true; a.gold = 3; b.gold = 20;
+    ok(/Набегов/.test(E.houseActBlock(S, a) || ''), 'Змей: без Набегов — нельзя');
+    est(S, a, 'den', 'wolfden'); const best = Math.max(D.ESTATES.den.inc, D.ESTATES.wolfden.inc) + (D.HOUSES.serpent.mods.redBonus || 0);
+    ok((await E.houseAct(S, a)).ok, 'Змей: «На абордаж»'); eq(20 - b.gold, best, 'Змей: только лучший Набег'); eq(a.gold, best, 'Змей: добыча у Змея'); }
+  { // Ворон: «Чёрный мор» — Неурожай бьёт соперника: его самая дорогая Земля в руинах
+    const S = mk(['raven', 'owl']), [a, b] = S.players; a.turn.rolled = true; a.gold = 3; est(S, b, 'field', 'mine', 'pasture');
+    const ES = (e) => D.ESTATES[e.id], top = b.estates.filter(e => ES(e).t === 'land').sort((x, y) => ES(y).cost - ES(x).cost)[0];
+    ok((await E.houseAct(S, a)).ok, 'Ворон: «Чёрный мор»'); ok(top.ruined && b.estates.filter(e => e.ruined).length === 1, 'Ворон: в руинах самая дорогая Земля соперника'); ok(!a.estates.some(e => e.ruined), 'Ворон: самого не задело');
+    const S2 = mk(['raven', 'owl'], FULL.filter(k => k !== 'bad')); S2.players[0].gold = 9; ok(/Модуль/.test(E.houseActBlock(S2, S2.players[0]) || ''), 'Ворон: без «Бед» способности нет'); }
+  { // Ворон: Вещие птицы — +4🪙 за беду, открытую покупкой соперника
+    const S = mk(['owl', 'raven']), [a, b] = S.players; const gb = b.gold; S.bedaQ = [{ id: 'blight', kind: 'estate', by: 0 }]; await E.resolveBedas(S); eq(b.gold - gb, 4, 'Вещие птицы: +4🪙'); }
+  { // Волк: Боевой клич — +2⚔️ в начале хода
+    const S = mk(['wolf', 'owl']), [a] = S.players; const w0 = a.temp.war; await E.startOfTurn(S, a); eq(a.temp.war - w0, 2, 'Волк: Боевой клич +2⚔️'); }
+  { // Сова: Звёздный атлас — +1🪙 и переброс; Перо летописца — +2🪙
+    const S = mk(), [a] = S.players; await fx(S, a, D.COURT.owl_atlas.fx); eq(a.gold, 21, 'Звёздный атлас: +1🪙'); eq(a.turn.rerolls, 1, 'Звёздный атлас: переброс');
+    await fx(S, a, D.COURT.owl_quill.fx); eq(a.gold, 23, 'Перо летописца: +2🪙'); }
+  { // Солнце: «Восход» — карта и +1🪙 за ступень веры
+    const S = mk(), [a] = S.players; await fx(S, a, D.COURT.sun_dawn.fx); eq(a.hand.length, 1, 'Восход без веры: карта'); eq(a.gold, 20, 'Восход без веры: золота нет'); }
   console.log(`\nИТОГ: ${passes} проверок прошли, ${fails} не прошли`);
 })().catch(e => { console.log('CRASH', e.stack); });
 // ===== Ярмарка на ход (карты двора): таких карт в основе больше нет — проверка убрана =====

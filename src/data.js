@@ -144,12 +144,12 @@ const DATA = (() => {
     vineyard: { name: 'Виноградник', n: [1, 2], t: 'land', inc: 1, cost: 1, p: 'S', house: 'deer' },
     exchange: { name: 'Меняльная контора', n: [3], t: 'land', per: 'trade', perN: 1, cost: 2, p: 'S', house: 'deer' },
     fairsquare: { name: 'Ярмарочная площадь', n: [4, 5], t: 'land', inc: 2, cost: 3, p: 'S', sym: 'trade', walls: 2, house: 'deer' },
-    herbgarden: { name: 'Аптекарский огород', n: [1], t: 'land', inc: 1, draw: 1, cost: 1, p: 'E', house: 'owl' },
-    scriptorium: { name: 'Скрипторий', n: [2, 3], t: 'land', per: 'sci', perN: 1, draw: 1, cost: 2, p: 'E', house: 'owl' }, // v10.27: Земля (было Ремесло)
-    observatory: { name: 'Звездочётная башня', n: [4, 5], t: 'land', inc: 2, draw: 1, cost: 3, p: 'E', sym: 'sci', walls: 2, house: 'owl' }, // v10.27: Земля, 1 карта (было Ремесло, 2 карты)
-    huntground: { name: 'Охотничьи угодья', n: [6, 8], t: 'land', inc: 2, cost: 1, p: 'N', house: 'wolf' },
-    armory: { name: 'Оружейная', n: [9, 10, 11], t: 'craft', per: 'war', perN: 1, temp: { war: 1 }, cost: 2, p: 'N', house: 'wolf' },
-    wolfden: { name: 'Волчье логово', n: [4, 7], t: 'raid', inc: 3, cost: 3, p: 'N', house: 'wolf' }, // v10.27: без ⚔️
+    herbgarden: { name: 'Аптекарский огород', n: [1], t: 'land', inc: 2, cost: 1, p: 'E', house: 'owl' }, // 11.5: +2🪙 без карты (было +1🪙 и карта)
+    scriptorium: { name: 'Скрипторий', n: [3], t: 'land', per: 'sci', perN: 1, cost: 2, p: 'E', house: 'owl' }, // v10.27: Земля (было Ремесло); 11.5: на 3, без карты (было 2–3 и карта)
+    observatory: { name: 'Звездочётная башня', n: [9, 10], t: 'land', inc: 2, draw: 1, cost: 3, p: 'E', sym: 'sci', walls: 2, house: 'owl' }, // v10.27: Земля, 1 карта (было Ремесло, 2 карты); 11.5: на 9–10 (было 4–5)
+    huntground: { name: 'Охотничьи угодья', n: [6, 8], t: 'land', inc: 3, cost: 1, p: 'N', house: 'wolf' }, // 11.5: +3🪙 (было +2)
+    armory: { name: 'Оружейная', n: [8, 9, 10, 11], t: 'craft', per: 'war', perN: 1, temp: { war: 1 }, cost: 2, p: 'N', house: 'wolf' },
+    wolfden: { name: 'Волчье логово', n: [4, 7], t: 'raid', inc: 4, cost: 3, p: 'N', house: 'wolf' }, // v10.27: без ⚔️; 11.5: забирает 4🪙 (было 3), Оружейная на 8–11 (было 9–11)
     fishvillage: { name: 'Рыбацкая деревня', n: [6], t: 'land', inc: 2, cost: 1, p: 'W', house: 'serpent' },
     privateer: { name: 'Верфь', n: [8, 9], t: 'craft', per: 'raid', perN: 1, cost: 2, p: 'W', house: 'serpent' },
     piratecove: { name: 'Пиратская бухта', n: [5, 7], t: 'raid', inc: 2, cost: 3, p: 'S', house: 'serpent' }, // v10.27: без ⚔️
@@ -163,8 +163,15 @@ const DATA = (() => {
     whisperhouse: { name: 'Дом шёпота', n: [6, 7], t: 'craft', inc: 0, spy: [1, 'steal', 2], cost: 2, p: 'N', house: 'rose' },
     dovecote: { name: 'Голубятня', n: [8, 9], t: 'land', inc: 2, temp: { int: 2 }, cost: 3, p: 'N', sym: 'int', walls: 2, house: 'rose' }, // v10.27: Земля (было Ремесло)
     sunfield: { name: 'Солнечная нива', n: [1], t: 'land', inc: 1, faithTwice: 1, cost: 1, p: 'E', house: 'sun' },
-    dawntemple: { name: 'Храм зари', n: [2, 3], t: 'land', per: 'faith', perN: 1, temp: { faith: 1 }, cost: 2, p: 'E', house: 'sun' }, // v10.27: Земля (было Ремесло)
-    belltower: { name: 'Колокольня', n: [5, 6], t: 'land', inc: 2, perStage: 1, cost: 3, p: 'E', sym: 'faith', walls: 2, house: 'sun' }, // v10.27: Земля (было Ремесло)
+    dawntemple: { name: 'Храм зари', n: [3], t: 'land', per: 'faith', perN: 1, temp: { faith: 1 }, cost: 2, p: 'E', house: 'sun' }, // v10.27: Земля (было Ремесло); 11.5: на 3 (было 2–3)
+    belltower: { name: 'Колокольня', n: [9, 10], t: 'land', inc: 2, perStage: 1, cost: 3, p: 'E', sym: 'faith', walls: 2, house: 'sun' }, // v10.27: Земля (было Ремесло); 11.5: на 9–10 (было 5–6)
+    // 11.5 (очередь 6): Дом Быка — ремёсла, Дом Ворона — беды
+    bull_tannery: { name: 'Дубильня', n: [2, 3], t: 'craft', inc: 2, cost: 1, p: 'N', house: 'bull' },
+    bull_forge: { name: 'Горн мастеров', n: [4, 5], t: 'craft', per: 'craft', perN: 1, cost: 2, p: 'N', house: 'bull' },
+    bull_guild: { name: 'Цеховой двор', n: [6, 8], t: 'land', inc: 2, cost: 3, p: 'N', sym: 'trade', walls: 2, house: 'bull' },
+    raven_nest: { name: 'Воронье гнездо', n: [1, 2], t: 'land', inc: 2, cost: 1, p: 'W', house: 'raven' },
+    raven_gallows: { name: 'Висельный холм', n: [3, 4, 5], t: 'raid', inc: 3, cost: 2, p: 'W', house: 'raven' },
+    raven_tower: { name: 'Чёрная башня', n: [6, 8], t: 'land', inc: 3, temp: { int: 2 }, cost: 3, p: 'W', sym: 'int', walls: 2, house: 'raven' },
   };
 
   const ROLES = {
@@ -300,6 +307,9 @@ const DATA = (() => {
     deer_swap: { name: 'Меняла', role: 'merchant', cost: 0, sig: true, fx: [['swapEstate']] },
     owl_wisdom: { name: 'Мудрость предков', role: 'scholar', cost: 0, sig: true, fx: [['drawPerSym', 'sci', 2]] },
     owl_astro: { name: 'Астролябия', role: 'scholar', cost: 0, sig: true, fx: [['ownRoll']] },
+    // 11.5: «Мудрость предков» и «Астролябия» ушли из колоды Совы (остались для старых сохранений)
+    owl_quill: { name: 'Перо летописца', role: 'scholar', cost: 0, sig: true, fx: [['gold', 2]] },
+    owl_atlas: { name: 'Звёздный атлас', role: 'scholar', cost: 0, sig: true, fx: [['gold', 1], ['reroll', 1]] },
     wolf_hunt: { name: 'Волчья охота', role: 'knight', cost: 0, sig: true, fx: [['siege', 2]] }, // v10.27: одно нападение +2⚔️ (было два по +1⚔️)
     wolf_trophy: { name: 'Трофеи', role: 'knight', cost: 0, sig: true, fx: [['goldPerCapture', 2, 1]] },
     serpent_board: { name: 'Абордаж', role: 'knight', cost: 0, sig: true, fx: [['goldPerRaid', 1], ['gold', 1]] }, // v10.22: из банка, как до 10.22 (решение владельца)
@@ -310,19 +320,26 @@ const DATA = (() => {
     lion_grace: { name: 'Королевская милость', role: 'merchant', cost: 0, sig: true, fx: [['fairCourt', 1]] },
     rose_whisper: { name: 'Шёпот розы', role: 'spy', cost: 0, sig: true, fx: [['spy', 2, 'handCard', 1]] },
     rose_swap: { name: 'Подмена', role: 'spy', cost: 0, sig: true, fx: [['swapHand']] },
-    sun_dawn: { name: 'Восход', role: 'priest', cost: 0, sig: true, fx: [['drawPerStage', 1]] },
+    sun_dawn: { name: 'Восход', role: 'priest', cost: 0, sig: true, fx: [['draw', 1], ['stageGold', 1]] }, // 11.5: карта и +1🪙 за ступень (было карта и ещё по карте за ступень)
     sun_truce: { name: 'Святое перемирие', role: 'priest', cost: 0, sig: true, fx: [['truce', 10]] }, // v10.26: 🧱 Стены +10 до своего хода (было — неприкосновенность)
+    // 11.5: Дом Быка и Дом Ворона
+    bull_hammer: { name: 'Молот и наковальня', role: 'knight', cost: 0, sig: true, fx: [['goldPerCraft', 1], ['temp', 'war', 1]] },
+    bull_yoke: { name: 'Воловья упряжка', role: 'merchant', cost: 0, sig: true, fx: [['draw', 1], ['discount', 2]] },
+    raven_omen: { name: 'Дурное знамение', role: 'spy', cost: 0, sig: true, fx: [['levy', 1], ['draw', 1]] },
+    raven_flock: { name: 'Стая воронов', role: 'spy', cost: 0, sig: true, fx: [['spy', 2, 'steal', 2]] },
   };
 
   // ---------- Дома ----------
   // dir — родное направление (планшет даёт 1 его значок); faith — вера Дома (её можно принять, имея на 1🕯 меньше);
   // estates — три стартовых владения Дома (Пашни и Пекарни на старте больше нет); heir — Наследник Дома (личный барон); gold — добавка к стартовому золоту
+  // act (11.5, очередь 6) — активная способность Дома: раз в ход, без траты действия, за cost🪙; fx — эффект, needs — нужный модуль, when — 'pre'/'post' броска
   const HOUSES = {
     deer: {
       name: 'Дом Оленя', short: 'Олени', gen: 'Оленей', dat: 'Оленям', sigil: '🦌', path: 'Торговля', dir: 'trade',
       about: 'Купцы и землевладельцы Юга. Герб — золотой олень.',
       ability: 'Купцы: всё на рынке вам на 1🪙 дешевле; в начале хода +1🪙 за каждые 2 ваших владения.',
       mods: { marketDiscount: 1, estateGold: 1 }, gold: 3, // v10.27: ещё доход за владения
+      act: { name: 'Караван', cost: 3, fx: [['goldPerEstate', 1]] },
       deck: ['collector', 'deer_house', 'deer_swap'], estates: ['vineyard', 'exchange', 'fairsquare'], heir: 'heir_deer', courtier: 'seneschal',
     },
     owl: {
@@ -330,13 +347,16 @@ const DATA = (() => {
       about: 'Учёные Востока: архивы, звездочёты, расчёт. Герб — сова.',
       ability: 'Раз в ход можно перебросить кубики.',
       mods: { reroll: 1 }, gold: 1,
-      deck: ['collector', 'owl_wisdom', 'owl_astro'], estates: ['herbgarden', 'scriptorium', 'observatory'], heir: 'heir_owl', courtier: 'bookman',
+      act: { name: 'Учёный совет', cost: 3, fx: [['regDiscount', 4]] },
+      // 11.5: «Перо летописца» и «Звёздный атлас» (было «Мудрость предков» и «Астролябия»)
+      deck: ['collector', 'owl_quill', 'owl_atlas'], estates: ['herbgarden', 'scriptorium', 'observatory'], heir: 'heir_owl', courtier: 'bookman',
     },
     wolf: {
       name: 'Дом Волка', short: 'Волки', gen: 'Волков', dat: 'Волкам', sigil: '🐺', path: 'Война', dir: 'war',
       about: 'Северные лорды, живут войной. Герб — волк.',
-      ability: 'Каждое ваше нападение +2⚔️.',
-      mods: { siege: 2 }, gold: 0,
+      ability: 'Каждое ваше нападение +2⚔️. Боевой клич: в начале хода +2⚔️ до конца хода.',
+      mods: { siege: 2, warCry: 2 }, gold: 4, // 11.5: боевой клич (решение владельца), золото 4 (было 0)
+      act: { name: 'Ночной набег', cost: 3, fx: [['siege', 1]], needs: 'sieges' },
       deck: ['collector', 'wolf_hunt', 'wolf_trophy'], estates: ['huntground', 'armory', 'wolfden'], heir: 'heir_wolf', courtier: 'armsmaster',
     },
     serpent: {
@@ -344,6 +364,7 @@ const DATA = (() => {
       about: 'Мореходы побережья: торгуют, а при случае грабят. Герб — морской змей.',
       ability: '🟥 Ваши Набеги забирают +1🪙.',
       mods: { redBonus: 1 }, gold: 7, // v10.27: без «Набеги срабатывают и в ваш ход»
+      act: { name: 'На абордаж', cost: 3, fx: [['raidNow', null, 1]] },
       deck: ['collector', 'serpent_board', 'serpent_raid'], estates: ['fishvillage', 'privateer', 'piratecove'], heir: 'heir_serpent', courtier: 'boatswain',
     },
     bear: {
@@ -351,6 +372,7 @@ const DATA = (() => {
       about: 'Лесные бароны Севера: пашни, пасеки, священные рощи. Герб — бурый медведь.',
       ability: '🟦 Ваши Земли на вашем броске приносят +1🪙.',
       mods: { landOwn: 1 }, gold: 2, // v10.27: было — на любом броске
+      act: { name: 'Медвежья сила', cost: 2, fx: [['goldPerLand', 1]] },
       deck: ['collector', 'bear_honey', 'bear_sleep'], estates: ['apiary', 'meadery', 'sacredgrove'], heir: 'heir_bear', courtier: 'forester',
     },
     lion: {
@@ -358,6 +380,7 @@ const DATA = (() => {
       about: 'Столичная знать: приёмы, посольства, большой двор. Герб — золотой лев.',
       ability: 'Купленная карта двора сразу идёт в руку — её можно сыграть в тот же ход.',
       mods: { courtToHand: 1 }, gold: 5,
+      act: { name: 'Аудиенция', cost: 2, fx: [['fairCourt', 1]] },
       deck: ['collector', 'lion_pride', 'lion_grace'], estates: ['royalgarden', 'palacekitchen', 'throneroom'], heir: 'heir_lion', courtier: 'steward',
     },
     // v10.22 (Блок 5 «Дома»): Роза — шпионы (нужен модуль «Шпионаж»), Солнце — вера (нужен модуль «Вера»)
@@ -366,14 +389,33 @@ const DATA = (() => {
       about: 'Интриганы Севера: тайные письма, яды и шёпот за портьерой. Герб — алая роза.',
       ability: 'Тайная канцелярия: в начале хода — шпионаж без карты; удача — украдите 2🪙.',
       mods: { freeSpy: 1 }, gold: 3,
+      act: { name: 'Тайная переписка', cost: 2, fx: [['draw', 1], ['temp', 'int', 1]] },
       deck: ['collector', 'rose_whisper', 'rose_swap'], estates: ['poisongarden', 'whisperhouse', 'dovecote'], heir: 'heir_rose', courtier: 'confidante',
     },
     sun: {
       name: 'Дом Солнца', short: 'Солнечные', gen: 'Солнечных', dat: 'Солнечным', sigil: '☀️', path: 'Вера и свет', dir: 'faith',
       about: 'Храмовые князья Востока: колокольни, паломники и рассветные службы. Герб — золотое солнце.',
       ability: 'Озарение: пока у вас есть вера, в начале хода возьмите карту.',
-      mods: { faithDraw: 1 }, gold: 4,
+      mods: { faithDraw: 1 }, gold: 0, // 11.5: 0 (было 4)
+      act: { name: 'Паломники', cost: 3, fx: [['goldPerSym', 'faith', 1]], needs: 'faith' },
       deck: ['collector', 'sun_dawn', 'sun_truce'], estates: ['sunfield', 'dawntemple', 'belltower'], heir: 'heir_sun', courtier: 'chaplain',
+    },
+    // 11.5 (очередь 6): два новых Дома — под веры Святой Горн (ремёсла) и Чёрный Ковен (беды)
+    bull: {
+      name: 'Дом Быка', short: 'Быки', gen: 'Быков', dat: 'Быкам', sigil: '🐂', path: 'Ремёсла', dir: 'trade',
+      about: 'Кузнецы и цеховые мастера Севера: горны, дубильни, гильдии. Герб — чёрный бык.',
+      ability: 'Цеха: 🟩 Ремёсла приносят +1🪙.',
+      mods: { greenBonus: 1 }, gold: 5,
+      act: { name: 'Внеурочная смена', cost: 3, fx: [['fire', 'craft']] },
+      deck: ['collector', 'bull_hammer', 'bull_yoke'], estates: ['bull_tannery', 'bull_forge', 'bull_guild'], heir: 'heir_bull',
+    },
+    raven: {
+      name: 'Дом Ворона', short: 'Вороны', gen: 'Воронов', dat: 'Воронам', sigil: '🐦‍⬛', path: 'Беды', dir: 'int',
+      about: 'Вестники несчастий с западных болот: виселицы, сглаз и чёрные птицы. Герб — чёрный ворон.',
+      ability: 'Вещие птицы: покупка соперника открыла беду — вам +4🪙; раз в ход беда, открытая вашей покупкой, вас не трогает.',
+      mods: { bedaGold: 4, bedaWard: 1 }, gold: 6,
+      act: { name: 'Чёрный мор', cost: 3, fx: [['hex', 'blight']], needs: 'bad' },
+      deck: ['collector', 'raven_omen', 'raven_flock'], estates: ['raven_nest', 'raven_gallows', 'raven_tower'], heir: 'heir_raven',
     },
   };
 
@@ -510,13 +552,15 @@ const DATA = (() => {
 
   // Наследники Домов (очередь 6) — по одному на Дом, у планшета с начала партии
   ban('l', 'trade', 'heir_deer', 'Леди Элинор', 'наследница Дома Оленя', 27, { freeEstateBuy: 1 }, 'Ярмарка: раз в ход владение можно купить, не тратя действие.', { heir: 'deer' });
-  ban('l', 'sci', 'heir_owl', 'Аделард', 'наследник Дома Совы', 21, { lordUpkeep1: 1 }, 'Содержание ваших баронов и герцогов — по 1🪙.', { heir: 'owl' });
+  ban('l', 'sci', 'heir_owl', 'Аделард', 'наследник Дома Совы', 25, { lordUpkeep1: 1 }, 'Содержание ваших баронов и герцогов — по 1🪙.', { heir: 'owl' });
   ban('l', 'war', 'heir_wolf', 'Сэр Ульрик', 'наследник Дома Волка', 21, { siegeLoot: 2 }, 'Удачная осада — ещё +2🪙 с соперника.', { heir: 'wolf' });
   ban('l', 'war', 'heir_serpent', 'Дуглас', 'наследник Дома Змея', 21, { redIncome: 2 }, 'В начале хода +2🪙 за каждый ваш 🟥 Набег.', { heir: 'serpent' });
   ban('l', 'faith', 'heir_bear', 'Уна', 'наследница Дома Медведя', 21, { landIncome: 1 }, 'В начале хода +1🪙 за каждые 2 ваши 🟦 Земли.', { heir: 'bear' });
   ban('l', 'trade', 'heir_lion', 'Леонора', 'наследница Дома Льва', 21, { allyAll: 1 }, 'Свита срабатывает у всех ваших карт двора — даже у первой за ход.', { heir: 'lion' });
   ban('l', 'int', 'heir_rose', 'Леди Вивьен', 'наследница Дома Розы', 21, { spyGrow: 3 }, 'Каждый удачный шпионаж делает ваши следующие шпионажи сильнее на 1🔗 — до конца партии, до +3🔗.', { heir: 'rose' });
   ban('l', 'faith', 'heir_sun', 'Элиан', 'наследник Дома Солнца', 21, { stageDawn: 1 }, 'В начале хода +1🪙 за каждую ступень вашей веры (I–III).', { heir: 'sun' });
+  ban('l', 'trade', 'heir_bull', 'Мастер Гуннар', 'наследник Дома Быка', 21, { craftIncome: 2 }, 'В начале хода +2🪙 за каждые 2 ваших 🟩 Ремесла.', { heir: 'bull' }); // 11.5
+  ban('l', 'int', 'heir_raven', 'Ильга Чёрное Перо', 'наследница Дома Ворона', 21, { bedaRedirect: 1 }, 'Беда, открытая вашей покупкой, бьёт не вас, а соперника; вам +1🪙.', { heir: 'raven', needs: 'bad' }); // 11.5
 
   // ---- Странники (модуль «Странники», 11.2): свой ряд из 3; нанять — действие; у игрока не больше 2; для победы не считаются;
   // содержание по силе 1 / 2 / 4🪙 (решение владельца); не хватило на содержание — странник уходит обратно в свою колоду
@@ -721,7 +765,7 @@ const DATA = (() => {
       case 'drawPerSym': return `возьмите по карте за каждые ${b} ваших ${SYM[a]}`;
       case 'ownRoll': return 'бросьте кубики ещё раз — этот бросок только для вас: срабатывают ваши владения, у соперников — ничего';
       case 'goldPerCapture': return RULES.siegeRuin ? `+${a}🪙 за каждую вашу удачную осаду за партию (пока ни одной — +${b}🪙)` : `+${a}🪙 за каждое владение, захваченное вами за партию (пока ни одного — +${b}🪙)`;
-      case 'raidNow': return a ? `каждый ваш 🟥 Набег прямо сейчас забирает у каждого соперника ${a}🪙` : 'ваши 🟥 Набеги срабатывают прямо сейчас — у каждого соперника';
+      case 'raidNow': return b ? 'ваш лучший 🟥 Набег срабатывает прямо сейчас — у каждого соперника' : a ? `каждый ваш 🟥 Набег прямо сейчас забирает у каждого соперника ${a}🪙` : 'ваши 🟥 Набеги срабатывают прямо сейчас — у каждого соперника'; // b — только лучший (11.5, Дом Змея)
       case 'landUp': return `одна ваша 🟦 Земля до конца партии приносит на ${a}🪙 больше`;
       case 'sleep': return `до броска: в этот ход не бросайте кубики — вместо этого +${a}🪙 за каждую вашу 🟦 Землю`;
       case 'goldPerPlay': return `+${a}🪙 за каждую карту, сыгранную вами в этот ход (и эту тоже)`;
@@ -729,7 +773,10 @@ const DATA = (() => {
       case 'drawPerStage': return `возьмите ${cards(a)}; есть вера — ещё по карте за каждую её ступень`;
       case 'truce': return `🧱 Стены +${a || 10} до вашего следующего хода`;
       case 'unseat': return 'опала: отправьте одного придворного соперника в его сброс';
-      case 'hex': { const d = ESTATES[a] || {}; return `порча: беда «${d.name || a}» бьёт соперника — ${(d.badText || '').replace(/^./, (x) => x.toLowerCase())}`; } // 11.5, Дом Ворона
+      case 'hex': { // 11.5, Дом Ворона: беда — от лица соперника («его», а не «ваша»)
+        const d = ESTATES[a] || {}, own = { blight: 'его самая дорогая 🟦 Земля — в руинах', evileye: 'в следующий ход он бросает только один кубик', banditpost: 'он отдаёт по 2🪙 каждому сопернику' };
+        return `порча: беда «${d.name || a}» бьёт соперника — ${own[a] || (d.badText || '').replace(/^./, (x) => x.toLowerCase())}`;
+      }
       default: return k;
     }
   }
@@ -816,7 +863,7 @@ const DATA = (() => {
   };
   // что без модуля теряет смысл: такие Дома недоступны, такие карты убираются из колод
   const NEEDS = {
-    house: { wolf: 'sieges', rose: 'spy', moon: 'plots', eagle: 'unions', sun: 'faith' },
+    house: { wolf: 'sieges', rose: 'spy', moon: 'plots', eagle: 'unions', sun: 'faith', raven: 'bad' },
     court: { siegeband: 'sieges', wolfpack: 'sieges', sappers: 'sieges', pickpocket: 'spy', saboteur: 'spy', blackmailer: 'spy', briber: 'spy',
       ballista: 'sieges', ram: 'sieges', catapult: 'sieges', siegetower: 'sieges', trebuchet: 'sieges', interceptor: 'spy', torchman: 'spy', courtesan: 'spy', agitator: 'spy', recruiter: 'spy',
       pr_grain: 'faith', pr_bounty: 'faith', pr_star: 'faith', pr_seer: 'faith', pr_flame: 'faith', pr_blade: 'faith', pr_shade: 'faith', pr_circle: 'faith', pr_cathedral: 'faith', pr_ash: 'faith', pr_harvest: 'faith', pr_mercy: 'faith',
