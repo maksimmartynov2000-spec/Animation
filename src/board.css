@@ -215,6 +215,12 @@ body[data-view="game"] #bar, body[data-view="game"] #tabbar { display: none !imp
 .why { font-size: 12px; color: var(--mut); text-align: center; padding: 4px 10px; border-radius: 10px; background: var(--chipc); max-width: 100%; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .why b { color: var(--txt); font-weight: 600; }
 .cfoot { display: grid; justify-items: center; gap: 4px; min-height: 22px; width: 100%; }
+/* 11.13: центр не помещается (ui.js fitCenter) — без пояснения, потом кубики меньше */
+.center.tight .cfoot .why { display: none; }
+.board .center.tight2 .well { padding: 5px 14px 5px 10px; }
+.board .center.tight2 .sdie { --ds: 32px; width: 32px; height: 32px; padding: 5px; border-radius: 8px; }
+.board .center.tight2 .sdie i { width: 5.5px; height: 5.5px; }
+.board .center.tight2 .well .rnum b { font-size: 30px; }
 body.staging .cmid, body.staging .cfoot { opacity: .12; transition: opacity .2s ease; }
 .cmid, .cfoot { transition: opacity .3s ease; }
 
