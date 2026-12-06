@@ -525,21 +525,21 @@ const DATA = (() => {
   // очереди 4–5 (грехи, веры, ритуалы) — с модулем «Вера»
   ban('v', 'faith', 'tit', 'Тит', 'странствующий проповедник', 11, { riteTwice: 1 }, 'Обряд каждой вашей веры можно провести дважды за ход.', { needs: 'faith' });
   ban('v', 'faith', 'lukas', 'Брат Лукас', 'звонарь', 10, { riteGold: 1 }, 'Каждый обряд вашей веры — ещё +1🪙.', { needs: 'faith' });
-  ban('v', 'int', 'melania', 'Сводня Мелания', 'хозяйка тайного дома', 10, { sinFee: 4 }, 'Соперник взял грех — возьмите у него 4🪙.', { needs: 'faith' });
+  ban('v', 'int', 'melania', 'Сводня Мелания', 'хозяйка тайного дома', 10, { sinFee: 4 }, 'Соперник взял грех — возьмите у него 4🪙.', { needs: 'sins' });
   ban('v', 'sci', 'berengar', 'Хронист Беренгар', 'летописец обители', 11, { ritualCheap: 10 }, 'Ритуал: самому бедному — 10🪙 вместо 20🪙.', { needs: 'faith' });
   ban('l', 'faith', 'warden', 'Блюститель Обетов', 'страж веры', 18, { oathFree: 1 }, 'Обет вашей веры на вас не действует.', { needs: 'faith' });
   ban('l', 'faith', 'gregory', 'Архиепископ Григорий', 'первосвященник', 20, { twoFaiths: 1 }, 'Можно исповедовать две веры сразу: блага, обеты и обряды обеих.', { needs: 'faith' });
-  ban('l', 'int', 'valdemar', 'Князь Вальдемар', 'князь пороков', 21, { sinGold: 1 }, 'В начале хода +1🪙 за каждый ваш грех.', { needs: 'faith' });
+  ban('l', 'int', 'valdemar', 'Князь Вальдемар', 'князь пороков', 21, { sinGold: 1 }, 'В начале хода +1🪙 за каждый ваш грех.', { needs: 'sins' });
   ban('l', 'sci', 'gertrude', 'Аббатиса Гертруда', 'настоятельница обители', 21, { ritualLess: 2 }, 'Ритуал: хватит 3 карт двора и 3 владений.', { needs: 'faith' });
-  ban('l', 'int', 'morvena', 'Владычица Морвена', 'мать пороков', 21, { sinDouble: 1 }, 'Наказания всех грехов — у соперников и у вас — срабатывают дважды (кроме «Лени»).', { needs: 'faith' });
+  ban('l', 'int', 'morvena', 'Владычица Морвена', 'мать пороков', 21, { sinDouble: 1 }, 'Наказания всех грехов — у соперников и у вас — срабатывают дважды (кроме «Лени»).', { needs: 'sins' });
   ban('g', 'faith', 'hieronymus', 'Патриарх Иероним', 'глава церкви', 27, { riteExtra: 1, riteGold: 2 }, 'Обряд каждой вашей веры — ещё раз за ход (с Титом — трижды). Каждый обряд — ещё +2🪙.', { needs: 'faith' });
-  ban('g', 'faith', 'karl', 'Инквизитор Карл', 'судья грешников', 27, { sinTax: 2 }, 'В начале вашего хода каждый соперник платит вам 2🪙 за каждый свой грех.', { needs: 'faith' });
-  ban('g', 'sci', 'celestin', 'Магистр Целестин', 'хранитель равновесия', 27, { sinSafe: 1 }, 'Грехи не мешают вашим ритуалам и не глушат ваши чудеса.', { needs: 'faith' });
+  ban('g', 'faith', 'karl', 'Инквизитор Карл', 'судья грешников', 27, { sinTax: 2 }, 'В начале вашего хода каждый соперник платит вам 2🪙 за каждый свой грех.', { needs: 'sins' });
+  ban('g', 'sci', 'celestin', 'Магистр Целестин', 'хранитель равновесия', 27, { sinNoPen: 1 }, 'Наказания ваших грехов на вас не действуют.', { needs: 'sins' });
   // очередь 4 (беды) — «чёрные» знамёна, с модулем «Беды»
   ban('v', 'faith', 'vedana', 'Знахарка Ведана', 'травница', 11, { bedaWard: 1 }, 'Раз в ход: беда, открытая вашей покупкой, вас не трогает — сразу уходит из игры.', { needs: 'bad', black: 1 });
   ban('v', 'int', 'vetta', 'Сестра-тень Ветта', 'связная', 9, { bedaPeek: 1 }, 'Вы видите верхние карты колод владений и двора.', { needs: 'bad', black: 1 });
   ban('l', 'int', 'morena', 'Морена Шёпот', 'мастер интриг', 20, { bedaGold: 2, bedaDraw: 1 }, 'Покупка соперника открыла беду — возьмите карту и +2🪙.', { needs: 'bad', black: 1 });
-  ban('l', 'faith', 'clement', 'Отец Климент', 'инквизитор', 20, { sinPurge: 1 }, 'Раз в ход, без действия: уберите из игры грех из руки — он вернётся в открытые грехи.', { needs: 'faith', black: 1 });
+  ban('l', 'faith', 'clement', 'Отец Климент', 'инквизитор', 20, { sinPurge: 1 }, 'Раз в ход, без действия: уберите из игры грех из руки — он вернётся в открытые грехи.', { needs: 'sins', black: 1 });
   ban('g', 'int', 'lucrezia', 'Лукреция Отравительница', 'королева ядов', 27, { bedaRedirect: 2 }, 'Беда, открытая вашей покупкой, бьёт не вас, а соперника на ваш выбор. Вам +2🪙.', { needs: 'bad', black: 1 });
   // очередь 7 (провинции) — наместники и вассалы провинций
   // 11.6 (очередь 7, решение 5А): знамёна провинций вернулись — надбавка к бонусу провинции (и при одном владении)
@@ -908,7 +908,7 @@ const DATA = (() => {
   const MODULES = {
     lords: { hidden: true, name: 'Бароны', short: 'Бароны', icon: '👑', desc: 'Ряд из 3 баронов и Наследник Дома: сильные свойства. Для победы — ещё 4 барона.' },
     great: { hidden: true, name: 'Герцоги', short: 'Герцоги', icon: '🧭', desc: 'Ряд из 3 герцогов: власть над столом, но содержание каждый ход. Для победы — ещё 2.' },
-    faith: { name: 'Вера', short: 'Вера', icon: '🕯', desc: '10 вер, в партии — 4 случайные. Принимают бесплатно, по условию веры. У каждой — три ступени блага, обряд, обет, две карты веры для того, кто примет её первым, и ритуал: чудо до конца игры.' },
+    faith: { hidden: true, name: 'Вера', short: 'Вера', icon: '🕯', desc: '10 вер, в партии — 4 случайные. Принимают бесплатно, по условию веры. У каждой — три ступени блага, обряд, обет, две карты веры для того, кто примет её первым, и ритуал: чудо до конца игры.' },
     plots: { member: 'court', hidden: true, name: 'Замыслы', short: 'Двор', icon: '🪑', ownIcon: '⏳', desc: 'Карты с ⏳ и замыслом можно отложить рубашкой вверх ради усиленного эффекта.' },
     seats: { member: 'court', hidden: true, name: 'Придворные', short: 'Двор', icon: '🪑', ownIcon: '🪑', desc: 'Карту можно не сыграть, а посадить ко двору ради постоянного свойства. Мест: 2 + 1 за каждого барона.' },
     balance: { hidden: true, name: 'Зависть и поддержка', short: 'Баланс', icon: '🫱', desc: 'Лидер по знамёнам платит, отстающие получают золото.' },
@@ -916,6 +916,8 @@ const DATA = (() => {
     sieges: { name: 'Осады', short: 'Осады', icon: '⚔️', desc: 'Нападения на владения: победа — владение соперника в руинах и 2🪙 с него. Защита — 🧱 Стены.' },
     spy: { name: 'Шпионаж', short: 'Шпионаж', icon: '🗝', desc: 'Кража, вымогательство, переманивание вассалов, запрет найма. Бросок «🔗 против стражи», откуп.' },
     bad: { name: 'Беды', short: 'Беды', icon: '⬛', desc: '8 проклятий в колоде владений и 4 козни в колоде двора: открылись на рынке — один раз бьют того, чей ход, и уходят из игры. Чёрные знамёна.' },
+    // очередь 12 (решение владельца): «Вера» спрятана, грехи — свой модуль
+    sins: { name: 'Грехи', short: 'Грехи', icon: '😈', desc: '7 грехов лежат открыто. Условие греха выполнено — он уходит в колоду двора, а из ряда его берёт тот, у кого условие выполнено: сразу сильный эффект, дальше наказание, пока грех у вас. Семь грехов у одного — призыв.' },
     holds: { name: 'Твердыни', short: 'Твердыни', icon: '🟪', desc: 'Ряд 🟪 твердынь: на вашем броске каждая забирает золото у самого богатого соперника.' },
     // объединённые модули: включаются целиком, внутри — правила двух прежних
     // 11.0: «Придворные» убраны — в модуле остались замыслы
@@ -928,7 +930,7 @@ const DATA = (() => {
   };
   const MODULE_KEYS = Object.keys(MODULES).filter(k => !MODULES[k].group); // внутренние ключи правил
   // модули на выбор: бароны теперь в основе, «Баланс» убран (его заменил догоняющий наём)
-  const MODULE_PICK = ['faith', 'sieges', 'spy', 'bad', 'court', 'wand', 'anom', 'disc']; // 11.0: Твердыни убраны; 11.2: + Странники // модули на выбор (Союзы убраны; герцоги — это длина партии)
+  const MODULE_PICK = ['sins', 'sieges', 'spy', 'bad', 'court', 'wand', 'anom', 'disc']; // 11.0: Твердыни убраны; 11.2: + Странники // модули на выбор (Союзы убраны; герцоги — это длина партии)
   // длина партии: короткая — только вассалы, средняя — + бароны, длинная — + герцоги
   const LENGTHS = {
     short: { name: 'Короткая', mods: [], desc: 'Только вассалы, каждый — 1🪙 содержания в ход. Цель — 6 вассалов, около 10 кругов.' },
@@ -939,7 +941,7 @@ const DATA = (() => {
   const PRESETS = {
     intro: { name: 'Знакомство', desc: 'Первая партия: владения, карты двора и вассалы, цель — 6 вассалов. Вдвоём берите Оленей и Львов — это равная пара.', modules: [] },
     basic: { name: 'Базовая', desc: 'Владения, карты двора, вассалы и бароны. Цель — 6 вассалов и 4 барона.', modules: ['lords'] },
-    full: { name: 'Полная', desc: 'Все правила. Цель — 6 вассалов, 4 барона и 2 герцога.', modules: MODULE_KEYS.filter(k => k !== 'balance' && !RULES.off11.includes(k)) },
+    full: { name: 'Полная', desc: 'Все правила. Цель — 6 вассалов, 4 барона и 2 герцога.', modules: MODULE_KEYS.filter(k => k !== 'balance' && k !== 'faith' && !RULES.off11.includes(k)) }, // очередь 12: без «Веры»
   };
   // что без модуля теряет смысл: такие Дома недоступны, такие карты убираются из колод
   const NEEDS = {
@@ -959,7 +961,7 @@ const DATA = (() => {
   NEEDS.faith = {}; for (const f in FAITHS) if (FAITHS[f].needs) NEEDS.faith[f] = FAITHS[f].needs; // 11.4: вера без своего модуля в партию не выходит
   NEEDS.ritual = {}; for (const id in RITUALS) { const n = FAITHS[RITUALS[id].faith].needs; if (n) NEEDS.ritual[id] = 'faith&' + n; }
   for (const id in COURT) if (COURT[id].faith) NEEDS.court[id] = 'faith';
-  Object.assign(NEEDS.court, { tollkeeper: 'plots', reseller: 'plots', lender: 'plots', firebugs: 'plots', eavesdrop: 'plots', dicer: 'plots', tallyman: 'plots', almoner: 'plots', ambushers: 'plots', sin_pride: 'faith', sin_greed: 'faith', sin_wrath: 'faith', sin_envy: 'faith', sin_gluttony: 'faith', sin_sloth: 'faith', sin_lust: 'faith', arson: 'bad', denounce: 'bad', slander: 'bad', poisonfeast: 'bad', courtesan: 'spy', agitator: 'spy', torchman: 'spy', trebuchet: 'sieges', dreamer: 'seats', astrologer: 'seats', chronicler: 'seats',
+  Object.assign(NEEDS.court, { tollkeeper: 'plots', reseller: 'plots', lender: 'plots', firebugs: 'plots', eavesdrop: 'plots', dicer: 'plots', tallyman: 'plots', almoner: 'plots', ambushers: 'plots', sin_pride: 'sins', sin_greed: 'sins', sin_wrath: 'sins', sin_envy: 'sins', sin_gluttony: 'sins', sin_sloth: 'sins', sin_lust: 'sins', arson: 'bad', denounce: 'bad', slander: 'bad', poisonfeast: 'bad', courtesan: 'spy', agitator: 'spy', torchman: 'spy', trebuchet: 'sieges', dreamer: 'seats', astrologer: 'seats', chronicler: 'seats',
     chamberlain: 'seats', revels: 'seats', augur: 'seats', gatekeeper: 'seats', huntsman: 'seats', cupbearer: 'seats', confessor: 'seats', gossip: 'seats' });
   // 11.0: «Придворных» нет — их карты остаются обычными картами двора (основной эффект при розыгрыше)
   if (RULES.off11.includes('seats')) for (const id in NEEDS.court) if (NEEDS.court[id] === 'seats') delete NEEDS.court[id];

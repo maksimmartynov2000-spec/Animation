@@ -69,11 +69,13 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   const logHas = (S, re) => S.log.some(x => re.test(x.t || x.text || ''));
   { const sins = Object.keys(D.COURT).filter(id => D.COURT[id].sin).sort();
     eq(sins.length, 7, 'грехов семь');
-    ok(sins.every(id => D.COURT[id].cost === 0 && D.COURT[id].copies === 1 && /faith/.test(D.NEEDS.court[id]) && D.COURT[id].cond && D.COURT[id].now && D.COURT[id].pen), 'грех: 0🪙, одна копия, модуль «Вера», есть «Взять / Сейчас / Пока ваш»');
+    ok(sins.every(id => D.COURT[id].cost === 0 && D.COURT[id].copies === 1 && D.NEEDS.court[id] === 'sins' && D.COURT[id].cond && D.COURT[id].now && D.COURT[id].pen), 'грех: 0🪙, одна копия, модуль «Грехи» (очередь 12), есть «Взять / Сейчас / Пока ваш»');
     const S = mk(); ok(![...S.courtDeck, ...S.courtRow].includes('penance'), 'покаяния нет');
     eq(S.sinPool.length, 7, 'в начале партии все 7 грехов лежат открыто');
     eq([...S.courtDeck, ...S.courtRow].filter(id => D.COURT[id].sin).length, 0, 'в колоде и ряду двора грехов нет');
-    const S2 = mk(['tA', 'tB'], FULL.filter(k => k !== 'faith')); eq(S2.sinPool.length, 0, 'без «Веры» грехов нет'); }
+    const S2 = mk(['tA', 'tB'], FULL.filter(k => k !== 'sins')); eq(S2.sinPool.length, 0, 'без «Грехов» грехов нет');
+    const S3 = mk(['tA', 'tB'], FULL.filter(k => k !== 'faith')); eq(S3.sinPool.length, 7, 'очередь 12: грехи и без «Веры»');
+    const S4 = mk(); S4.sinPool = null; delete S4.mod.sins; S4.mod.faith = false; E.migrate(S4); ok(S4.mod.sins === false, 'старая партия без «Веры» — и без грехов'); }
   { // условия
     const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a);
     const c = (k, p = a) => E.sinCond(S, p, k);
@@ -553,7 +555,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const sh = MK(['lords', 'holds']); ok(!sh.holdDeck.length && !sh.holdRow.length, '11.0: Твердынь нет, даже если модуль передан');
     const sbs = MK(['lords', 'bad', 'sieges']); ok(deckOf(sbs).includes('ashes'), 'Беды + Осады: в колоде и «Пепелище»');
     ok(D.HOUSES.wolf && D.NEEDS.house.wolf === 'sieges' && D.NEEDS.house.rose === 'spy', 'Дом Волка — с Осадами, Дом Розы — со Шпионажем');
-    ok(D.MODULE_PICK.join() === 'faith,sieges,spy,bad,court,wand,anom,disc' && !D.MODULES.conflict, '11.2 на выбор: Вера, Осады, Шпионаж, Беды, Замыслы, Странники (11.7: + Аномалии, Открытия)'); }
+    ok(D.MODULE_PICK.join() === 'sins,sieges,spy,bad,court,wand,anom,disc' && !D.MODULES.conflict && D.MODULES.faith.hidden, 'очередь 12 на выбор: Грехи (Вера спрятана), Осады, Шпионаж, Беды, Замыслы, Странники (11.7: + Аномалии, Открытия)'); }
   /* убрано */
 
   // содержание лордов: 2🪙 каждый в начале хода; не хватает — лишний уходит и замешивается в колоду (10.24)
@@ -741,7 +743,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // Алая Чаша: грех не мешает её ритуалу и не глушит её чудо; Целестин — любым
     const S = mk(), [a] = S.players; ritPrep(S, a, 'chalice'); a.discard.push('sin_greed'); eq(E.ritualBlock(S, a, 'chalice'), null, 'Алая Чаша: ритуал и с грехом');
     a.miracles = ['chalice']; ok(E.mods(S, a).sinNoPen === 1, 'Алая Чаша: чудо и с грехом');
-    const S2 = mk(), [c] = S2.players; ritPrep(S2, c, 'grain'); c.discard.push('sin_greed'); c.greats = ['celestin']; eq(E.ritualBlock(S2, c, 'grain'), null, 'Целестин: грех не мешает ритуалу'); }
+    const S2 = mk(), [c] = S2.players; ritPrep(S2, c, 'grain'); c.discard.push('sin_greed'); c.greats = ['celestin']; ok(!!E.ritualBlock(S2, c, 'grain'), 'Целестин (очередь 12) ритуалам больше не помогает'); }
   { // Королевская Лилия: пять разных ролей
     const S = mk(), [a] = S.players; ritPrep(S, a, 'order'); a.deck = roleCards(['merchant'], 5); a.hand = []; a.discard = []; ok(/разных/.test(E.ritualBlock(S, a, 'order') || ''), 'Лилия: 5 Купцов — мало');
     a.deck = Object.keys(D.ROLES).map(r => roleCards([r], 1)[0]); eq(E.ritualBlock(S, a, 'order'), null, 'Лилия: 5 разных ролей — можно'); }
@@ -872,9 +874,9 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a, b] = S.players; a.greats = ['karl']; b.discard = ['sin_sloth', 'sin_greed']; b.gold = 10;
     await T.startOfTurn(S, a); eq(b.gold, 6, 'Карл: соперник с двумя грехами отдал 4🪙 в начале хода владельца');
     const S2 = mk(), [c, d] = S2.players; d.greats = ['karl']; c.discard = ['sin_sloth']; c.gold = 10; await T.startOfTurn(S2, c); eq(c.gold >= 10, true, 'Карл: в начале хода грешника ничего не берёт'); }
-  { // Магистр Целестин: грехи не глушат чудеса
-    const S = mk(), [a] = S.players; a.faiths = ['grain']; a.greats = ['celestin']; a.discard = ['sin_sloth'];
-    a.miracles = ['grain']; ok(E.miraclesOn(a).includes('grain'), 'Целестин: чудо при грехе не молчит'); a.greats = []; ok(!E.miraclesOn(a).length, 'без Целестина чудо при грехе молчит'); }
+  { // Магистр Целестин (очередь 12): наказания ваших грехов на вас не действуют
+    const S = mk(), [a] = S.players; const h0 = E.handSize(S, a); a.discard = ['sin_gluttony']; const h1 = E.handSize(S, a);
+    a.greats = ['celestin']; ok(h1 < h0 && E.handSize(S, a) === h0, 'Целестин: Чревоугодие не уменьшает руку'); }
   { // Регент Северин (правки 10.21): снять с торгов — раз в ход до двух карт рынка (владения, твердыни, двор), на их место — новые
     const S = mk(), [a, b] = S.players; a.greats = ['severin']; S.cur = 0;
     S.courtRow = ['scribe', 'spicer', 'herald', 'collector']; S.courtDeck = ['miller', 'archivist']; S.estateRow = ['field', 'bakery', 'pasture', 'barracks']; S.estateDeck = ['smithy'];
