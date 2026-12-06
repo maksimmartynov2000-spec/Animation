@@ -6,7 +6,8 @@
     "build": "python3 src/build.py",
     "test:engine": "node tests/fxtest.js",
     "check": "node tests/check.js",
-    "test:page": "python3 tests/make-page.py"
+    "test:page": "python3 tests/make-page.py",
+    "tutorial": "npm run build && python3 tests/make-page.py && node tests/tutshots.js && python3 src/build.py"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
