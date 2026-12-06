@@ -685,7 +685,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok(!E.on(S, 'seats') && !E.on(S, 'holds'), 'модулей «Придворные» и «Твердыни» нет'); }
   // v9.1: правки баланса по «Совету»
   { const R = D.RULES; eq(R.baseWalls, 8, 'стены замка 🧱8'); eq(D.COURT.guildmaster.cost, 7, 'Старшина гильдии — 7🪙'); eq(D.BAN.heir_deer.cost, 27, 'Элинор — 27🪙 (11.2: −4)'); eq(D.BAN.oberon.mods.blueBonus, 2, 'Оберон: Земли +2 (11.2)');
-    eq(R.startGold + D.HOUSES.lion.gold, 3, 'Львы: 3🪙 на старте (11.9)'); eq(R.startGold + D.HOUSES.bear.gold, 9, 'Медведи: 9🪙 (11.11)'); eq(R.startGold + D.HOUSES.owl.gold, 4, 'Совы: 4🪙'); eq(R.startGold + D.HOUSES.serpent.gold, 10, 'Змеи: 10🪙');
+    eq(R.startGold + D.HOUSES.lion.gold, 3, 'Львы: 3🪙 на старте (11.9)'); eq(R.startGold + D.HOUSES.bear.gold, 10, 'Медведи: 10🪙 (11.11)'); eq(R.startGold + D.HOUSES.owl.gold, 4, 'Совы: 4🪙'); eq(R.startGold + D.HOUSES.serpent.gold, 10, 'Змеи: 10🪙');
     eq(D.COURT.bookman.seat.mods.lordIncome, 3, 'Книжник (v10.27): +3🪙 за каждого лорда и великого'); eq(D.COURT.steward.seat.mods.startGold, 4, 'Гофмейстер (v10.27): +4🪙'); ok(!D.COURT.seneschal.seat.mods.courtCheap && D.COURT.seneschal.seat.mods.startGold === 1, 'Сенешаль: +1🪙 вместо скидки'); }
   { const S = mk(), [a] = S.players; eq(E.walls(S, a), 8, 'у каждого от замка 🧱8'); }
   { // v9.2: от шпиона замок защищает вполовину
@@ -1267,7 +1267,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok(!D.HOUSES.wolf.act.needs, 'Волк: «Разведке» модуль не нужен'); }
   { // цены способностей 11.11: все за 1–2🪙
     for (const h in D.HOUSES) { const A = D.HOUSES[h].act; if (A) ok(A.cost >= 1 && A.cost <= 2, `${D.HOUSES[h].name}: «${A.name}» — ${A.cost}🪙`); }
-    eq(D.RULES.startGold + D.HOUSES.bear.gold, 9, 'Медведь: 9🪙 на старте (11.11)'); }
+    eq(D.RULES.startGold + D.HOUSES.bear.gold, 10, 'Медведь: 10🪙 на старте (11.11)'); }
   { // Бык: Цеха (+1🪙 за Ремесло на броске) и наследник Гуннар (+2🪙 за каждые 2 Ремесла в начале хода)
     const S = mk(['bull', 'owl']), [a, b] = S.players; est(S, a, 'bull_tannery'); const g0 = a.gold; await RR(S, a, D.ESTATES.bull_tannery.n[0]); eq(a.gold - g0, D.ESTATES.bull_tannery.inc + 1, 'Цеха: Дубильня +1🪙');
     const S2 = mk(['owl', 'deer']), [c] = S2.players; c.lords = ['heir_bull']; est(S2, c, 'bull_tannery', 'shop', 'bull_forge'); await E.startOfTurn(S2, c); ok(S2.log.some(x => /за Ремёсла \+2\b/.test(x.t || x.text || '')), 'Гуннар: за 3 Ремесла +2🪙 в начале хода'); }
