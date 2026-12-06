@@ -501,6 +501,7 @@ const Engine = (() => {
     if (m.faithGold && faithsOf(S, p).length) { g += m.faithGold; src.push(`вера +${m.faithGold}`); }
     if (m.stageDawn && faithsOf(S, p).length && faithActive(S, p)) { const v = m.stageDawn * faithStage(S, p); if (v) { g += v; src.push(`ступени веры +${v}`); } } // Элиан (v10.22)
     if (m.sinGold && sinsOf(p).length) { const v = m.sinGold * sinsOf(p).length; g += v; src.push(`за грехи +${v}`); } // Князь Вальдемар
+    if (m.pureGold && on(S, 'sins') && !sinsOf(p).length) { g += m.pureGold; src.push(`без греха +${m.pureGold}`); } // 11.11: Элиан, наследник Солнца-праведников
     if (m.curseIncome) { const n = opps(S, p).reduce((t, o) => t + o.estates.filter(e => ES(e).bad && e.by === p.i).length, 0); if (n) { g += n * m.curseIncome; src.push(`за проклятия у соперников +${n * m.curseIncome}`); } } // Лукреция
     // «Плата»: +N🪙 из банка за каждого соперника, у кого значков этого вида меньше
     for (const s of SYMS) if (m['symFee_' + s]) { const v = R.oneRival === false ? m['symFee_' + s] * opps(S, p).filter(o => prod(S, o)[s] < pr[s]).length : (opps(S, p).every(o => prod(S, o)[s] < pr[s]) ? m['symFee_' + s] : 0); if (v) { g += v; src.push(`${D.SYM[s]} больше, чем у соперников, +${v}`); } }
@@ -604,12 +605,9 @@ const Engine = (() => {
     emit(S, 'dawn', { p: p.i, gain: g, src, parts: dparts, envy: envyPaid, support: supportGot, tribute });
     if (HOOKS.collect && !S.sim && (g > 0 || envyPaid || supportGot || tribute.length)) await HOOKS.collect(S, { kind: 'dawn', p: p.i, gain: g, src });
     if (m.warCry) p.temp.war += m.warCry;
-    // Озарение (Дом Солнца, v10.22): пока у вас есть вера — в начале хода карта
-    // очередь 12 (варианты Солнца): праведникам — карта и золото в начале хода, пока у них нет грехов
-    if ((m.pureDraw || m.pureGold) && on(S, 'sins') && !sinsOf(p).length) {
-      if (m.pureGold) { p.gold += m.pureGold; log(S, `${nm(p)}: без греха — +${m.pureGold}🪙`, p.i, 'gold'); }
-      if (m.pureDraw) { const got = drawCards(S, p, m.pureDraw); if (got) log(S, `${nm(p)}: без греха — взяли ${D.cards(got)}`, p.i, 'draw'); }
-    }
+    // Праведники (Дом Солнца, 11.11): пока у вас нет греха — в начале хода карта (золото Элиана — в dawnGold)
+    if (m.pureDraw && on(S, 'sins') && !sinsOf(p).length) { const got = drawCards(S, p, m.pureDraw); if (got) log(S, `${nm(p)}: праведники — без греха взяли ${D.cards(got)}`, p.i, 'draw'); }
+    // Озарение (Дом Солнца до 11.11): пока у вас есть вера — в начале хода карта; осталось для старых партий с «Верой»
     if (m.faithDraw && faithsOf(S, p).length && faithActive(S, p)) { const got = drawCards(S, p, m.faithDraw); if (got) log(S, `${nm(p)}: Озарение — взяли ${D.cards(got)}`, p.i, 'draw'); }
     // Тайная канцелярия (Дом Розы): бесплатный шпионаж в начале хода
     if (m.freeSpy && on(S, 'spy')) { log(S, `${nm(p)}: тайная канцелярия выходит на дело`, p.i, 'info'); await doSpy(S, p, 1, 'steal', 2, { src: 'Тайная канцелярия' }); if (S.winner !== null) return; }
@@ -3788,6 +3786,8 @@ const Engine = (() => {
           case 'freePurge': v += on(S, 'bad') ? (p.estates.some(e => ES(e).bad) ? 4 : 1.5) + T * 0.1 : 0; break;
           case 'siegeLossFee': v -= on(S, 'sieges') ? n * T * 0.05 : 0; break;
           case 'sinGold': v += on(S, 'sins') ? n * T * (sinsOf(p).length + 0.3) : 0; break;
+          case 'pureGold': v += on(S, 'sins') ? n * T * (sinsOf(p).length ? 0.3 : 0.9) : 0; break; // 11.11: Элиан — золото, пока нет греха
+          case 'pureDraw': v += on(S, 'sins') ? n * T * this.avgPower(S, p) * (sinsOf(p).length ? 0.3 : 0.9) : 0; break;
           case 'ritualLess': case 'ritualCheap': v += on(S, 'faith') ? (faithsOf(S, p).length ? 3 : 1) * (k === 'ritualLess' ? 1 : 0.5) : 0; break; // 11.4: ритуал легче
           case 'cleanCapture': v += on(S, 'sieges') ? 2.5 : 0; break;
           case 'sinDouble': { // Морвена (v10.30): наказания всех грехов — вдвое; выгодно, когда грешат соперники, а не мы
