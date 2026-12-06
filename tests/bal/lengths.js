@@ -1,10 +1,12 @@
 // Длина партии в кругах по настройкам длины (Короткая / Средняя / Длинная), вдвоём, обычные боты, Дома — все пары поровну.
-// node tests/bal/lengths.js [reps=4] [src=путь/к/src] [mods=доп.модули через +] [out=file.json]
+// node tests/bal/lengths.js [reps=4] [src=путь/к/src] [patch=file.json] [mods=доп.модули через +] [out=file.json]
 // src — чтобы сравнить со старой версией (git worktree): node tests/bal/lengths.js src=.work/wt/src
 const path = require('path'), fs = require('fs');
 const ARGS = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.indexOf('='); return i < 0 ? [a, '1'] : [a.slice(0, i), a.slice(i + 1)]; }));
 const SRC = path.resolve(ARGS.src || path.join(__dirname, '../../src')) + '/';
-const D = require(SRC + 'data.js'); global.DATA = D; const E = require(SRC + 'engine.js');
+const D = require(SRC + 'data.js'); global.DATA = D;
+if (ARGS.patch) { const pt = JSON.parse(fs.readFileSync(ARGS.patch, 'utf8')); const deep = (d, s) => { for (const k in s) { if (s[k] && typeof s[k] === 'object' && !Array.isArray(s[k]) && d[k] && typeof d[k] === 'object') deep(d[k], s[k]); else d[k] = s[k]; } }; for (const sec in pt) if (D[sec]) deep(D[sec], pt[sec]); }
+const E = require(SRC + 'engine.js');
 const reps = +(ARGS.reps || 4), extra = (ARGS.mods || '').split('+').filter(Boolean);
 const houses = Object.keys(D.HOUSES).filter(h => !/^t[ABC]$/.test(h));
 const LEN = { short: [], medium: ['lords'], long: ['lords', 'great'] };
