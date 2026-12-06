@@ -410,6 +410,12 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { const S = mk(), [a, b] = S.players; a.lords = ['gottfried']; eq(E.siegeOdds(S, a, b, 0).A, 1 + 2, 'Готфрид: свой ⚔️ и нападение +2'); est(S, b, 'mine'); eq(E.capturable(S, b, a, D.RULES.siegeLoot + E.mods(S, a).lootPlus).length, 1, 'Готфрид: захват до 6🪙 (Рудник 5)'); }
   { const S = mk(), [a, b] = S.players; a.lords = ['heir_wolf']; est(S, b, 'chancery'); eq(E.capturable(S, b, a, D.RULES.siegeLoot + E.mods(S, a).lootPlus).length, 1, 'Ульрик: захват любой цены (Канцелярия 8)'); }
   { const S = mk(), [a] = S.players; a.vassals = ['brand']; eq(E.walls(S, a), R0.baseWalls + 3, 'Бранд: стены +3'); }
+  { // 11.10 (очередь 11): Лев — шпионы против него слабее на 2; Чёрная башня без значка 🔗; Стая воронов крадёт 3🪙
+    const S = mk(), [a, b] = S.players; a.house = 'deer'; const g0 = E.guardOf(S, a); a.house = 'lion';
+    eq(E.guardOf(S, a) - g0, 2, 'Львы (11.10): защита от шпионов +2'); eq(E.modSources(S, a, 'guard').join(), D.HOUSES.lion.name, 'Львы: источник защиты — Дом');
+    b.house = 'raven'; const i0 = E.prod(S, b).int; est(S, b, 'raven_tower'); eq(E.prod(S, b).int - i0, 0, 'Чёрная башня (11.10): без значка 🔗');
+    eq(JSON.stringify(D.COURT.raven_flock.fx), '[["spy",2,"steal",3]]', 'Стая воронов (11.10): шпионаж +2, удача — 3🪙');
+    eq(D.FAITHS.flame.req.n, 3, 'Святой Горн (11.10): 3 Ремесла'); }
   { const S = mk(), [a, b] = S.players; a.house = 'wolf'; big(a); est(S, b, 'shop'); b.gold = 10; ans = (q) => (q.type === 'target' ? 1 : q.type === 'capture' ? q.options[0] : null); const g0 = a.gold; await fx(S, a, D.COURT.sappers.fx); eq(a.gold - g0, 2, 'Волки: удачная осада — 2🪙 с соперника'); ok(D.HOUSES.wolf.mods.siege === 3, 'Волки: +3⚔️ к нападению (11.9)'); ans = null; }
   { const S = mk(['tA', 'tB']), [a, b] = S.players; b.vassals = ['eirik']; est(S, b, 'barracks'); const g0 = b.gold; await T.resolveRoll(S, a, 4); eq(b.gold - g0, 3, 'Эйрик: Набег +1'); }
   { const S = mk(), [a] = S.players; a.lords = ['robert']; a.turn.rolled = true; a.turn.buysUsed = 1; S.estateRow = ['barracks']; ok((await E.buy(S, a, 'estate', 0)).ok, 'Робер: Набег без действия'); S.estateRow = ['shop']; ok(!(await E.buy(S, a, 'estate', 0)).ok, 'Робер: Ремесло — только за действие'); }
@@ -566,7 +572,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
 
   // ================= E. вера =================
   // 11.4: у каждой веры своё условие принятия, без скидок Дома
-  { const S = mk(), [a] = S.players; ok(/Земли/.test(E.canAdopt(S, a, 'grain') || ''), 'Мать-Земля: без 3 Земель нельзя'); est(S, a, 'field', 'pasture', 'vineyard'); eq(E.canAdopt(S, a, 'grain'), null, 'Мать-Земля: 3 Земли — можно');
+  { const S = mk(), [a] = S.players; ok(/Земли/.test(E.canAdopt(S, a, 'grain') || ''), 'Мать-Земля: без Земель нельзя'); est(S, a, 'field', 'pasture', 'vineyard'); ok(/4 🟦 Земли/.test(E.canAdopt(S, a, 'grain') || ''), 'Мать-Земля (11.10): 3 Земли — нельзя'); est(S, a, 'field', 'pasture', 'vineyard', 'orchard'); eq(E.canAdopt(S, a, 'grain'), null, 'Мать-Земля: 4 Земли — можно');
     ok(!!E.canAdopt(S, a, 'star'), 'Свет Разума: без 📜3 нельзя'); a.temp.sci = 3; eq(E.canAdopt(S, a, 'star'), null, 'Свет Разума: 📜3 (и на ход) — можно');
     ok(!!E.canAdopt(S, a, 'chalice'), 'Алая Чаша: без греха нельзя'); a.discard.push('sin_greed'); eq(E.canAdopt(S, a, 'chalice'), null, 'Алая Чаша: грех в колоде — можно'); a.discard = [];
     ok(!!E.canAdopt(S, a, 'coven'), 'Чёрный Ковен: без беды нельзя'); a.stats.bedaHits = 1; eq(E.canAdopt(S, a, 'coven'), null, 'Чёрный Ковен: по вам ударила беда — можно');
@@ -581,7 +587,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { const S = mk(), [a] = S.players; a.faiths = ['flame']; a.turn.rolled = true; S.estateRow = ['field']; S.cur = 0; ok(!(await E.buy(S, a, 'estate', 0)).ok, 'Святой Горн: Землю купить нельзя'); }
   { // карты веры: первому — в колоду, второму — ничего; отречение — обратно к вере
     const S = mk(), [a, b] = S.players; S.faithPool = { grain: D.FAITHS.grain.cards.slice() };
-    est(S, a, 'field', 'pasture', 'vineyard'); est(S, b, 'field', 'pasture', 'vineyard');
+    est(S, a, 'field', 'pasture', 'vineyard', 'orchard'); est(S, b, 'field', 'pasture', 'vineyard', 'orchard');
     await E.adoptFaith(S, a, 'grain'); ok(D.FAITHS.grain.cards.length === 2 && D.FAITHS.grain.cards.every(id => a.deck.includes(id)), '11.0 вера: первому — 2 карты веры в колоду');
     S.cur = 1; await E.adoptFaith(S, b, 'grain'); ok(!D.FAITHS.grain.cards.some(id => b.discard.includes(id) || b.deck.includes(id)), 'вера: второму карт не достаётся');
     S.cur = 0; a.hand = [a.deck.splice(a.deck.indexOf('reaper'), 1)[0]]; await E.renounceFaith(S, a, 'grain');
@@ -954,10 +960,13 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     await RR(S, a, 9); ok(a.gold === 1 + 1 + 2 && a.temp.war === 1 && a.temp.int === 2, 'на 9: Оружейная +1🪙 и +1⚔️, Верфь +1🪙, Голубятня +2🪙 и +2🔗');
     eq(E.prod(S, a).war, 1, 'Волчье логово (v10.27) — без ⚔️: значок только от вассала');
     a.temp = { trade: 0, sci: 0, war: 0, int: 0, faith: 0 }; await RR(S, b, 8); ok(a.gold === 4 + 2 && a.temp.int === 2, 'Голубятня (v10.27) — Земля: на броске соперника +2🪙 и +2🔗'); }
-  { // значки «до конца хода» гаснут у всех — Священная роща дала +2🕯 в чужой ход
+  { // 11.10: Священная роща — только значок 🕯, на броске ничего не даёт (без +2🕯 до конца хода)
     const S = mk(), [a, b] = S.players; est(S, a, 'sacredgrove'); a.gold = 0;
-    await RR(S, b, 3); ok(a.temp.faith === 2 && a.gold === 0, 'Священная роща: +2🕯 до конца хода, золота нет');
-    E.endTurn(S, b); eq(a.temp.faith, 0, 'конец хода соперника: значки владельца рощи погасли'); }
+    await RR(S, b, 3); ok(a.temp.faith === 0 && a.gold === 0 && E.prod(S, a).faith === 1, 'Священная роща (11.10): значок 🕯, на 3 ни 🕯 до конца хода, ни золота'); }
+  { // значки «до конца хода» гаснут у всех — Голубятня дала +2🔗 в чужой ход
+    const S = mk(['tA', 'tB'], FULL.filter(k => k !== 'unions')), [a, b] = S.players; est(S, a, 'dovecote'); a.gold = 0;
+    await RR(S, b, 8); ok(a.temp.int === 2, 'Голубятня: +2🔗 до конца хода в чужой ход');
+    E.endTurn(S, b); eq(a.temp.int, 0, 'конец хода соперника: значки владельца Голубятни погасли'); }
   { // Королевский сад: Ремесло — только в свой ход, +1🪙 и карта двора без действия; Тронный зал — следующая карта двора на 2🪙 дешевле
     const S = mk(), [a, b] = S.players; est(S, a, 'royalgarden', 'throneroom'); a.gold = 0;
     await RR(S, b, 1); eq(a.gold, 0, 'Королевский сад: в чужой ход не срабатывает (Ремесло)');

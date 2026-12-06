@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.9'; // Очередь 10 «Баланс Домов»: характеры ботов под 11.x; Лев — «Прайд» за роли и «Аудиенция» 5🪙; Бык, Змей, Волк, Медведь, Ворон — числа; карты-замыслы и 4 шпиона при розыгрыше дают ещё карту
+  const VERSION = '11.10'; // Очередь 11: «Мать-Земля» — 4 Земли, «Святой Горн» — 3 Ремесла, «Священная роща» без +2🕯; «Чёрная башня» без 🔗, «Стая воронов» крадёт 3🪙; Лев — шпионы против него слабее на 2; без двойного герба в журнале
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -4007,6 +4007,7 @@
     const qm = E.mods(S, q), prot = [];
     if ((modOn('sieges') || modOn('spy')) && qm.captureImmune) prot.push(`владения нельзя захватить, отнять и разрушить — «${E.modSources(S, q, 'captureImmune').map(esc).join('», «')}»`);
     if (fightModOn() && qm.shield) prot.push(`нападения и шпионы против них слабее на ${qm.shield} — «${E.modSources(S, q, 'shield').map(esc).join('», «')}»`);
+    if (fightModOn() && qm.guard) prot.push(`шпионы против них слабее на ${qm.guard} — «${E.modSources(S, q, 'guard').map(esc).join('», «')}»`);
     if (qm.raidShield) prot.push(`ваши Набеги и Твердыни берут у них на ${qm.raidShield}🪙 меньше — «${E.modSources(S, q, 'raidShield').map(esc).join('», «')}»`);
     if (modOn('seats') && qm.seatGuard) prot.push(`их придворных нельзя прогнать — «${E.modSources(S, q, 'seatGuard').map(esc).join('», «')}»`);
     if (modOn('plots') && qm.plotProtect) prot.push(`их замыслы нельзя сорвать — «${E.modSources(S, q, 'plotProtect').map(esc).join('», «')}»`);
