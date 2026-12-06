@@ -750,7 +750,7 @@ const Engine = (() => {
           log(S, `   Порча «${def.name}» на ${nmD(t)}: ${def.badText}`, p.i, 'beda');
           if (miracleOn(t, 'bedaImmune')) { log(S, `   ${miracleName('bedaImmune')}: беда ${nmG(t)} не трогает`, t.i, 'quiet'); break; }
           t.stats.bedaHits = (t.stats.bedaHits || 0) + 1;
-          const res = bedaHit(S, t, { kind: 'estate', id: a });
+          const res = bedaHit(S, t, { kind: 'estate', id: a, cheap: b === 'cheap', any: b === 'any', one: b === 'one' }); // очередь 13 (замеры): b = 'cheap' — Неурожай бьёт самую дешёвую Землю, 'any' — самое дорогое владение любого вида, 'one' — только если у соперника нет Земли в руинах
           emit(S, 'beda', Object.assign({ p: t.i, id: a, kind: 'estate', by: p.i, hex: true, redirect: true }, res));
           break;
         }
@@ -2501,7 +2501,7 @@ const Engine = (() => {
     const out = { key };
     switch (key) {
       case 'tax': { const n = t.estates.filter(e => !e.ruined && ES(e).t === 'craft').length, v = Math.min(n, t.gold); t.gold -= v; out.gold = v; log(S, `   ${nm(t)} отдают в банк ${v}🪙 (Ремёсел: ${n})`, t.i, 'beda'); break; }
-      case 'blight': { const r = ruin(byCost(d => d.t === 'land', -1).slice(0, 1)); out.ruined = r; log(S, r.length ? `   ${nm(t)}: в руинах «${r[0]}»` : `   ${nm(t)}: целых Земель нет — обошлось`, t.i, 'beda'); break; }
+      case 'blight': { const r = b.one && t.estates.some(e => e.ruined && ES(e).t === 'land') ? [] : ruin(byCost(d => b.any || d.t === 'land', b.cheap ? 1 : -1).slice(0, 1)); out.ruined = r; log(S, r.length ? `   ${nm(t)}: в руинах «${r[0]}»` : `   ${nm(t)}: целых Земель нет — обошлось`, t.i, 'beda'); break; }
       case 'walls': { const r = ruin(byCost(() => true, 1).slice(0, 2)); out.ruined = r; log(S, r.length ? `   ${nm(t)}: в руинах ${r.map(x => `«${x}»`).join(' и ')}` : `   ${nm(t)}: целых владений нет — обошлось`, t.i, 'beda'); break; }
       case 'arson': { const r = ruin(byCost(() => true, -1).slice(0, 1)); out.ruined = r; log(S, r.length ? `   ${nm(t)}: в руинах «${r[0]}»` : `   ${nm(t)}: целых владений нет — обошлось`, t.i, 'beda'); break; }
       case 'bandits': { const taken = []; for (const o of opps(S, t)) { const v = Math.min(2, t.gold); if (v) { t.gold -= v; o.gold += v; } taken.push({ i: o.i, v }); } out.taken = taken; log(S, `   ${taken.map(x => `${nm(S.players[x.i])} +${x.v}🪙`).join(', ')} — у ${nmG(t)}`, t.i, 'beda'); break; }
@@ -2548,6 +2548,8 @@ const Engine = (() => {
   // у кого условие выполнено сейчас: 0🪙, без действия. Взяли — «Сейчас», потом грех — в колоду взявшего. Убран из игры — снова в открытых
   const sinKey = (id) => D.COURT[id] && D.COURT[id].sin;
   const sinIdOf = (key) => Object.keys(D.COURT).find(id => D.COURT[id].sin === key);
+  // очередь 13: защита от «Сейчас» чужих грехов — lustGuard: Похоть не берёт ваших карт; sinGuard: Похоть, Гнев и Зависть ничего у вас не забирают
+  const sinGuarded = (S, o, key) => { const m = mods(S, o); return !!(m.sinGuard || m[key + 'Guard']); }; // sinGuard — все три; lustGuard / wrathGuard / envyGuard — по одному
   // 11.4: взять грех из ряда — по его условию; Алая Чаша III — и без условия
   const sinTake = (S, p, key) => sinCond(S, p, key) || (mods(S, p).sinFree || 0) > 0;
   function sinCond(S, p, key) {
@@ -2560,7 +2562,7 @@ const Engine = (() => {
       case 'envy': return !!p.envied;
       case 'gluttony': return mine && !!p.turn && (p.turn.played || []).length >= (R.sinGlutCards || 8);
       case 'sloth': return !!p.idleLast;
-      case 'lust': return opps(S, p).some(o => o.discard.length >= (R.sinLustPile || 6));
+      case 'lust': return opps(S, p).some(o => !sinGuarded(S, o, 'lust') && o.discard.length >= (R.sinLustPile || 6));
     }
     return false;
   }
@@ -2590,7 +2592,7 @@ const Engine = (() => {
     emit(S, 'change');
   }
   // Гнев (11.3): владение соперника до R.wrathLoot🪙 — целым; не стартовое, не в руинах
-  const wrathLoot = (S, t, a) => (mods(S, t).captureImmune ? [] : t.estates.filter(e => { const d = ES(e); return !d.fixed && !e.ruined && !d.bad && d.cost <= (R.wrathLoot || 8) && (d.t !== 'hold' || canOwnEstate(a, e.id)); }));
+  const wrathLoot = (S, t, a) => (mods(S, t).captureImmune || sinGuarded(S, t, 'wrath') ? [] : t.estates.filter(e => { const d = ES(e); return !d.fixed && !e.ruined && !d.bad && d.cost <= (R.wrathLoot || 8) && (d.t !== 'hold' || canOwnEstate(a, e.id)); }));
   async function sinNow(S, p, key) {
     if (key === 'pride') { // Гордыня (11.3): любое знамя из рядов — вассал, барон или герцог — бесплатно и без действия
       const opts = TIERS.flatMap(t => rowOf(S, t) || []).filter(id => !hireBlock(S, p, id));
@@ -2611,8 +2613,8 @@ const Engine = (() => {
       const e = moveEstate(S, t, p, e0.uid);
       if (e) { p.stats.captured++; t.stats.lost++; log(S, `   Гнев: «${ES(e).name}» ${nmG(t)} — теперь у ${nmG(p)}, целое`, p.i, 'steal'); emit(S, 'capture', { a: p.i, t: t.i, id: e.id, wrath: true }); }
     } else if (key === 'envy') { // Зависть: любое знамя лидера — ваше, даже герцог (из тех рядов, где вам ещё нужно)
-      const top = Math.max(...opps(S, p).map(regCount));
-      const opts = []; for (const o of opps(S, p)) if (regCount(o) === top) for (const t of TIERS) if (tierList(p, t).length < needOf(S, t)) for (const id of tierList(o, t)) opts.push({ i: o.i, id });
+      const os = opps(S, p).filter(o => !sinGuarded(S, o, 'envy')), top = os.length ? Math.max(...os.map(regCount)) : 0;
+      const opts = []; for (const o of os) if (regCount(o) === top) for (const t of TIERS) if ((!R.envyTiers || R.envyTiers.includes(t)) && tierList(p, t).length < needOf(S, t)) for (const id of tierList(o, t)) opts.push({ i: o.i, id }); // R.envyTiers — ярусы, которые может увести Зависть (замеры очереди 13)
       if (!opts.length) { log(S, `   Зависть: забрать нечего — у лидера нет знамён, которые вам нужны`, p.i, 'quiet'); return; }
       const ch = await ask(S, p, { type: 'sinBanner', options: opts });
       const o = (ch != null && opts[ch]) || opts[0], t = S.players[o.i], b = D.BAN[o.id];
@@ -2629,7 +2631,7 @@ const Engine = (() => {
       log(S, `   Лень: после этого хода — ещё один, и в нём +1 действие`, p.i, 'extra');
     } else if (key === 'lust') { // Похоть (11.3): до 4 карт из сброса соперника — себе в руку, сколько захотите (и 0); грехи не берутся
       const ok = (id) => D.COURT[id] && !D.COURT[id].scheme && !D.COURT[id].sin && !D.COURT[id].rule;
-      const os = opps(S, p).filter(o => o.discard.some(ok));
+      const os = opps(S, p).filter(o => !sinGuarded(S, o, 'lust') && o.discard.some(ok));
       if (!os.length) { log(S, `   Похоть: в сбросах соперников брать нечего`, p.i, 'quiet'); return; }
       let t = os[0];
       if (os.length > 1) { const ti = await ask(S, p, { type: 'target', kind: 'lust', options: os.map(o => ({ i: o.i, n: o.discard.filter(ok).length })) }); t = os.find(o => o.i === ti) || os[0]; }
@@ -3121,10 +3123,10 @@ const Engine = (() => {
       if (key === 'pride') { const opts = TIERS.flatMap(t => rowOf(S, t) || []).filter(x => !hireBlock(S, p, x)); now = opts.length ? Math.max(...opts.map(x => banCost(S, p, x).total + this.banWorth(S, p, x))) + 3 : 0; }
       else if (key === 'greed') now = p.gold;
       else if (key === 'wrath') { for (const o of opps(S, p)) for (const e of wrathLoot(S, o, p)) now = Math.max(now, this.estateValue(S, p, e.id) + ES(e).cost * 0.5); } // 11.3: целым
-      else if (key === 'envy') { const top = Math.max(...opps(S, p).map(regCount)); for (const o of opps(S, p)) if (regCount(o) === top) for (const t of TIERS) if (tierList(p, t).length < needOf(S, t)) for (const v of tierList(o, t)) now = Math.max(now, D.BAN[v].cost * (1 + this.zs(S) / 2) + this.banWorth(S, p, v)); }
+      else if (key === 'envy') { const eo = opps(S, p).filter(o => !sinGuarded(S, o, 'envy')), top = eo.length ? Math.max(...eo.map(regCount)) : 0; for (const o of eo) if (regCount(o) === top) for (const t of TIERS) if ((!R.envyTiers || R.envyTiers.includes(t)) && tierList(p, t).length < needOf(S, t)) for (const v of tierList(o, t)) now = Math.max(now, D.BAN[v].cost * (1 + this.zs(S) / 2) + this.banWorth(S, p, v)); }
       else if (key === 'gluttony') now = p.deck.length * this.avgPower(S, p) * 0.8; // 11.3: вся колода в руку
       else if (key === 'sloth') now = this.incomeEst(S, p) + 11; // 11.3: в ходе Лени +1 действие
-      else if (key === 'lust') { const avg = this.avgPower(S, p); for (const o of opps(S, p)) { const vs = o.discard.filter(id => D.COURT[id] && !D.COURT[id].scheme && !D.COURT[id].sin && !D.COURT[id].rule).map(id => this.power(S, p, id, avg)).sort((x, y) => y - x).slice(0, R.lustTake || 4); const good = vs.filter(x => x > avg); now = Math.max(now, good.reduce((t, x) => t + x, 0) * 1.2 + good.length * 0.5); } }
+      else if (key === 'lust') { const avg = this.avgPower(S, p); for (const o of opps(S, p)) { if (sinGuarded(S, o, 'lust')) continue; const vs = o.discard.filter(id => D.COURT[id] && !D.COURT[id].scheme && !D.COURT[id].sin && !D.COURT[id].rule).map(id => this.power(S, p, id, avg)).sort((x, y) => y - x).slice(0, R.lustTake || 4); const good = vs.filter(x => x > avg); now = Math.max(now, good.reduce((t, x) => t + x, 0) * 1.2 + good.length * 0.5); } }
       let pen = this.sinPen(S, p, key) * (key === 'sloth' ? 1 : sinMul(S)) * T; // Морвена — наказания вдвое
       pen *= 0.85; // грех — ещё и карта колоды: сыграли — маленький эффект (11.3)
       if (!sinsOf(p).length) { const mm = mods(S, p); pen += ((mm.pureDraw || 0) * this.avgPower(S, p) + (mm.pureGold || 0)) * T * 0.9; } // очередь 12: первый грех лишает праведника карты и золота
@@ -3363,7 +3365,7 @@ const Engine = (() => {
               let x = 0;
               if (key === 'evileye') x = 0.45 * this.rollEV(S, o, 2);
               else if (key === 'bandits') x = Math.min(2, o.gold) * (opps(S, o).length > 1 ? 1.5 : 1);
-              else if (key === 'blight') { const l = ests.filter(e => ES(e).t === 'land').sort((x1, y1) => ES(y1).cost - ES(x1).cost)[0]; x = l ? Math.min(T, 4) * 0.5 * Math.max(1, ES(l).inc || 1) + 0.5 : 0; }
+              else if (key === 'blight') { const l = b === 'one' && o.estates.some(e => e.ruined && ES(e).t === 'land') ? null : ests.filter(e => b === 'any' || ES(e).t === 'land').sort((x1, y1) => (b === 'cheap' ? -1 : 1) * (ES(y1).cost - ES(x1).cost))[0]; x = l ? Math.min(T, 4) * 0.5 * Math.max(1, ES(l).inc || 1) + 0.5 : 0; }
               else if (key === 'walls') x = Math.min(2, ests.length) * Math.min(T, 4) * 0.4;
               else if (key === 'schemer') x = regCount(o) + 1 >= goal(S) ? 6 : 1.5;
               else if (key === 'quarantine') x = 1;
