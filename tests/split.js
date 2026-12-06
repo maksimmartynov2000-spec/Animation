@@ -1,4 +1,4 @@
-// 11.0: модули на выбор — Вера, Осады, Шпионаж, Беды, Замыслы (Твердыни и «Придворные» убраны).
+// 11.0: модули на выбор — Вера, Осады, Шпионаж, Беды, Замыслы (Твердыни и «Придворные» убраны). 11.11: вместо спрятанной «Веры» — «Грехи».
 // Экран «Новая партия»: пять переключателей; старые настройки («Вражда» = осады + шпионаж) — Осады, Шпионаж и Беды включены;
 // партия с одними Бедами: проклятия и козни есть, карт шпионажа нет, Розы и Волков нет; фильтр «Все карты»;
 // правила модулей; сохранение до 11.0 не продолжается (новая игра). iPhone 15. node split.js [file]
@@ -27,19 +27,19 @@ const SAVE_KEY = 'velikie-doma-save-v1', PREF_KEY = 'velikie-doma-prefs-v1';
   await open(prefs({ mods: ['lords', 'great', 'faith', 'sieges', 'spy'] }));
   await p.click('[data-act="setup"]'); await p.waitForTimeout(500);
   let m = await modsOn();
-  ok('на экране восемь модулей: Вера, Осады, Шпионаж, Беды, Замыслы, Странники, Аномалии, Открытия (11.7)', Object.keys(m).join(',') === 'faith,sieges,spy,bad,court,wand,anom,disc', Object.keys(m).join(','));
-  ok('старые настройки с «Враждой» — Осады, Шпионаж и Беды включены', m.sieges && m.spy && m.bad && m.faith && !m.court, JSON.stringify(m));
+  ok('на экране восемь модулей: Грехи, Осады, Шпионаж, Беды, Замыслы, Странники, Аномалии, Открытия (11.7; 11.11: «Грехи» вместо спрятанной «Веры»)', Object.keys(m).join(',') === 'sins,sieges,spy,bad,court,wand,anom,disc', Object.keys(m).join(','));
+  ok('старые настройки с «Враждой» — Осады, Шпионаж и Беды включены; с «Верой» — «Грехи» (11.11)', m.sieges && m.spy && m.bad && m.sins && !m.court, JSON.stringify(m));
 
-  // 2. оставить только Беды (и Веру): выключаем Осады и Шпионаж
+  // 2. оставить только Беды (и Грехи): выключаем Осады и Шпионаж
   for (const k of ['sieges', 'spy']) { await p.click(`.modlist .mod[data-k="${k}"]`); await p.waitForTimeout(150); }
   m = await modsOn();
-  ok('переключатели работают по одному: остались Вера и Беды', m.bad && m.faith && !m.sieges && !m.spy, JSON.stringify(m));
+  ok('переключатели работают по одному: остались Грехи и Беды', m.bad && m.sins && !m.sieges && !m.spy, JSON.stringify(m));
   // недоступные Дома остаются в списке, но серые и не нажимаются
   const hs = await p.evaluate(() => Object.fromEntries([...document.querySelectorAll('.houses .house')].map(x => [x.dataset.h, x.classList.contains('off') && x.disabled])));
   ok('без Шпионажа Дом Розы недоступен, без Осад — Дом Волка; Олени доступны', hs.rose && hs.wolf && !hs.deer, JSON.stringify(hs));
   await p.click('[data-act="start"]'); await p.waitForTimeout(1500);
-  const g = await p.evaluate(() => { const S = window.__VD.S; const gone = [...(S.destroyed || []), ...(S.bedaGone || [])], est = [...S.estateDeck, ...S.estateRow, ...gone.filter(x => DATA.ESTATES[x])], court = [...S.courtDeck, ...S.courtRow, ...gone.filter(x => DATA.COURT[x])]; /* 11.3: беды из раскладки — уже из игры */ return { mod: S.mod, curses: est.filter(x => DATA.ESTATES[x].t === 'bad').length, wall: est.includes('wall'), schemes: court.filter(x => DATA.COURT[x].scheme).length, spyCards: court.filter(x => ['blackmailer', 'courtesan', 'agitator', 'recruiter'].includes(x)).length, holds: S.holdDeck.length + S.holdRow.length }; });
-  ok('партия с Бедами (и Верой): 7 проклятий с Проклятой реликвией, козни, Каменная стена; шпионов нет, твердынь нет', g.mod.bad && !g.mod.spy && g.curses === 7 && g.wall && g.schemes > 0 && g.spyCards === 0 && g.holds === 0, JSON.stringify(Object.assign({}, g, { mod: undefined })));
+  const g = await p.evaluate(() => { const S = window.__VD.S; const gone = [...(S.destroyed || []), ...(S.bedaGone || [])], est = [...S.estateDeck, ...S.estateRow, ...gone.filter(x => DATA.ESTATES[x])], court = [...S.courtDeck, ...S.courtRow, ...gone.filter(x => DATA.COURT[x])]; /* 11.3: беды из раскладки — уже из игры */ return { mod: S.mod, curses: est.filter(x => DATA.ESTATES[x].t === 'bad').length, relic: est.includes('cursedrelic'), wall: est.includes('wall'), schemes: court.filter(x => DATA.COURT[x].scheme).length, spyCards: court.filter(x => ['blackmailer', 'courtesan', 'agitator', 'recruiter'].includes(x)).length, holds: S.holdDeck.length + S.holdRow.length }; });
+  ok('партия с Бедами (и Грехами): 6 проклятий — «Проклятой реликвии» нет (она с «Верой», 11.11), козни, Каменная стена; шпионов нет, твердынь нет', g.mod.bad && !g.mod.spy && g.curses === 6 && !g.relic && g.wall && g.schemes > 0 && g.spyCards === 0 && g.holds === 0, JSON.stringify(Object.assign({}, g, { mod: undefined })));
   // 3. «Все карты»: в фильтре по наборам — четыре бывшие части «Вражды»
   await p.evaluate(() => { const m = [...document.querySelectorAll('[data-act="menu"]')].find(x => x.offsetParent !== null); if (m) m.click(); }); await p.waitForTimeout(400);
   await p.evaluate(() => { const c = [...document.querySelectorAll('[data-m="catalog"]')].find(x => x.offsetParent !== null); if (c) c.click(); }); await p.waitForTimeout(700);

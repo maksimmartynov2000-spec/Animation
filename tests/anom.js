@@ -59,8 +59,9 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
     await p.evaluate(() => document.getElementById('t-cat').click()); await p.waitForTimeout(700);
     await p.evaluate(() => { const b = document.querySelector('[data-seg="table"]'); if (b) b.click(); }); await p.waitForTimeout(900);
     const cat = await p.evaluate(() => { const s = document.querySelector('.catalog'); const t = s.innerText.replace(/\s+/g, ' '); const n = (k) => s.querySelectorAll(`[data-kind="${k}"]`).length; return { t, a: n('anom'), d: n('disc') }; });
-    const NA = await p.evaluate(() => Object.keys(Engine.D.ANOM).length), ND = await p.evaluate(() => Object.keys(Engine.D.DISC).length);
-    ok('«Все карты» → «Стол»: все аномалии и открытия', cat.a === NA && cat.d === ND && /Малые открытия/.test(cat.t) && /Большие открытия/.test(cat.t), `аномалий ${cat.a}/${NA}, открытий ${cat.d}/${ND}`);
+    // 11.11: «Вера» спрятана — аномалий и открытий с «Верой» («Благочестивый век», «Мощи святых») в каталоге нет
+    const NA = await p.evaluate(() => Object.values(Engine.D.ANOM).filter(x => x.needs !== 'faith').length), ND = await p.evaluate(() => Object.values(Engine.D.DISC).filter(x => x.needs !== 'faith').length);
+    ok('«Все карты» → «Стол»: все аномалии и открытия, кроме тех, что с «Верой» (11.11)', cat.a === NA && cat.d === ND && /Малые открытия/.test(cat.t) && /Большие открытия/.test(cat.t), `аномалий ${cat.a}/${NA}, открытий ${cat.d}/${ND}`);
     await close(p); await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     await p.evaluate(() => document.getElementById('t-rules').click()); await p.waitForTimeout(600);
     for (const k of ['anom', 'disc']) {

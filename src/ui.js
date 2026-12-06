@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.10'; // Очередь 11: «Мать-Земля» — 4 Земли, «Святой Горн» — 3 Ремесла, «Священная роща» без +2🕯; «Чёрная башня» без 🔗, «Стая воронов» крадёт 3🪙; Лев — шпионы против него слабее на 2; без двойного герба в журнале
+  const VERSION = '11.11'; // Очередь 12: «Грехи» — свой модуль, «Вера» спрятана; способности Домов за 1–2🪙; Медведь 10🪙 на старте; Солнце — праведники против грехов; Целестин — наказания грехов на вас не действуют
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -155,8 +155,9 @@
   const shuffleArr = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   // ---------- настройки ----------
+  // 12: «Вера» спрятана — в старых настройках она становится «Грехами»; oldFaith (пишут только тесты) оставляет «Веру», как в старой партии
   function loadPrefs() {
-    try { const x = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); if (x) { if (D.HOUSES[x.house]) setup.house = x.house; if (Array.isArray(x.seats) && x.seats.length) setup.seats = x.seats.filter(s => s && typeof s === 'object').map(s => ({ type: String(s.type), house: D.HOUSES[s.house] ? s.house : 'random' })); else if (x.opps >= 1) setup.seats = Array.from({ length: Math.min(x.opps, R.maxPlayers - 1) }, () => ({ type: 'bot', house: 'random' })); if (x.speed) speed = x.speed; if (Array.isArray(x.mods)) { if (!x.v3) { /* настройки v1: «Полная» → «Полная», остальное → «Базовая» */ setup.mods = (x.mods.includes('foreign') && x.mods.includes('sieges') ? D.PRESETS.full : D.PRESETS.basic).modules.slice(); } else setup.mods = x.mods.flatMap(k => (k === 'conflict' ? ['sieges', 'spy', 'bad', 'holds'] : D.modMembers(k))).filter(k => D.MODULE_KEYS.includes(k) && !(D.MODULES[k] || {}).hidden || ['lords', 'great', 'sieges', 'spy', 'plots', 'seats'].includes(k)); if (!x.v25) { /* v10.25: «Вражда» разделена на четыре модуля — где был шпионаж, будут и Беды; где осады или шпионаж — и Твердыни: партия прежняя */ if (setup.mods.includes('spy') && !setup.mods.includes('bad')) setup.mods.push('bad'); if ((setup.mods.includes('sieges') || setup.mods.includes('spy')) && !setup.mods.includes('holds')) setup.mods.push('holds'); } } pauseBots = x.v10 ? x.pause === true : false; if (x.hint === false) hintOn = false; if (E.SKILL_NAMES && E.SKILL_NAMES[x.skill]) setup.skill = x.skill; if (x.sound === false) sound = false; if (x.music === false) music = false; if (x.sfxVol >= 0 && x.sfxVol <= 100) sfxVol = +x.sfxVol; if (x.musVol >= 0 && x.musVol <= 100) musVol = +x.musVol; if (x.coins === false) manualCoins = false; if (x.rowTap === false) rowTap = false; } } catch (e) { /* хранилище недоступно */ }
+    try { const x = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); if (x) { if (D.HOUSES[x.house]) setup.house = x.house; if (Array.isArray(x.seats) && x.seats.length) setup.seats = x.seats.filter(s => s && typeof s === 'object').map(s => ({ type: String(s.type), house: D.HOUSES[s.house] ? s.house : 'random' })); else if (x.opps >= 1) setup.seats = Array.from({ length: Math.min(x.opps, R.maxPlayers - 1) }, () => ({ type: 'bot', house: 'random' })); if (x.speed) speed = x.speed; if (Array.isArray(x.mods)) { if (!x.v3) { /* настройки v1: «Полная» → «Полная», остальное → «Базовая» */ setup.mods = (x.mods.includes('foreign') && x.mods.includes('sieges') ? D.PRESETS.full : D.PRESETS.basic).modules.slice(); } else setup.mods = x.mods.flatMap(k => (k === 'conflict' ? ['sieges', 'spy', 'bad', 'holds'] : k === 'faith' && !x.oldFaith ? ['sins'] : D.modMembers(k))).filter(k => D.MODULE_KEYS.includes(k) && !(D.MODULES[k] || {}).hidden || ['lords', 'great', 'sieges', 'spy', 'plots', 'seats'].includes(k) || (x.oldFaith && k === 'faith')); if (!x.v25) { /* v10.25: «Вражда» разделена на четыре модуля — где был шпионаж, будут и Беды; где осады или шпионаж — и Твердыни: партия прежняя */ if (setup.mods.includes('spy') && !setup.mods.includes('bad')) setup.mods.push('bad'); if ((setup.mods.includes('sieges') || setup.mods.includes('spy')) && !setup.mods.includes('holds')) setup.mods.push('holds'); } } pauseBots = x.v10 ? x.pause === true : false; if (x.hint === false) hintOn = false; if (E.SKILL_NAMES && E.SKILL_NAMES[x.skill]) setup.skill = x.skill; if (x.sound === false) sound = false; if (x.music === false) music = false; if (x.sfxVol >= 0 && x.sfxVol <= 100) sfxVol = +x.sfxVol; if (x.musVol >= 0 && x.musVol <= 100) musVol = +x.musVol; if (x.coins === false) manualCoins = false; if (x.rowTap === false) rowTap = false; } } catch (e) { /* хранилище недоступно */ }
     fixSetup();
     // сохранение старой версии правил (v1) с новым движком несовместимо — забываем его
     try { const g = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (g && g.S) { const x = JSON.parse(g.S); if (x.v === 2 && saveFits(x)) savedGame = g; else { saveGone = x.v === 2; localStorage.removeItem(SAVE_KEY); } } } catch (e) { try { localStorage.removeItem(SAVE_KEY); } catch (e2) { /* нет доступа */ } }
@@ -3301,7 +3302,7 @@
     if (holds.length) out += row('Твердыни', 'у вас каждая — по одной', null, holds.map((id, k) => slot('estate', id, {}, btn('hold', k, id, true))).join(''));
     out += row('Двор', rfS('court') || 'купленная карта — в ваш сброс', S.courtDeck.length, S.courtRow.map((id, k) => slot('court', id, Object.assign({ flip: fc[k] }, mark('court', k)), btn('court', k, id, false))).join('') + peekSlot('court', S.courtDeck) + (seer && topOf(S.courtDeck) ? slot('court', topOf(S.courtDeck), eye, btn('courtTop', 0, topOf(S.courtDeck), false)) : ''));
     // 11.3: открытые грехи — условие выполнено у кого-то, и грех уходит в колоду двора
-    if (modOn('faith') && (S.sinPool || []).length) out += row('Грехи', 'лежат открыто · условие выполнено — грех уходит в колоду двора', null, S.sinPool.map(id => slot('court', id, {}, '<span class="buyb"><span>условие — на карте</span></span>')).join(''));
+    if (modOn('sins') && (S.sinPool || []).length) out += row('Грехи', 'лежат открыто · условие выполнено — грех уходит в колоду двора', null, S.sinPool.map(id => slot('court', id, {}, '<span class="buyb"><span>условие — на карте</span></span>')).join(''));
     const basics = Object.keys(D.ESTATES).filter(id => D.ESTATES[id].basic && cardOk('estate', id));
     if (basics.length) out += row('Всегда в продаже', 'пока есть в запасе', null, basics.map(id => slot('estate', id, { cls: E.basicLeft(S, id) <= 0 ? 'dim' : '' }, btn('basic', id, id, true))).join(''));
     if (dealing) dealSoon();
@@ -3423,7 +3424,7 @@
     }
     // 11.3: грехи — карты колоды: ваши, пока лежат в колоде, руке, сбросе; Отец Климент убирает грех из руки
     const sins = E.sinsOf(p);
-    if (modOn('faith') && sins.length) {
+    if (modOn('sins') && sins.length) {
       const where = (id) => (p.hand.includes(id) ? 'в руке' : p.deck.includes(id) ? 'в колоде' : 'в сбросе');
       const purge = my && E.mods(S, p).sinPurge;
       h += `<div class="sec-h"><h3>😈 Грехи</h3><span>убрать — только «уберите из игры»${purge ? ' · Климент: из руки, раз в ход' : ''}</span></div><div class="pgrid mini">${sins.map(id => { const k = p.hand.indexOf(id), why = purge && k >= 0 ? E.sinPurgeBlock(S, p, k) : 'нет'; return pslot(pcard('court', id, { o: p.i }), purge && k >= 0 ? `<button class="btn small ${why ? '' : 'primary'}" data-act="sinpurge" data-k="${k}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : '✝️ Убрать из игры'}</button>` : `<span class="mmeta">${where(id)}</span>`); }).join('')}</div>`;
@@ -4865,7 +4866,9 @@
     // набор карты: бароны — в основе; части «Двора» — по общему модулю
     const setOf = (m) => (m === 'lords' ? 'base' : (D.MODULES[m] && D.MODULES[m].member) || m);
     const inSel = (m) => catSel.has(setOf(m));
-    const show = (kind, id) => { if (!catSel) return true; const r = reqs(kind, id); return r.length ? r.every(k => metIn(k, inSel)) : catSel.has('base'); };
+    // 12: «Вера» спрятана — её карты (веры, ритуалы, карты вер) в каталоге не показываем
+    const FGONE = !!(D.MODULES.faith || {}).hidden;
+    const show = (kind, id) => { if (FGONE && reqs(kind, id).some(k => !metIn(k, x => x !== 'faith'))) return false; if (!catSel) return true; const r = reqs(kind, id); return r.length ? r.every(k => metIn(k, inSel)) : catSel.has('base'); };
     const offOf = (kind, id) => [...new Set(reqs(kind, id).filter(k => !metIn(k, modOn)).flatMap(k => k.split('|')[0].split('&').filter(x => !modOn(x))))];
     const offTxt = (ks) => `${ks.length > 1 ? 'модули' : 'модуль'} ${modList(ks)} ${ks.length > 1 ? 'выключены' : 'выключен'} ${where}`;
     const off = (kind, id) => { if (catSel) return ''; const ks = offOf(kind, id); return ks.length ? `<span class="miss">${offTxt(ks)}</span>` : ''; };
@@ -4886,7 +4889,7 @@
       houses: () => Object.keys(D.HOUSES).filter(h => show('house', h)),
       houseCards: (h) => { const x = D.HOUSES[h]; return [['house', h], ...x.estates.filter(id => D.ESTATES[id].house).map(id => ['estate', id]), ...famOf(x).map(id => ['court', id]), ['ban', x.heir]].filter(([k, id]) => show(k, id)); },
       bans: (t) => Object.keys(D.BAN).filter(id => D.BAN[id].tier === t && !D.BAN[id].heir && !D.BAN[id].off && show('ban', id) && subOk('ban', id)).sort((a, b) => SYMS5.indexOf(D.BAN[a].dir) - SYMS5.indexOf(D.BAN[b].dir) || D.BAN[a].cost - D.BAN[b].cost),
-      table: () => [...Object.keys(D.FAITHS).map(f => ['faith', f]), ...Object.keys(D.PROV).map(k => ['prov', k]), ...((D.MODULES.balance || {}).hidden ? [] : ['envy', 'support']).map(r => ['rule', r]), ...PCards.MOD_CARDS.map(m => ['module', m]), ...Object.keys(D.ANOM || {}).map(a => ['anom', a]), ...Object.keys(D.DISC || {}).map(x => ['disc', x])].filter(([k, id]) => show(k, id)),
+      table: () => [...(FGONE ? [] : Object.keys(D.FAITHS)).map(f => ['faith', f]), ...Object.keys(D.PROV).map(k => ['prov', k]), ...((D.MODULES.balance || {}).hidden ? [] : ['envy', 'support']).map(r => ['rule', r]), ...PCards.MOD_CARDS.map(m => ['module', m]), ...Object.keys(D.ANOM || {}).map(a => ['anom', a]), ...Object.keys(D.DISC || {}).map(x => ['disc', x])].filter(([k, id]) => show(k, id)),
     };
     const count = () => L.estates().length + L.court().length + ['v', 'l', 'g', 'w'].reduce((a, t) => a + L.bans(t).length, 0) + L.houses().reduce((a, h) => a + L.houseCards(h).length, 0) + L.table().length + Object.keys(D.RITUALS || {}).filter(id => show('ritual', id) && show('faith', D.RITUALS[id].faith)).length + 1;
     const TOTAL = (() => { const s = catSel; catSel = null; const n = count(); catSel = s; return n; })();
@@ -4916,7 +4919,7 @@
         return hs.length ? hs.map(h => {
           const x = D.HOUSES[h], hk = catSel ? [] : offOf('house', h);
           return `${sec(`${x.sigil} ${x.name}`, `${D.SYM[x.dir]} ${D.DIRS[x.dir].name}`)}${hk.length ? `<p class="pmeta" style="text-align:left"><span class="miss">${offTxt(hk)}</span></p>` : ''}<p class="muted" style="margin:0">${x.about}</p><p class="note">${x.ability}${x.act && (!x.act.needs || modOn(x.act.needs)) ? `<br>✦ <b>«${x.act.name}»</b> — ${x.act.cost}🪙, раз в ход, без действия: ${D.fxText(x.act.fx)}.` : ''}</p>
-          <p style="margin:0;font-size:14px"><b>Старт:</b> ${R.startGold + (x.gold || 0)}🪙; ${x.estates.map(id => D.ESTATES[id].name).join(', ')}; колода — ${R.startTax}× Подать, ${Object.entries(x.deck.reduce((m, id) => (m[id] = (m[id] || 0) + 1, m), {})).map(([id, n]) => (n > 1 ? n + '× ' : '') + D.COURT[id].name).join(', ')}.${!catSel || catSel.has('faith') ? ` <b>Вера:</b> ${x.dir === 'faith' ? 'любая' : `любая ${D.SYM[x.dir]}`} — на 1🕯 проще.` : ''}</p>
+          <p style="margin:0;font-size:14px"><b>Старт:</b> ${R.startGold + (x.gold || 0)}🪙; ${x.estates.map(id => D.ESTATES[id].name).join(', ')}; колода — ${R.startTax}× Подать, ${Object.entries(x.deck.reduce((m, id) => (m[id] = (m[id] || 0) + 1, m), {})).map(([id, n]) => (n > 1 ? n + '× ' : '') + D.COURT[id].name).join(', ')}.${!FGONE && (!catSel || catSel.has('faith')) ? ` <b>Вера:</b> ${x.dir === 'faith' ? 'любая' : `любая ${D.SYM[x.dir]}`} — на 1🕯 проще.` : ''}</p>
           ${grid(L.houseCards(h).map(([k, id]) => k === 'ban' ? slot(k, id, '<span>Наследник</span>') : slot(k, id)))}`;
         }).join('') : empty;
       }

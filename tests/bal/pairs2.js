@@ -5,7 +5,7 @@
 const path = require('path'), fs = require('fs'), cp = require('child_process');
 const SRC = path.resolve(__dirname, '../../src') + '/';
 const ARGS = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.indexOf('='); return i < 0 ? [a, '1'] : [a.slice(0, i), a.slice(i + 1)]; }));
-const PICK = ['faith', 'sieges', 'spy', 'bad', 'plots', 'wand', 'anom', 'disc'];
+const PICK = (ARGS.pick || 'sins,sieges,spy,bad,plots,wand,anom,disc').split(','); // очередь 12: «Грехи» вместо «Веры» (старый набор — pick=faith,sieges,...)
 
 function loadDE() {
   const D = require(SRC + 'data.js'); global.DATA = D;

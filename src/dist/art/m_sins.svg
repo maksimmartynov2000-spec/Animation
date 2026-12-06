@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 164"><defs>
+<radialGradient id="bg" cx="50%" cy="48%" r="72%"><stop offset="0" stop-color="#9a2f3b"/><stop offset="1" stop-color="#2e0c12"/></radialGradient>
+<radialGradient id="gl" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".7" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<pattern id="dia" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 7H14M7 0V14" stroke="#fff" stroke-opacity=".07" stroke-width="1.2"/></pattern>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.4" stdDeviation="1.8" flood-color="#000" flood-opacity=".42"/></filter></defs>
+<rect width="220" height="164" fill="url(#bg)"/><rect width="220" height="164" fill="url(#dia)"/>
+<circle cx="110" cy="86" r="64" fill="url(#gl)"/><circle cx="110" cy="86" r="58" fill="none" stroke="#fbf3df" stroke-opacity=".22" stroke-width="1.6"/>
+<g filter="url(#sh)"><path d="M110.0 38.0 L118.2 68.9 L147.5 56.1 L128.5 81.8 L156.8 96.7 L124.9 97.8 L130.8 129.2 L110.0 105.0 L89.2 129.2 L95.1 97.8 L63.2 96.7 L91.5 81.8 L72.5 56.1 L101.8 68.9Z M110.0 78.0 L116.3 81.0 L117.8 87.8 L113.5 93.2 L106.5 93.2 L102.2 87.8 L103.7 81.0Z" fill="#fbf3df" fill-rule="evenodd"/><circle cx="134.7" cy="34.6" r="3.2" fill="#fbf3df"/><circle cx="165.6" cy="73.3" r="3.2" fill="#fbf3df"/><circle cx="154.6" cy="121.5" r="3.2" fill="#fbf3df"/><circle cx="110.0" cy="143.0" r="3.2" fill="#fbf3df"/><circle cx="65.4" cy="121.5" r="3.2" fill="#fbf3df"/><circle cx="54.4" cy="73.3" r="3.2" fill="#fbf3df"/><circle cx="85.3" cy="34.6" r="3.2" fill="#fbf3df"/></g></svg>

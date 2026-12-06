@@ -168,9 +168,9 @@ const DATA = (() => {
     poisongarden: { name: 'Сад ядов', n: ['дубль'], dbl: true, t: 'land', inc: 5, cost: 1, p: 'N', house: 'rose' },
     whisperhouse: { name: 'Дом шёпота', n: [6, 7], t: 'craft', inc: 0, spy: [1, 'steal', 2], cost: 2, p: 'N', house: 'rose' },
     dovecote: { name: 'Голубятня', n: [8, 9], t: 'land', inc: 2, temp: { int: 2 }, cost: 3, p: 'N', sym: 'int', walls: 2, house: 'rose' }, // v10.27: Земля (было Ремесло)
-    sunfield: { name: 'Солнечная нива', n: [1], t: 'land', inc: 1, faithTwice: 1, cost: 1, p: 'E', house: 'sun' },
+    sunfield: { name: 'Солнечная нива', n: [1], t: 'land', inc: 2, cost: 1, p: 'E', house: 'sun' }, // 11.11: доход 2 (было 1 и «с верой — дважды»)
     dawntemple: { name: 'Храм зари', n: [3], t: 'land', per: 'faith', perN: 1, temp: { faith: 1 }, cost: 2, p: 'E', house: 'sun' }, // v10.27: Земля (было Ремесло); 11.5: на 3 (было 2–3)
-    belltower: { name: 'Колокольня', n: [9, 10], t: 'land', inc: 2, perStage: 1, cost: 3, p: 'E', sym: 'faith', walls: 2, house: 'sun' }, // v10.27: Земля (было Ремесло); 11.5: на 9–10 (было 5–6)
+    belltower: { name: 'Колокольня', n: [9, 10], t: 'land', inc: 3, cost: 3, p: 'E', sym: 'faith', walls: 2, house: 'sun' }, // v10.27: Земля (было Ремесло); 11.5: на 9–10 (было 5–6); 11.11: доход 3 (было 2 и +1 за ступень веры)
     // 11.5 (очередь 6): Дом Быка — ремёсла, Дом Ворона — беды
     bull_tannery: { name: 'Дубильня', n: [3], t: 'craft', inc: 1, // 11.6: на 3, +1🪙 (было 2–3, +2🪙)
       cost: 1, p: 'N', house: 'bull' },
@@ -328,7 +328,7 @@ const DATA = (() => {
     lion_grace: { name: 'Королевская милость', role: 'merchant', cost: 0, sig: true, fx: [['fairCourt', 1]] },
     rose_whisper: { name: 'Шёпот розы', role: 'spy', cost: 0, sig: true, fx: [['spy', 2, 'handCard', 1]] },
     rose_swap: { name: 'Подмена', role: 'spy', cost: 0, sig: true, fx: [['swapHand']] },
-    sun_dawn: { name: 'Восход', role: 'priest', cost: 0, sig: true, fx: [['draw', 1], ['stageGold', 1]] }, // 11.5: карта и +1🪙 за ступень (было карта и ещё по карте за ступень)
+    sun_dawn: { name: 'Восход', role: 'priest', cost: 0, sig: true, fx: [['draw', 1], ['gold', 1]] }, // 11.11: карта и +1🪙 (было +1🪙 за ступень веры) // 11.5: карта и +1🪙 за ступень (было карта и ещё по карте за ступень)
     sun_truce: { name: 'Святое перемирие', role: 'priest', cost: 0, sig: true, fx: [['truce', 10]] }, // v10.26: 🧱 Стены +10 до своего хода (было — неприкосновенность)
     // 11.5: Дом Быка и Дом Ворона
     bull_hammer: { name: 'Молот и наковальня', role: 'knight', cost: 0, sig: true, fx: [['goldPerCraft', 1], ['temp', 'war', 1]] },
@@ -347,7 +347,7 @@ const DATA = (() => {
       about: 'Купцы и землевладельцы Юга. Герб — золотой олень.',
       ability: 'Купцы: всё на рынке вам на 1🪙 дешевле; в начале хода +1🪙 за каждые 2 ваших владения.',
       mods: { marketDiscount: 1, estateGold: 1 }, gold: 3, // v10.27: ещё доход за владения
-      act: { name: 'Караван', cost: 3, fx: [['goldPerEstate', 1]] },
+      act: { name: 'Караван', cost: 2, fx: [['goldPerEstate', 1]] }, // 11.11: 2🪙 (было 3) — очередь 12: способности Домов дешёвые, 1–2🪙
       deck: ['collector', 'deer_house', 'deer_swap'], estates: ['vineyard', 'exchange', 'fairsquare'], heir: 'heir_deer', courtier: 'seneschal',
     },
     owl: {
@@ -355,7 +355,7 @@ const DATA = (() => {
       about: 'Учёные Востока: архивы, звездочёты, расчёт. Герб — сова.',
       ability: 'Раз в ход можно перебросить кубики.',
       mods: { reroll: 1 }, gold: 1,
-      act: { name: 'Учёный совет', cost: 3, fx: [['regDiscount', 4]] },
+      act: { name: 'Учёный совет', cost: 2, fx: [['regDiscount', 4]] }, // 11.11: 2🪙 (было 3)
       // 11.5: «Перо летописца» и «Звёздный атлас» (было «Мудрость предков» и «Астролябия»)
       deck: ['collector', 'owl_quill', 'owl_atlas'], estates: ['herbgarden', 'scriptorium', 'observatory'], heir: 'heir_owl', courtier: 'bookman',
     },
@@ -364,7 +364,7 @@ const DATA = (() => {
       about: 'Северные лорды, живут войной. Герб — волк.',
       ability: 'Каждое ваше нападение +3⚔️. Боевой клич: в начале хода +2⚔️ до конца хода.',
       mods: { siege: 3, warCry: 2 }, gold: 6, // 11.5: боевой клич (решение владельца); 11.6: золото 6 (было 4); 11.9: нападение +3⚔️ (было +2), «Ночной набег» 1🪙 (было 2)
-      act: { name: 'Ночной набег', cost: 1, fx: [['siege', 1]], needs: 'sieges' },
+      act: { name: 'Разведка', cost: 1, fx: [['temp', 'war', 3]] }, // 11.11: +3⚔️ до конца хода (было «Ночной набег»: нападение +1⚔️)
       deck: ['collector', 'wolf_hunt', 'wolf_trophy'], estates: ['huntground', 'armory', 'wolfden'], heir: 'heir_wolf', courtier: 'armsmaster',
     },
     serpent: {
@@ -372,14 +372,14 @@ const DATA = (() => {
       about: 'Мореходы побережья: торгуют, а при случае грабят. Герб — морской змей.',
       ability: '🟥 Ваши Набеги забирают +1🪙.',
       mods: { redBonus: 1 }, gold: 7, // v10.27: без «Набеги срабатывают и в ваш ход»
-      act: { name: 'На абордаж', cost: 2, fx: [['raidNow', null, 1]] }, // 11.9: 2🪙 (было 3)
+      act: { name: 'На абордаж', cost: 1, fx: [['raidNow', null, 1]] }, // 11.11: 1🪙 (11.9: 2🪙, было 3)
       deck: ['collector', 'serpent_board', 'serpent_raid'], estates: ['fishvillage', 'privateer', 'piratecove'], heir: 'heir_serpent', courtier: 'boatswain',
     },
     bear: {
       name: 'Дом Медведя', short: 'Медведи', gen: 'Медведей', dat: 'Медведям', sigil: '🐻', path: 'Земли и старые боги', dir: 'faith',
       about: 'Лесные бароны Севера: пашни, пасеки, священные рощи. Герб — бурый медведь.',
       ability: '🟦 Ваши Земли приносят +1🪙.',
-      mods: { blueBonus: 1 }, gold: 4, // 11.6: золото 4 (было 2), «Медвежья сила» 1🪙 (было 2); 11.9: снова на любом броске (в v10.27 урезали до своего)
+      mods: { blueBonus: 1 }, gold: 7, // 11.11: золото 7 (было 4) — остальные Дома с дешёвыми способностями стали сильнее; 6 → 7 — подгонка по замеру (44,5% → 45,8%); 11.6: золото 4 (было 2), «Медвежья сила» 1🪙 (было 2); 11.9: снова на любом броске (в v10.27 урезали до своего)
       act: { name: 'Медвежья сила', cost: 1, fx: [['goldPerLand', 1]] },
       deck: ['collector', 'bear_honey', 'bear_sleep'], estates: ['apiary', 'meadery', 'sacredgrove'], heir: 'heir_bear', courtier: 'forester',
     },
@@ -388,7 +388,7 @@ const DATA = (() => {
       about: 'Столичная знать: приёмы, посольства, большой двор. Герб — золотой лев.',
       ability: 'Купленная карта двора сразу идёт в руку — её можно сыграть в тот же ход. Шпионы против вас слабее на 2.',
       mods: { courtToHand: 1, guard: 2 }, gold: 0, // 11.10: защита от шпионов +2 (очередь 11) // 11.6: 3 (было 5) — бонус провинции усилил кухню и сад; 11.9: 0
-      act: { name: 'Аудиенция', cost: 5, fx: [['fairCourt', 1]] }, // 11.9: 5🪙 (было 2) — с исправленной оценкой бот берёт её почти каждый ход: это главная сила Льва
+      act: { name: 'Приём', cost: 1, fx: [['discount', 2]] }, // 11.11: «Приём» 1🪙 (было «Аудиенция» 5🪙 — карта двора без траты покупки; бот брал её почти каждый ход)
       deck: ['collector', 'lion_pride', 'lion_grace'], estates: ['royalgarden', 'palacekitchen', 'throneroom'], heir: 'heir_lion', courtier: 'steward',
     },
     // v10.22 (Блок 5 «Дома»): Роза — шпионы (нужен модуль «Шпионаж»), Солнце — вера (нужен модуль «Вера»)
@@ -397,15 +397,15 @@ const DATA = (() => {
       about: 'Интриганы Севера: тайные письма, яды и шёпот за портьерой. Герб — алая роза.',
       ability: 'Тайная канцелярия: в начале хода — шпионаж без карты; удача — украдите 2🪙.',
       mods: { freeSpy: 1 }, gold: 6, // 11.6: 6 (было 3)
-      act: { name: 'Тайная переписка', cost: 2, fx: [['draw', 1], ['temp', 'int', 1]] },
+      act: { name: 'Записка', cost: 1, fx: [['draw', 1]] }, // 11.11 (было «Тайная переписка» 2🪙: карта и +1🔗)
       deck: ['collector', 'rose_whisper', 'rose_swap'], estates: ['poisongarden', 'whisperhouse', 'dovecote'], heir: 'heir_rose', courtier: 'confidante',
     },
     sun: {
-      name: 'Дом Солнца', short: 'Солнечные', gen: 'Солнечных', dat: 'Солнечным', sigil: '☀️', path: 'Вера и свет', dir: 'faith',
+      name: 'Дом Солнца', short: 'Солнечные', gen: 'Солнечных', dat: 'Солнечным', sigil: '☀️', path: 'Праведники', dir: 'faith',
       about: 'Храмовые князья Востока: колокольни, паломники и рассветные службы. Герб — золотое солнце.',
-      ability: 'Озарение: пока у вас есть вера, в начале хода возьмите карту.',
-      mods: { faithDraw: 1 }, gold: 0, // 11.5: 0 (было 4)
-      act: { name: 'Паломники', cost: 3, fx: [['goldPerSym', 'faith', 1]], needs: 'faith' },
+      ability: 'Праведники: пока у вас нет греха, в начале хода возьмите карту.', // 11.11 (было «Озарение»: пока у вас есть вера — карта)
+      mods: { pureDraw: 1 }, gold: 0, // 11.11: pureDraw (было faithDraw); 11.5: 0 (было 4)
+      act: { name: 'Паломники', cost: 1, fx: [['goldPerSym', 'faith', 1]] }, // 11.11: 1🪙 и без «Веры» (было 3🪙, нужна «Вера»)
       deck: ['collector', 'sun_dawn', 'sun_truce'], estates: ['sunfield', 'dawntemple', 'belltower'], heir: 'heir_sun', courtier: 'chaplain',
     },
     // 11.5 (очередь 6): два новых Дома — под веры Святой Горн (ремёсла) и Чёрный Ковен (беды)
@@ -414,7 +414,7 @@ const DATA = (() => {
       about: 'Кузнецы и цеховые мастера Севера: горны, дубильни, гильдии. Герб — чёрный бык.',
       ability: 'Цеха: 🟩 Ремёсла приносят +1🪙.',
       mods: { greenBonus: 1 }, gold: 0, // 11.6: золото 2 (было 5), «Внеурочная смена» 5🪙 (было 3) — с бонусом провинции она приносила ~10🪙; 11.9: золото 0, смена 6🪙
-      act: { name: 'Внеурочная смена', cost: 6, fx: [['fire', 'craft']] },
+      act: { name: 'Подработка', cost: 1, fx: [['goldPerCraft', 3]] }, // 11.11 (было «Внеурочная смена» 6🪙: Ремёсла приносят доход ещё раз)
       deck: ['collector', 'bull_hammer', 'bull_yoke'], estates: ['bull_tannery', 'bull_forge', 'bull_guild'], heir: 'heir_bull',
     },
     raven: {
@@ -422,7 +422,7 @@ const DATA = (() => {
       about: 'Вестники несчастий с западных болот: виселицы, сглаз и чёрные птицы. Герб — чёрный ворон.',
       ability: 'Вещие птицы: покупка соперника открыла беду — вам +4🪙; раз в ход беда, открытая вашей покупкой, вас не трогает.',
       mods: { bedaGold: 4, bedaWard: 1 }, gold: 6,
-      act: { name: 'Чёрный мор', cost: 4, fx: [['hex', 'blight']], needs: 'bad' }, // 11.9: 4🪙 (было 3)
+      act: { name: 'Чёрный мор', cost: 2, fx: [['hex', 'blight']], needs: 'bad' }, // 11.11: 2🪙 (11.9: 4🪙, было 3)
       deck: ['collector', 'raven_omen', 'raven_flock'], estates: ['raven_nest', 'raven_gallows', 'raven_tower'], heir: 'heir_raven',
     },
   };
@@ -525,21 +525,21 @@ const DATA = (() => {
   // очереди 4–5 (грехи, веры, ритуалы) — с модулем «Вера»
   ban('v', 'faith', 'tit', 'Тит', 'странствующий проповедник', 11, { riteTwice: 1 }, 'Обряд каждой вашей веры можно провести дважды за ход.', { needs: 'faith' });
   ban('v', 'faith', 'lukas', 'Брат Лукас', 'звонарь', 10, { riteGold: 1 }, 'Каждый обряд вашей веры — ещё +1🪙.', { needs: 'faith' });
-  ban('v', 'int', 'melania', 'Сводня Мелания', 'хозяйка тайного дома', 10, { sinFee: 4 }, 'Соперник взял грех — возьмите у него 4🪙.', { needs: 'faith' });
+  ban('v', 'int', 'melania', 'Сводня Мелания', 'хозяйка тайного дома', 10, { sinFee: 4 }, 'Соперник взял грех — возьмите у него 4🪙.', { needs: 'sins' });
   ban('v', 'sci', 'berengar', 'Хронист Беренгар', 'летописец обители', 11, { ritualCheap: 10 }, 'Ритуал: самому бедному — 10🪙 вместо 20🪙.', { needs: 'faith' });
   ban('l', 'faith', 'warden', 'Блюститель Обетов', 'страж веры', 18, { oathFree: 1 }, 'Обет вашей веры на вас не действует.', { needs: 'faith' });
   ban('l', 'faith', 'gregory', 'Архиепископ Григорий', 'первосвященник', 20, { twoFaiths: 1 }, 'Можно исповедовать две веры сразу: блага, обеты и обряды обеих.', { needs: 'faith' });
-  ban('l', 'int', 'valdemar', 'Князь Вальдемар', 'князь пороков', 21, { sinGold: 1 }, 'В начале хода +1🪙 за каждый ваш грех.', { needs: 'faith' });
+  ban('l', 'int', 'valdemar', 'Князь Вальдемар', 'князь пороков', 21, { sinGold: 1 }, 'В начале хода +1🪙 за каждый ваш грех.', { needs: 'sins' });
   ban('l', 'sci', 'gertrude', 'Аббатиса Гертруда', 'настоятельница обители', 21, { ritualLess: 2 }, 'Ритуал: хватит 3 карт двора и 3 владений.', { needs: 'faith' });
-  ban('l', 'int', 'morvena', 'Владычица Морвена', 'мать пороков', 21, { sinDouble: 1 }, 'Наказания всех грехов — у соперников и у вас — срабатывают дважды (кроме «Лени»).', { needs: 'faith' });
+  ban('l', 'int', 'morvena', 'Владычица Морвена', 'мать пороков', 21, { sinDouble: 1 }, 'Наказания всех грехов — у соперников и у вас — срабатывают дважды (кроме «Лени»).', { needs: 'sins' });
   ban('g', 'faith', 'hieronymus', 'Патриарх Иероним', 'глава церкви', 27, { riteExtra: 1, riteGold: 2 }, 'Обряд каждой вашей веры — ещё раз за ход (с Титом — трижды). Каждый обряд — ещё +2🪙.', { needs: 'faith' });
-  ban('g', 'faith', 'karl', 'Инквизитор Карл', 'судья грешников', 27, { sinTax: 2 }, 'В начале вашего хода каждый соперник платит вам 2🪙 за каждый свой грех.', { needs: 'faith' });
-  ban('g', 'sci', 'celestin', 'Магистр Целестин', 'хранитель равновесия', 27, { sinSafe: 1 }, 'Грехи не мешают вашим ритуалам и не глушат ваши чудеса.', { needs: 'faith' });
+  ban('g', 'faith', 'karl', 'Инквизитор Карл', 'судья грешников', 27, { sinTax: 2 }, 'В начале вашего хода каждый соперник платит вам 2🪙 за каждый свой грех.', { needs: 'sins' });
+  ban('g', 'sci', 'celestin', 'Магистр Целестин', 'хранитель равновесия', 27, { sinNoPen: 1 }, 'Наказания ваших грехов на вас не действуют.', { needs: 'sins' });
   // очередь 4 (беды) — «чёрные» знамёна, с модулем «Беды»
   ban('v', 'faith', 'vedana', 'Знахарка Ведана', 'травница', 11, { bedaWard: 1 }, 'Раз в ход: беда, открытая вашей покупкой, вас не трогает — сразу уходит из игры.', { needs: 'bad', black: 1 });
   ban('v', 'int', 'vetta', 'Сестра-тень Ветта', 'связная', 9, { bedaPeek: 1 }, 'Вы видите верхние карты колод владений и двора.', { needs: 'bad', black: 1 });
   ban('l', 'int', 'morena', 'Морена Шёпот', 'мастер интриг', 20, { bedaGold: 2, bedaDraw: 1 }, 'Покупка соперника открыла беду — возьмите карту и +2🪙.', { needs: 'bad', black: 1 });
-  ban('l', 'faith', 'clement', 'Отец Климент', 'инквизитор', 20, { sinPurge: 1 }, 'Раз в ход, без действия: уберите из игры грех из руки — он вернётся в открытые грехи.', { needs: 'faith', black: 1 });
+  ban('l', 'faith', 'clement', 'Отец Климент', 'инквизитор', 20, { sinPurge: 1 }, 'Раз в ход, без действия: уберите из игры грех из руки — он вернётся в открытые грехи.', { needs: 'sins', black: 1 });
   ban('g', 'int', 'lucrezia', 'Лукреция Отравительница', 'королева ядов', 27, { bedaRedirect: 2 }, 'Беда, открытая вашей покупкой, бьёт не вас, а соперника на ваш выбор. Вам +2🪙.', { needs: 'bad', black: 1 });
   // очередь 7 (провинции) — наместники и вассалы провинций
   // 11.6 (очередь 7, решение 5А): знамёна провинций вернулись — надбавка к бонусу провинции (и при одном владении)
@@ -567,7 +567,7 @@ const DATA = (() => {
   ban('l', 'faith', 'heir_bear', 'Уна', 'наследница Дома Медведя', 21, { landIncome: 1 }, 'В начале хода +1🪙 за каждые 2 ваши 🟦 Земли.', { heir: 'bear' });
   ban('l', 'trade', 'heir_lion', 'Леонора', 'наследница Дома Льва', 21, { allyAll: 1 }, 'Свита срабатывает у всех ваших карт двора — даже у первой за ход.', { heir: 'lion' });
   ban('l', 'int', 'heir_rose', 'Леди Вивьен', 'наследница Дома Розы', 21, { spyGrow: 3 }, 'Каждый удачный шпионаж делает ваши следующие шпионажи сильнее на 1🔗 — до конца партии, до +3🔗.', { heir: 'rose' });
-  ban('l', 'faith', 'heir_sun', 'Элиан', 'наследник Дома Солнца', 21, { stageDawn: 1 }, 'В начале хода +1🪙 за каждую ступень вашей веры (I–III).', { heir: 'sun' });
+  ban('l', 'faith', 'heir_sun', 'Элиан', 'наследник Дома Солнца', 21, { pureGold: 2 }, 'Пока у вас нет греха, в начале хода +2🪙.', { heir: 'sun' }); // 11.11 (было +1🪙 за ступень веры)
   ban('l', 'trade', 'heir_bull', 'Мастер Гуннар', 'наследник Дома Быка', 21, { craftIncome: 2 }, 'В начале хода +2🪙 за каждые 2 ваших 🟩 Ремесла.', { heir: 'bull' }); // 11.5
   ban('l', 'int', 'heir_raven', 'Ильга Чёрное Перо', 'наследница Дома Ворона', 21, { bedaRedirect: 1 }, 'Беда, открытая вашей покупкой, бьёт не вас, а соперника; вам +1🪙.', { heir: 'raven', needs: 'bad' }); // 11.5
 
@@ -908,7 +908,7 @@ const DATA = (() => {
   const MODULES = {
     lords: { hidden: true, name: 'Бароны', short: 'Бароны', icon: '👑', desc: 'Ряд из 3 баронов и Наследник Дома: сильные свойства. Для победы — ещё 4 барона.' },
     great: { hidden: true, name: 'Герцоги', short: 'Герцоги', icon: '🧭', desc: 'Ряд из 3 герцогов: власть над столом, но содержание каждый ход. Для победы — ещё 2.' },
-    faith: { name: 'Вера', short: 'Вера', icon: '🕯', desc: '10 вер, в партии — 4 случайные. Принимают бесплатно, по условию веры. У каждой — три ступени блага, обряд, обет, две карты веры для того, кто примет её первым, и ритуал: чудо до конца игры.' },
+    faith: { hidden: true, name: 'Вера', short: 'Вера', icon: '🕯', desc: '10 вер, в партии — 4 случайные. Принимают бесплатно, по условию веры. У каждой — три ступени блага, обряд, обет, две карты веры для того, кто примет её первым, и ритуал: чудо до конца игры.' },
     plots: { member: 'court', hidden: true, name: 'Замыслы', short: 'Двор', icon: '🪑', ownIcon: '⏳', desc: 'Карты с ⏳ и замыслом можно отложить рубашкой вверх ради усиленного эффекта.' },
     seats: { member: 'court', hidden: true, name: 'Придворные', short: 'Двор', icon: '🪑', ownIcon: '🪑', desc: 'Карту можно не сыграть, а посадить ко двору ради постоянного свойства. Мест: 2 + 1 за каждого барона.' },
     balance: { hidden: true, name: 'Зависть и поддержка', short: 'Баланс', icon: '🫱', desc: 'Лидер по знамёнам платит, отстающие получают золото.' },
@@ -916,6 +916,8 @@ const DATA = (() => {
     sieges: { name: 'Осады', short: 'Осады', icon: '⚔️', desc: 'Нападения на владения: победа — владение соперника в руинах и 2🪙 с него. Защита — 🧱 Стены.' },
     spy: { name: 'Шпионаж', short: 'Шпионаж', icon: '🗝', desc: 'Кража, вымогательство, переманивание вассалов, запрет найма. Бросок «🔗 против стражи», откуп.' },
     bad: { name: 'Беды', short: 'Беды', icon: '⬛', desc: '8 проклятий в колоде владений и 4 козни в колоде двора: открылись на рынке — один раз бьют того, чей ход, и уходят из игры. Чёрные знамёна.' },
+    // очередь 12 (решение владельца): «Вера» спрятана, грехи — свой модуль
+    sins: { name: 'Грехи', short: 'Грехи', icon: '😈', desc: '7 грехов лежат открыто. Условие греха выполнено — он уходит в колоду двора, а из ряда его берёт тот, у кого условие выполнено: сразу сильный эффект, дальше наказание, пока грех у вас. Семь грехов у одного — призыв. С «Грехами» в игре Дом Солнца — праведники.' },
     holds: { name: 'Твердыни', short: 'Твердыни', icon: '🟪', desc: 'Ряд 🟪 твердынь: на вашем броске каждая забирает золото у самого богатого соперника.' },
     // объединённые модули: включаются целиком, внутри — правила двух прежних
     // 11.0: «Придворные» убраны — в модуле остались замыслы
@@ -928,7 +930,7 @@ const DATA = (() => {
   };
   const MODULE_KEYS = Object.keys(MODULES).filter(k => !MODULES[k].group); // внутренние ключи правил
   // модули на выбор: бароны теперь в основе, «Баланс» убран (его заменил догоняющий наём)
-  const MODULE_PICK = ['faith', 'sieges', 'spy', 'bad', 'court', 'wand', 'anom', 'disc']; // 11.0: Твердыни убраны; 11.2: + Странники // модули на выбор (Союзы убраны; герцоги — это длина партии)
+  const MODULE_PICK = ['sins', 'sieges', 'spy', 'bad', 'court', 'wand', 'anom', 'disc']; // 11.0: Твердыни убраны; 11.2: + Странники // модули на выбор (Союзы убраны; герцоги — это длина партии)
   // длина партии: короткая — только вассалы, средняя — + бароны, длинная — + герцоги
   const LENGTHS = {
     short: { name: 'Короткая', mods: [], desc: 'Только вассалы, каждый — 1🪙 содержания в ход. Цель — 6 вассалов, около 10 кругов.' },
@@ -939,11 +941,11 @@ const DATA = (() => {
   const PRESETS = {
     intro: { name: 'Знакомство', desc: 'Первая партия: владения, карты двора и вассалы, цель — 6 вассалов. Вдвоём берите Оленей и Львов — это равная пара.', modules: [] },
     basic: { name: 'Базовая', desc: 'Владения, карты двора, вассалы и бароны. Цель — 6 вассалов и 4 барона.', modules: ['lords'] },
-    full: { name: 'Полная', desc: 'Все правила. Цель — 6 вассалов, 4 барона и 2 герцога.', modules: MODULE_KEYS.filter(k => k !== 'balance' && !RULES.off11.includes(k)) },
+    full: { name: 'Полная', desc: 'Все правила. Цель — 6 вассалов, 4 барона и 2 герцога.', modules: MODULE_KEYS.filter(k => k !== 'balance' && k !== 'faith' && !RULES.off11.includes(k)) }, // очередь 12: без «Веры»
   };
   // что без модуля теряет смысл: такие Дома недоступны, такие карты убираются из колод
   const NEEDS = {
-    house: { wolf: 'sieges', rose: 'spy', sun: 'faith', raven: 'bad' },
+    house: { wolf: 'sieges', rose: 'spy', sun: 'sins', raven: 'bad' }, // 11.11: Солнце — праведники против грехов (было «Вера»)
     court: { siegeband: 'sieges', wolfpack: 'sieges', sappers: 'sieges', pickpocket: 'spy', saboteur: 'spy', blackmailer: 'spy', briber: 'spy',
       ballista: 'sieges', ram: 'sieges', catapult: 'sieges', siegetower: 'sieges', trebuchet: 'sieges', interceptor: 'spy', torchman: 'spy', courtesan: 'spy', agitator: 'spy', recruiter: 'spy',
       pr_grain: 'faith', pr_bounty: 'faith', pr_star: 'faith', pr_seer: 'faith', pr_flame: 'faith', pr_blade: 'faith', pr_shade: 'faith', pr_circle: 'faith', pr_cathedral: 'faith', pr_ash: 'faith', pr_harvest: 'faith', pr_mercy: 'faith',
@@ -959,7 +961,7 @@ const DATA = (() => {
   NEEDS.faith = {}; for (const f in FAITHS) if (FAITHS[f].needs) NEEDS.faith[f] = FAITHS[f].needs; // 11.4: вера без своего модуля в партию не выходит
   NEEDS.ritual = {}; for (const id in RITUALS) { const n = FAITHS[RITUALS[id].faith].needs; if (n) NEEDS.ritual[id] = 'faith&' + n; }
   for (const id in COURT) if (COURT[id].faith) NEEDS.court[id] = 'faith';
-  Object.assign(NEEDS.court, { tollkeeper: 'plots', reseller: 'plots', lender: 'plots', firebugs: 'plots', eavesdrop: 'plots', dicer: 'plots', tallyman: 'plots', almoner: 'plots', ambushers: 'plots', sin_pride: 'faith', sin_greed: 'faith', sin_wrath: 'faith', sin_envy: 'faith', sin_gluttony: 'faith', sin_sloth: 'faith', sin_lust: 'faith', arson: 'bad', denounce: 'bad', slander: 'bad', poisonfeast: 'bad', courtesan: 'spy', agitator: 'spy', torchman: 'spy', trebuchet: 'sieges', dreamer: 'seats', astrologer: 'seats', chronicler: 'seats',
+  Object.assign(NEEDS.court, { tollkeeper: 'plots', reseller: 'plots', lender: 'plots', firebugs: 'plots', eavesdrop: 'plots', dicer: 'plots', tallyman: 'plots', almoner: 'plots', ambushers: 'plots', sin_pride: 'sins', sin_greed: 'sins', sin_wrath: 'sins', sin_envy: 'sins', sin_gluttony: 'sins', sin_sloth: 'sins', sin_lust: 'sins', arson: 'bad', denounce: 'bad', slander: 'bad', poisonfeast: 'bad', courtesan: 'spy', agitator: 'spy', torchman: 'spy', trebuchet: 'sieges', dreamer: 'seats', astrologer: 'seats', chronicler: 'seats',
     chamberlain: 'seats', revels: 'seats', augur: 'seats', gatekeeper: 'seats', huntsman: 'seats', cupbearer: 'seats', confessor: 'seats', gossip: 'seats' });
   // 11.0: «Придворных» нет — их карты остаются обычными картами двора (основной эффект при розыгрыше)
   if (RULES.off11.includes('seats')) for (const id in NEEDS.court) if (NEEDS.court[id] === 'seats') delete NEEDS.court[id];
