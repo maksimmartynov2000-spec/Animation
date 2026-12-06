@@ -1,4 +1,5 @@
 // v10.6: карты веры — в листе веры, на мини-карте в «Знамёнах», в каталоге. node faith.js [dev]
+// 11.11: «Вера» спрятана — партия как старая, с «Верой» (oldFaith): такие партии доигрываются; в каталоге вер больше нет
 const { chromium } = require('playwright');
 const SP = require('path').join(__dirname, '..', '.work') + '/';
 const DEV = { i15: [393, 852, true], mini: [744, 1133, true], mac: [1512, 900, false] };
@@ -7,7 +8,7 @@ const dev = process.argv[2] || 'i15';
   const [w, h, mob] = DEV[dev];
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: mob, isMobile: mob }); const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
-  await p.addInitScript(() => { try { localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, house: 'serpent', opps: 1, speed: 'slow', mods: ['lords', 'faith'], tut: 0, coins: false, sound: false, music: false })); localStorage.setItem('pretendenty.cardnav', JSON.stringify({ learned: 1 })); } catch (e) {} });
+  await p.addInitScript(() => { try { localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, house: 'serpent', opps: 1, speed: 'slow', mods: ['lords', 'faith', 'sins'], oldFaith: 1, tut: 0, coins: false, sound: false, music: false })); localStorage.setItem('pretendenty.cardnav', JSON.stringify({ learned: 1 })); } catch (e) {} });
   await p.goto('file://' + (process.env.FILE || SP + 'test-embed.html'));
   await p.waitForSelector('#splash', { state: 'detached', timeout: 5000 }).catch(() => {});
   const res = []; const ok = (n, v, x) => res.push((v ? 'OK  ' : 'FAIL ') + n + (x ? ' — ' + x : ''));
@@ -56,9 +57,7 @@ const dev = process.argv[2] || 'i15';
     await p.click('[data-m="catalog"]'); await p.waitForTimeout(700);
     await p.click('.catalog [data-seg="table"]'); await p.waitForTimeout(600);
     const cat = await p.evaluate(() => [...document.querySelectorAll('.catalog .fgroup')].map(g => ({ h: g.querySelector('.fgh').innerText.replace(/\s+/g, ' '), n: g.querySelectorAll('.pcw').length, ids: [...g.querySelectorAll('.pcw')].map(x => x.dataset.id) })));
-    const okCat = cat.length >= 4 && cat.every(g => g.n === 4) && await p.evaluate((cat) => cat.every(g => JSON.stringify(g.ids.slice(1)) === JSON.stringify(DATA.FAITHS[g.ids[0]].cards.concat(Object.keys(DATA.RITUALS).filter(id => DATA.RITUALS[id].faith === g.ids[0])))), cat);
-    ok('каталог «Стол»: каждая вера с её 2 картами и ритуалом', okCat, `${cat.length} групп; ${JSON.stringify(cat[0])}`);
-    await p.evaluate(() => document.querySelector('.catalog .fgroup').scrollIntoView({ block: 'start' })); await p.waitForTimeout(300);
+    ok('каталог «Стол»: вер нет — «Вера» спрятана (11.11)', cat.length === 0, `${cat.length} групп`);
     await p.screenshot({ path: SP + `v10/faith-${dev}-4.png` });
   } else ok('каталог открывается из меню', false, 'нет кнопки');
   const sw = await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);

@@ -43,9 +43,9 @@ function broker() {
 
 
   const res = []; const ok = (n, v, x) => { res.push((v ? 'OK  ' : 'FAIL ') + n + (x ? ' — ' + x : '')); };
-  const MODS = ['lords', 'faith', 'plots', 'seats', 'sieges', 'spy'];
-  const host = await mk('хозяин', { v2: 1, v3: 1, v10: 1, house: 'deer', seats: [{ type: 'remote', house: 'owl' }], speed: 'turbo', mods: MODS, coins: false, hint: false }, { width: 393, height: 852 });
-  const guest = await mk('гость', { v2: 1, v3: 1, v10: 1, house: 'owl', opps: 1, speed: 'turbo', mods: MODS, coins: false, hint: false }, { width: 393, height: 852 });
+  const MODS = ['lords', 'faith', 'sins', 'plots', 'seats', 'sieges', 'spy']; // 11.11: «Вера» спрятана — партия как старая, с «Верой» (oldFaith)
+  const host = await mk('хозяин', { v2: 1, v3: 1, v10: 1, house: 'deer', seats: [{ type: 'remote', house: 'owl' }], speed: 'turbo', mods: MODS, oldFaith: 1, coins: false, hint: false }, { width: 393, height: 852 });
+  const guest = await mk('гость', { v2: 1, v3: 1, v10: 1, house: 'owl', opps: 1, speed: 'turbo', mods: MODS, oldFaith: 1, coins: false, hint: false }, { width: 393, height: 852 });
   const st = (p) => p.evaluate(() => { const V = window.__VD, S = V.S; if (!S) return null; return { me: V.ME, cur: S.cur, round: S.round, my: V.isMyTurn(), rolled: S.players[S.cur].turn.rolled, gold: S.players.map(q => q.gold) }; });
   const play = (p) => p.evaluate(() => {
     const vis = (el) => el && el.offsetParent !== null && !el.disabled, q = (s) => [...document.querySelectorAll(s)].filter(vis);

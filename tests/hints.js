@@ -1,5 +1,6 @@
 // v10.17 (11.4 — новые веры и ритуал за один ход): подсказки хода. Карта веры на столе (светится, нажатие — лист веры с кнопкой обряда), строка «Ещё можно» и пузырь «Не сделано» у «Завершить?»,
 // окно броска: доход всех и «Свернуть» (рука видна, вернуть — «Изменить»), «Начать ритуал» с карты ритуала, лёжа — кнопки в строке хода.
+// 11.11: «Вера» спрятана — партия как старая, с «Верой» (oldFaith): такие партии доигрываются.
 // node hints.js [file]
 const { chromium } = require('playwright');
 const SP = require('path').join(__dirname, '..', '.work') + '/';
@@ -11,7 +12,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   const res = []; const ok = (name, cond, info) => res.push(`${cond ? 'OK ' : 'FAIL'} ${name}${info ? ' — ' + info : ''}`);
   // v10.22: соперник — любой Дом, кроме Розы: её Тайная канцелярия шпионит в начале её хода, и окно откупа открылось бы ещё до вашего хода
   const OPP = ['deer', 'owl', 'wolf', 'serpent', 'bear', 'lion', 'sun'].filter(h => h !== 'deer')[Math.floor(Math.random() * 6)];
-  await p.addInitScript((opp) => { try { localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, house: 'deer', seats: [{ type: 'bot', house: opp }], opps: 1, speed: 'turbo', mods: ['lords', 'faith', 'plots', 'seats', 'sieges', 'spy'], tut: 0, coins: false, sound: false, music: false })); } catch (e) {} }, OPP);
+  await p.addInitScript((opp) => { try { localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, house: 'deer', seats: [{ type: 'bot', house: opp }], opps: 1, speed: 'turbo', mods: ['lords', 'faith', 'sins', 'plots', 'seats', 'sieges', 'spy'], oldFaith: 1, tut: 0, coins: false, sound: false, music: false })); } catch (e) {} }, OPP);
   await p.goto('file://' + FILE); await p.waitForSelector('#splash', { state: 'detached', timeout: 6000 }).catch(() => {});
   await p.click('[data-act="setup"]'); await p.waitForTimeout(300); await p.click('[data-act="start"]');
   const myTurn = async () => { for (let i = 0; i < 300; i++) { if (await p.evaluate(() => window.__VD.isMyTurn() && !window.__VD.busy && !document.body.classList.contains('dealing'))) return true; await p.waitForTimeout(100); } return false; };
