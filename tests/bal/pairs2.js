@@ -127,8 +127,10 @@ if (ARGS.worker) {
         addArr(H.vs, x.vs); addNum(H.st, x.st); addNum(H.stW, x.stW); addArr(H.card, x.card); addArr(H.ban, x.ban); addArr(H.faith, x.faith);
       }
     }
-    fs.writeFileSync(ARGS.out || path.join(__dirname, 'pairs2.json'), JSON.stringify(T));
+    const outFile = ARGS.out || path.join(require('os').tmpdir(), 'pairs2.json');
+    fs.mkdirSync(path.dirname(path.resolve(outFile)), { recursive: true });
+    fs.writeFileSync(outFile, JSON.stringify(T));
     const tot = Object.values(T).reduce((s, c) => s + c.games, 0), to = Object.values(T).reduce((s, c) => s + c.timeouts, 0);
-    console.log(`готово: партий ${tot}, не доиграно ${to} · ${((Date.now() - t0) / 60000).toFixed(1)} мин → ${ARGS.out || 'pairs2.json'}`);
+    console.log(`готово: партий ${tot}, не доиграно ${to} · ${((Date.now() - t0) / 60000).toFixed(1)} мин → ${outFile}`);
   }).catch(e => { console.error(e.message); process.exit(1); });
 }
