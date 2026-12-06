@@ -1,5 +1,5 @@
 // Точный замер Домов по наборам (очередь 11): каждое сочетание Домов (и кто ходит первым) — поровну.
-// node tests/bal/pairs2.js [sets=pairs|singles|basic|all|list:faith+spy,bad] [se=2 | reps=N] [workers=4] [salt=0] [patch=file.json] out=file.json
+// node tests/bal/pairs2.js [sets=pairs|singles|basic|all|list:faith+spy,bad] [se=2 | reps=N] [workers=4] [salt=0] [patch=file.json] [only=owl:serpent,...] out=file.json
 // Пишет в out: по каждому набору и Дому — партии/победы, против кого, что покупал, каких знамён набрал, какие веры принял,
 // сколько шпионил, осаждал, проводил ритуалов и т. п. Разбор — tests/bal/pairs2-report.js, почему Дом силён/слаб — tests/bal/pairs2-why.js, сравнить с правкой — tests/bal/cmp.js
 const path = require('path'), fs = require('fs'), cp = require('child_process');
@@ -30,7 +30,7 @@ const keyOf = (mods) => mods.slice(1).join('+') || 'basic';
 const hash = (...xs) => { let h = 2166136261 >>> 0; for (const x of xs) for (const ch of String(x) + '|') { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h | 0; };
 
 if (ARGS.worker) {
-  const { D, E } = loadDE();
+  const { D, E } = loadDE(); const DD = D;
   const jobs = JSON.parse(fs.readFileSync(ARGS.jobs, 'utf8')).filter((_, i) => i % +ARGS.of === +ARGS.worker - 1);
   const R = {};
   const inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
@@ -38,23 +38,44 @@ if (ARGS.worker) {
   E.setHooks({ event(S, type, d) {
     if (!cur || S !== cur.S) return;
     const st = (i) => cur.st[i];
-    if (type === 'buy') { inc(st(d.p), d.estate ? 'buyE' : 'buyC'); (cur.bought[d.p][d.id] = (cur.bought[d.p][d.id] || 0) + 1); }
-    else if (type === 'play') { inc(st(d.p), d.plot ? 'playPlot' : 'play'); }
-    else if (type === 'regalia') { inc(st(d.p), 'reg' + d.tier); cur.bans[d.p][d.id] = 1; }
+    if (type === 'buy') { inc(st(d.p), d.estate ? 'buyE' : 'buyC'); (cur.bought[d.p][d.id] = (cur.bought[d.p][d.id] || 0) + 1); if (ARGS.cardgold) inc(st(d.p), 'b_' + d.id); }
+    else if (type === 'play') { inc(st(d.p), d.plot ? 'playPlot' : 'play'); if (ARGS.cardgold && d.gold > 0) inc(st(d.p), 'cg_' + d.id, d.gold); } // cardgold=1 — золото по картам (очередь 14)
+    else if (type === 'regalia') { inc(st(d.p), 'reg' + d.tier); cur.bans[d.p][d.id] = 1; if (ARGS.cardgold) inc(st(d.p), 'r_' + d.id); }
     else if (type === 'houseAct') { inc(st(d.p), 'act'); inc(st(d.p), 'actGold', d.gold || 0); }
     else if (type === 'faith') { if (d.adopt) { inc(st(d.p), 'faith'); cur.faiths[d.p][d.id] = 1; } else inc(st(d.p), 'renounce'); }
     else if (type === 'ritual') { if (d.id) inc(st(d.p), 'ritual'); }
     else if (type === 'miracle') { inc(st(d.p), 'miracle'); }
     else if (type === 'plot') { inc(st(d.p), 'plot'); }
-    else if (type === 'spy') { inc(st(d.a), 'spyA'); if (d.ok) inc(st(d.a), 'spyAok'); inc(st(d.t), 'spyT'); if (d.ok) inc(st(d.t), 'spyTok'); if (d.buyoff) inc(st(d.t), 'buyoff'); if (d.ok) { const kind = d.unseat ? 'Unseat' : d.plantEstate ? 'Plant' : d.grab ? 'Grab' : d.none ? 'None' : 'Gold'; inc(st(d.a), 'spy' + kind); inc(st(d.t), 'lost' + kind); } }
-    else if (type === 'siege') { inc(st(d.a), 'sigA'); if (d.win) inc(st(d.a), 'sigAwin'); inc(st(d.t), 'sigT'); if (d.win) inc(st(d.t), 'sigTlost'); }
+    else if (type === 'spy') { inc(st(d.a), 'spyA'); if (d.ok) inc(st(d.a), 'spyAok'); inc(st(d.t), 'spyT'); if (d.ok) inc(st(d.t), 'spyTok'); if (d.buyoff) inc(st(d.t), 'buyoff'); if (d.ok && d.amt) { inc(st(d.a), 'spyAmt', d.amt); inc(st(d.t), 'spyAmtLost', d.amt); } if (d.ok) { const kind = d.unseat ? 'Unseat' : d.plantEstate ? 'Plant' : d.grab ? 'Grab' : d.none ? 'None' : 'Gold'; inc(st(d.a), 'spy' + kind); inc(st(d.t), 'lost' + kind); } }
+    else if (type === 'siege') { inc(st(d.a), 'sigA'); if (d.win) inc(st(d.a), 'sigAwin'); inc(st(d.t), 'sigT'); if (d.win) inc(st(d.t), 'sigTlost'); if (d.win && d.gold) { inc(st(d.a), 'sigGold', d.gold); inc(st(d.t), 'sigGoldLost', d.gold); } }
     else if (type === 'beda') { if (d.p != null) inc(st(d.p), 'bedaT'); if (d.by != null && d.by !== d.p) inc(st(d.by), 'bedaBy'); }
-    else if (type === 'ruin') { if (d.p != null) inc(st(d.p), 'ruinT'); }
+    else if (type === 'ruin') { if (d.p != null) inc(st(d.p), 'ruinT'); if (d.by != null && d.by !== d.p) inc(st(d.by), 'ruinBy'); if (d.hex) inc(st(1 - d.p), 'hexRuin'); }
     else if (type === 'curse') { inc(st(d.p), 'curse'); }
     else if (type === 'retire') { inc(st(d.p), 'retire'); }
     else if (type === 'seat') { inc(st(d.p), 'seat'); }
     else if (type === 'sin') { if (d.p != null) inc(st(d.p), 'sin'); }
-    else if (type === 'raidNow') { inc(st(d.p), 'raid'); }
+    else if (type === 'raidNow') { inc(st(d.p), 'raid'); for (const x of d.ev || []) if (x.amt > 0 && x.from != null && x.from !== x.to) { inc(st(x.to), 'boardGot', x.amt); inc(st(x.from), 'boardLost', x.amt); } }
+    // очередь 14: доход по видам, набеги между игроками, перебросы «от набега», золото осад
+    else if (type === 'income') {
+      for (const x of d.ev || []) {
+        if (x.repair) { inc(st(x.to), 'repair'); continue; }
+        if (!(x.amt > 0)) continue;
+        if ((x.t === 'raid' || x.t === 'hold') && x.from != null && x.from !== x.to) { inc(st(x.to), 'raidGot', x.amt); inc(st(x.from), 'raidLost', x.amt); }
+        else if (x.t === 'raid') inc(st(x.to), 'raidOwn', x.amt);
+        else if (x.t === 'land') inc(st(x.to), d.a === x.to ? 'landOwn' : 'landOff', x.amt);
+        else if (x.t === 'craft') inc(st(x.to), 'craftInc', x.amt);
+        else if (x.t === 'bad' && x.from != null) { inc(st(x.to), 'taxGot', x.amt); inc(st(x.from), 'taxLost', x.amt); }
+      }
+    }
+    else if (type === 'dice' && !d.final && !d.peek) {
+      if (d.re === 'all' && cur.dv[d.p]) {
+        inc(st(d.p), 'reroll');
+        const r = cur.dv[d.p].reduce((a, b) => a + b, 0);
+        const hit = S.players.some(o => o.i !== d.p && o.estates.some(e => !e.ruined && DD.ESTATES[e.id] && DD.ESTATES[e.id].t === 'raid' && DD.ESTATES[e.id].n.includes(r)));
+        if (hit) inc(st(d.p), 'dodge');
+      }
+      cur.dv[d.p] = d.vals;
+    }
   } });
   (async () => {
     let done = 0;
@@ -62,7 +83,7 @@ if (ARGS.worker) {
       const mods = j.mods, key = keyOf(mods);
       const players = [j.a, j.b].map(h => ({ house: h, isBot: true, skill: 'normal', persona: E.NATURAL[h] || 'base' }));
       const S = E.newGame({ seed: hash(key, j.a, j.b, j.r, ARGS.salt || 0) & 0x7fffffff, modules: mods, players, first: 0 });
-      cur = { S, st: [{}, {}], bought: [{}, {}], bans: [{}, {}], faiths: [{}, {}] };
+      cur = { S, st: [{}, {}], bought: [{}, {}], bans: [{}, {}], faiths: [{}, {}], dv: {} };
       let guard = 0, l9 = null;
       const lead = () => { const sc = S.players.map(p => E.regCount(p) * 100 + p.gold * 0.5); const mx = Math.max(...sc); return sc.filter(x => x === mx).length === 1 ? sc.indexOf(mx) : -1; };
       while (S.winner === null && guard++ < 1500) { await E.runTurn(S); if (l9 == null && S.round >= 9) l9 = lead(); }
@@ -78,7 +99,12 @@ if (ARGS.worker) {
         H.n++; H.w += won; H.rounds += S.round; H.regs += E.regCount(p);
         if (i === S.first) { H.first[0]++; H.first[1] += won; }
         const V = H.vs[o.house] = H.vs[o.house] || [0, 0]; V[0]++; V[1] += won;
+        for (const k of ['rollInc', 'raidInc', 'stolen', 'cardGold', 'startInc', 'upkeep', 'lost']) if (p.stats[k]) cur.st[i]['s_' + k] = p.stats[k];
+        cur.st[i].gold = p.gold; cur.st[i].win = won; cur.st[i].rounds = S.round; cur.st[i].regs = E.regCount(p);
         for (const k in cur.st[i]) { inc(H.st, k, cur.st[i][k]); if (won) inc(H.stW, k, cur.st[i][k]); }
+        // очередь 14: то же по сопернику — для разбора пар (tests/bal/pair-why.js)
+        const VS = (H.vsst = H.vsst || {})[o.house] = H.vsst[o.house] || { n: 0 }; VS.n++;
+        for (const k in cur.st[i]) inc(VS, k, cur.st[i][k]);
         for (const id in cur.bought[i]) { const c = H.card[id] = H.card[id] || [0, 0, 0]; c[0]++; c[1] += won; c[2] += cur.bought[i][id]; }
         for (const id in cur.bans[i]) { const c = H.ban[id] = H.ban[id] || [0, 0]; c[0]++; c[1] += won; }
         for (const id in cur.faiths[i]) { const c = H.faith[id] = H.faith[id] || [0, 0]; c[0]++; c[1] += won; }
@@ -97,7 +123,11 @@ if (ARGS.worker) {
     const pool = Object.keys(D.HOUSES).filter(h => E.cardOn(m, 'house', h));
     const k = pool.length, need = Math.ceil(0.25 / (se * se)); // появлений Дома, чтобы ошибка была se (при ~50%)
     const reps = ARGS.reps ? +ARGS.reps : Math.ceil(need / (2 * (k - 1)));
-    for (const a of pool) for (const b of pool) if (a !== b) for (let r = 0; r < reps; r++) jobs.push({ mods, a, b, r: r + (+ARGS.rep0 || 0) });
+    // only=owl:serpent,wolf:bear — только эти пары (в обоих порядках), bear:* — все пары Медведя
+    const ONLY = ARGS.only ? ARGS.only.split(',').map(x => x.split(':')) : null;
+    const eq = (x, h) => x === '*' || x === h; // bear:* — все пары Медведя
+    const want = (a, b) => !ONLY || ONLY.some(([x, y]) => (eq(x, a) && eq(y, b)) || (eq(x, b) && eq(y, a)));
+    for (const a of pool) for (const b of pool) if (a !== b && want(a, b)) for (let r = 0; r < reps; r++) jobs.push({ mods, a, b, r: r + (+ARGS.rep0 || 0) });
   }
   // перемешать, чтобы рабочие шли с одной скоростью
   let s = 12345; const rnd = () => { s = (Math.imul(s, 1103515245) + 12345) >>> 0; return s / 4294967296; };
@@ -124,7 +154,8 @@ if (ARGS.worker) {
       for (const h in c.h) {
         const x = c.h[h], H = C.h[h] = C.h[h] || { n: 0, w: 0, first: [0, 0], vs: {}, st: {}, stW: {}, card: {}, ban: {}, faith: {}, regs: 0, rounds: 0 };
         H.n += x.n; H.w += x.w; H.regs += x.regs; H.rounds += x.rounds; H.first[0] += x.first[0]; H.first[1] += x.first[1];
-        addArr(H.vs, x.vs); addNum(H.st, x.st); addNum(H.stW, x.stW); addArr(H.card, x.card); addArr(H.ban, x.ban); addArr(H.faith, x.faith);
+        addArr(H.vs, x.vs); addNum(H.st, x.st); addNum(H.stW, x.stW);
+        if (x.vsst) { H.vsst = H.vsst || {}; for (const o in x.vsst) addNum(H.vsst[o] = H.vsst[o] || {}, x.vsst[o]); } addArr(H.card, x.card); addArr(H.ban, x.ban); addArr(H.faith, x.faith);
       }
     }
     const outFile = ARGS.out || path.join(require('os').tmpdir(), 'pairs2.json');
