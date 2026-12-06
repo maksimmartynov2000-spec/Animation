@@ -1689,15 +1689,16 @@ const Engine = (() => {
     await resolveRoll(S, p, total, { dbl, own: true });
     await fire(S, 'roll', { p, vals, total, own: true }); // замыслы — только свои
   }
-  // очередь 14 (замеры, по умолчанию выключено): свойство Дома raidSticky — его 🟥 Набеги срабатывают и на броске соперника до переброса
-  function stickyRaids(S, a, r) {
+  // 11.14 (очередь 14): свойство Дома raidSticky (Змей) — его 🟥 Набеги срабатывают и на броске соперника до переброса
+  // (переброс, переброс одного кубика, «Перст судьбы»); руины не отстраивает, бонус провинции не даёт — это делает итоговый бросок
+  function stickyRaids(S, a, r, dbl) {
     const ev = [];
     for (const o of opps(S, a)) {
       const m = mods(S, o);
-      if (!m.raidSticky || cursed(o, 'bandits')) continue;
+      if (!m.raidSticky || cursed(o, 'bandits') || (R.raidNeighbor && prevOf(S, o) !== a)) continue;
       for (const e of o.estates) {
         const d = ES(e);
-        if (d.t !== 'raid' || e.ruined || !d.n || !d.n.includes(r)) continue;
+        if (d.t !== 'raid' || e.ruined || !d.n || !hitsRoll(d, r, dbl)) continue;
         const amt = a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) + provB(m, d) - (mods(S, a).raidShield || 0)), a.gold);
         if (amt > 0) { a.gold -= amt; o.gold += amt; o.stats.raidInc += amt; ev.push({ to: o.i, from: a.i, amt, src: `${d.name} · до переброса`, id: e.id, uid: e.uid, t: 'raid' }); }
       }
@@ -1874,7 +1875,7 @@ const Engine = (() => {
     for (let guard = 0; guard < 20 && (rerolls > 0 || ones > 0 || shifts > 0 || sets > 0); guard++) {
       const total = sum(vals);
       const ch = await ask(S, p, { type: 'adjust', vals: vals.slice(), n, total, rerolls, ones, shifts, shiftCost: shCost, sets });
-      if (ch && ((ch.a === 'set' && sets > 0) || (ch.a === 'reroll' && rerolls > 0) || (ch.a === 'one' && ones > 0))) stickyRaids(S, p, total); // очередь 14 (замеры): Набеги raidSticky — и до переброса
+      if (ch && ((ch.a === 'set' && sets > 0 && ch.v >= 1 && ch.v <= 6) || (ch.a === 'reroll' && rerolls > 0) || (ch.a === 'one' && ones > 0))) stickyRaids(S, p, total, n === 2 && vals[0] === vals[1]); // 11.14: Набеги Змея — и до переброса
       if (ch && ch.a === 'set' && sets > 0 && ch.v >= 1 && ch.v <= 6) {
         const k = n === 2 && ch.k === 1 ? 1 : 0;
         sets--; p.turn.setUsed = true; turned = k; vals = vals.slice(); const was = vals[k]; vals[k] = ch.v;
@@ -3169,13 +3170,15 @@ const Engine = (() => {
       for (const e of p.estates) { if (!ES(e).bad || purgeBlock(S, p, e)) continue; const v = this.badHarm(S, p, e); if (v > bv) { bv = v; best = e; } }
       return best;
     },
-    // очередь 14 (замеры): сколько заберут Набеги raidSticky на сумме r, если перебросить (они срабатывают и до переброса)
+    // 11.14: сколько заберут Набеги raidSticky на сумме r, если изменить бросок (они срабатывают и до переброса)
     stickyLoss(S, p, r) {
+      if (p.shield > 0) return 0;
       let g = p.gold, v = 0;
+      const sh = mods(S, p).raidShield || 0;
       for (const o of opps(S, p)) {
         const mo = mods(S, o);
-        if (!mo.raidSticky || cursed(o, 'bandits')) continue;
-        for (const e of o.estates) { const d = ES(e); if (d.t === 'raid' && !e.ruined && d.n.includes(r)) { const x = Math.min(d.inc + (mo.redBonus || 0), g); v += x; g -= x; } }
+        if (!mo.raidSticky || cursed(o, 'bandits') || (R.raidNeighbor && prevOf(S, o) !== p)) continue;
+        for (const e of o.estates) { const d = ES(e); if (d.t === 'raid' && !e.ruined && d.n && !d.dbl && d.n.includes(r)) { const x = Math.min(Math.max(0, d.inc + (mo.redBonus || 0) + provB(mo, d) - sh), g); v += x; g -= x; } }
       }
       return v;
     },
@@ -4617,7 +4620,7 @@ const Engine = (() => {
           const sh = q.shifts || 0;
           const [cur, cd] = this.bestShift(S, p, q.vals, q.n, sh);
           let best = cd ? { a: 'shift', d: cd } : { a: 'accept' }, bv = cur + 0.5;
-          const sunk = this.stickyLoss(S, p, q.total); // очередь 14 (замеры): Набег raidSticky уже сработал — переброс от него не спасает
+          const sunk = this.stickyLoss(S, p, q.total); // 11.14: Набеги Змея сработают и до переброса — переброс от них не спасает
           if (q.rerolls > 0) { const ev = this.rollEV(S, p, q.n) - sunk; if (ev > bv) { bv = ev; best = { a: 'reroll' }; } }
           if (q.ones > 0) for (let k = 0; k < q.vals.length; k++) {
             let ev = -sunk; for (let d = 1; d <= 6; d++) { const vs = q.vals.slice(); vs[k] = d; ev += this.bestShift(S, p, vs, q.n, sh)[0] / 6; }

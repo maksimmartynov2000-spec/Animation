@@ -1046,6 +1046,8 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     a.faiths = ['star']; await fx(S, a, D.COURT.sun_dawn.fx); ok(a.hand.length === 2 && a.gold === 2, 'Восход с верой — так же: карта и +1🪙'); }
   { // Святое перемирие (v10.26): до своего следующего хода 🧱 Стены +10 (было — неприкосновенность: ни нападений, ни шпионов)
     const S = mk(), [a, b] = S.players; const w0 = E.walls(S, a), g0 = E.guardOf(S, a); await fx(S, a, D.COURT.sun_truce.fx);
+    eq(E.walls(S, a) - w0, 2, 'Святое перемирие (11.14): 🧱 Стены +2'); eq(E.guardOf(S, a) - g0, 2, 'Святое перемирие (11.14): и против шпионов +2');
+    await fx(S, a, [['truce', 10]]); // дальше — само свойство с +10, как было до 11.14
     eq(E.walls(S, a) - w0, 10, 'Святое перемирие: 🧱 Стены +10'); eq(E.guardOf(S, a) - g0, 10, 'Святое перемирие: и против шпионов, проклятий и козней +10');
     ok(E.targetsOf(S, b).includes(a), 'Святое перемирие: целью выбрать можно — защищают Стены');
     eq(E.spyInfo(S, b, a, 3).p, 0, 'Святое перемирие: обычный шпионаж (+3🔗) не проходит');
@@ -1073,8 +1075,33 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     await RR(S, b, 9); eq(a.gold, 2 + 3, 'Колокольня на 9 у соперника (11.5: была на 5–6): +3🪙 (11.11)'); }
   { // Пиратская бухта и Волчье логово — без ⚔️; Змеи и Медведи: способности
     eq(D.ESTATES.piratecove.sym, undefined, 'Пиратская бухта — без ⚔️'); eq(D.ESTATES.wolfden.sym, undefined, 'Волчье логово — без ⚔️');
-    eq(JSON.stringify(D.HOUSES.serpent.mods), '{"redBonus":1}', 'Змеи: только +1🪙 к Набегам'); eq(JSON.stringify(D.HOUSES.bear.mods), '{"blueBonus":1}', 'Медведи: +1🪙 с Земли на любом броске (11.9)');
+    eq(JSON.stringify(D.HOUSES.serpent.mods), '{"redBonus":1,"raidSticky":1}', 'Змеи: +1🪙 к Набегам и Набеги до переброса (11.14)'); eq(JSON.stringify(D.HOUSES.bear.mods), '{"blueBonus":1,"defense":2}', 'Медведи: +1🪙 с Земли на любом броске (11.9), нападения слабее на 2⚔️ (11.14)');
     eq(D.ESTATES.apiary.n.join(), '1', 'Пасека — на 1'); eq(D.ESTATES.meadery.n.join(), '2', 'Ягодная поляна — на 2'); }
+  // ---- 11.14 (очередь 14): пары Домов вдвоём ----
+  { // Змей: Набеги срабатывают и до переброса соперника
+    D.ESTATES.t_raid_all = { name: 'Тестовый набег', n: [1, 2, 3, 4, 5, 6], t: 'raid', inc: 2, cost: 0 };
+    const run = async (house, act) => {
+      const S = mk(), [a, b] = S.players; b.house = house; est(S, b, 't_raid_all'); a.gold = 20; b.gold = 0; a.turn.rerolls = 1; let asked = 0;
+      ans = (q) => (q.type === 'adjust' ? (asked++, act) : null); await E.roll(S, a, 1); ans = null;
+      return { a: a.gold, b: b.gold, asked };
+    };
+    let r = await run('serpent', { a: 'reroll' });
+    eq(r.asked, 1, 'Змей: соперника спросили про переброс'); eq(r.b, 6, 'Змей: Набег (2 + 1🪙) взял с первого броска и с переброса'); eq(r.a, 14, 'Змей: у бросившего −6🪙');
+    r = await run('serpent', { a: 'accept' }); eq(r.b, 3, 'Змей: без переброса Набег сработал один раз');
+    r = await run('tA', { a: 'reroll' }); eq(r.b, 2, 'Дом без свойства: переброс спасает от первого Набега');
+    const S = mk(), [a, b] = S.players; b.house = 'serpent'; est(S, b, 't_raid_all'); a.gold = 20;
+    eq(E.Bot.stickyLoss(S, a, 4), 3, 'бот видит: на 4 Набег Змея возьмёт 3🪙 и при перебросе');
+    a.house = 'raven'; eq(E.Bot.stickyLoss(S, a, 4), 2, 'Ворон: Набег Змея берёт на 1🪙 меньше');
+    a.gold = 1; eq(E.Bot.stickyLoss(S, a, 4), 1, 'больше, чем есть золота, не берёт');
+    delete D.ESTATES.t_raid_all; }
+  { // Ворон и Волк: чужие Набеги на 1🪙 меньше; Ворон и Медведь: нападения слабее
+    for (const h of ['raven', 'wolf']) eq(D.HOUSES[h].mods.raidShield, 1, `${D.HOUSES[h].short}: чужие Набеги на 1🪙 меньше`);
+    eq(D.HOUSES.raven.mods.defense, 1, 'Вороны: нападения слабее на 1⚔️'); eq(D.HOUSES.bear.mods.defense, 2, 'Медведи: нападения слабее на 2⚔️');
+    eq(D.ESTATES.sacredgrove.walls, 2, 'Священная роща: 🧱 2');
+    const S = mk(), [a, b] = S.players; b.house = 'wolf'; est(S, a, 'outpost'); b.gold = 10; a.gold = 0;
+    await RR(S, b, 9); eq(a.gold, D.ESTATES.outpost.inc - 1, 'Набег против Волков — на 1🪙 меньше');
+    ok(/Нападения на вас слабее на 2⚔️/.test(D.houseAbility('bear', (k) => k === 'sieges')), 'Медведи: строка о нападениях — с «Осадами»');
+    ok(!/Нападения/.test(D.houseAbility('bear', (k) => k === 'spy')), 'Медведи: без «Осад» строки нет'); }
   { // бот в окне содержания считает цены из окна (с Аделардом лорд — 1🪙)
     const S = mk(), [a] = S.players; a.lords = ['anselm', 'heir_owl']; a.greats = ['jacob'];
     const keep = await E.Bot.decide(S, a, { type: 'upkeep', options: ['anselm', 'heir_owl', 'jacob'], gold: 3, extra: 0, costs: { anselm: 1, heir_owl: 1, jacob: 1 } });

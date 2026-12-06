@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.13'; // Очередь 15: «Учебник» — своя страница сайта tutorial.html со снимками игры; центр стола на iPhone не налезает. 11.12 — Очередь 13: Лев — «Зависть» не забирает знамён; Ворон — «Мор» с передышкой, шпионы против него сильнее на 2. 11.11 — Очередь 12: «Грехи» — свой модуль, «Вера» спрятана; способности Домов за 1–2🪙; Медведь 10🪙 на старте; Солнце — праведники против грехов; Целестин — наказания грехов на вас не действуют
+  const VERSION = '11.14'; // Очередь 14: пары Домов вдвоём — Медведь (роща 🧱 2, нападения −2⚔️), Святое перемирие 🧱 +2, Набеги Змея до переброса, Ворон и Волк — чужие Набеги −1🪙, Ворон — нападения −1⚔️. 11.13 — Очередь 15: «Учебник» — своя страница сайта tutorial.html со снимками игры; центр стола на iPhone не налезает. 11.12 — Очередь 13: Лев — «Зависть» не забирает знамён; Ворон — «Мор» с передышкой, шпионы против него сильнее на 2. 11.11 — Очередь 12: «Грехи» — свой модуль, «Вера» спрятана; способности Домов за 1–2🪙; Медведь 10🪙 на старте; Солнце — праведники против грехов; Целестин — наказания грехов на вас не действуют
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -414,6 +414,13 @@
         if (!d.final && !rolling) { rolling = true; setTimeout(() => { rolling = false; schedule(); }, 520); }
         break;
       case 'income': {
+        if (d.sticky) { // 11.14: Набеги Змея до переброса — монеты летят сразу, окно броска не трогаем
+          addCoins(d.ev.filter(x => x.amt > 0).map(x => ({ to: x.to, from: x.from, amt: x.amt, src: x.src, id: x.id || null, uid: x.uid != null ? x.uid : null, parts: null, kind: 'roll' })));
+          const amt = d.ev.reduce((s, x) => s + (x.amt > 0 ? x.amt : 0), 0), own = d.ev.find(x => x.amt > 0);
+          if (ME !== null && amt && d.a === ME) toast(`🟥 Набеги ${esc(E.shortG(S.players[own.to]))} сработали до переброса: −${amt}🪙`, 3200);
+          else if (ME !== null && amt && own && own.to === ME) toast(`🟥 Ваши Набеги сработали до переброса: +${amt}🪙`, 3200);
+          break;
+        }
         if (!rollView || rollView.a !== d.a) rollView = { a: d.a, r: d.r, vals: [d.r], n: 1, adj: 0, ev: [], plots: [], tk: turnKey() };
         rollView.ev = d.ev;
         {
@@ -3021,10 +3028,11 @@
     const plotsOn = (r) => p.plots.filter(pl => pl.on && pl.on.sum && pl.on.sum.includes(r)).length;
     const gold = (r) => { const x = E.rollPreview(S, p, r)[p.i]; return x.gain - x.loss; }; // точно: доход минус чужие Набеги (замыслы — отдельно)
     const fmt = (v) => (v > 0 ? `+${v}` : v < 0 ? `−${-v}` : '0') + gico('gold');
-    const ev = E.Bot.rollEV(S, p, q.n);
+    const sunk = E.Bot.stickyLoss(S, p, q.total); // 11.14: Набеги Змея на этом числе сработают и при перебросе
+    const ev = E.Bot.rollEV(S, p, q.n) - sunk;
     const better = ev > gold(q.total) + 4 * plotsOn(q.total) + 0.5;
     const f1x = (v) => fmt(Math.round(v * 10) / 10).replace('.', ',');
-    const oneEv = (k) => { let t = 0; for (let d = 1; d <= 6; d++) { const vs2 = q.vals.slice(); vs2[k] = d; t += E.Bot.rollScore(S, p, vs2, q.n) / 6; } return t; };
+    const oneEv = (k) => { let t = 0; for (let d = 1; d <= 6; d++) { const vs2 = q.vals.slice(); vs2[k] = d; t += E.Bot.rollScore(S, p, vs2, q.n) / 6; } return t - sunk; };
     const ones = q.ones > 0 ? q.vals.map((v, k) => `<button class="adjb" data-act="adj-one" data-k="${k}"><b>${q.n > 1 ? `Перебросить ${v}` : 'Перебросить'}</b><small>в среднем ${f1x(oneEv(k))}</small></button>`).join('') : '';
     const shC = q.shiftCost || 0, shOpts = q.shifts > 0 && p.gold >= shC ? [-1, 1].filter(d => q.total + d >= 1 && q.total + d <= 12) : [];
     const worth = (r, c) => gold(r) + 4 * plotsOn(r) - c;
@@ -3034,7 +3042,7 @@
     // чудо «Перст судьбы»: повернуть один кубик на любую грань — варианты в отдельном листе
     const setB = q.sets > 0 ? (() => { const best = setChoices(p, q)[0]; return `<button class="adjb${best && best.g > gold(q.total) && !better ? ' best' : ''}" data-act="adj-setsheet"><b>Перст судьбы</b><small>${best ? `лучше: ${best.t} · ${fmt(best.g)}` : 'любая грань'}</small></button>`; })() : '';
     const others = pvLine(p, q.total, 'others');
-    return `<div class="adjp"><button class="adjmin" data-act="adj-min" aria-label="Свернуть окно броска">Свернуть ▾</button><div class="adj-h">Выпало <b>${vs}${q.n > 1 ? ` = ${q.total}` : ''}</b> — вам <b>${fmt(gold(q.total))}</b>${plotsOn(q.total) ? ' и замысел' : ''}. Оставить или изменить?${others ? `<span class="adj-o">${others}</span>` : ''}${E.sinned(p, 'lust') && q.total <= 2 ? '<span class="adj-o">😈 Похоть: итог 1–2 — карта уйдёт сопернику</span>' : ''}${shOpts.length ? ` ${esc(E.modSources(S, p, 'shift').join(', ') || 'Гадатель')}: сдвиг на 1 за ${shC}${gico('gold')}.` : ''}</div><div class="adj">${rr}${ones}${shifts}${setB}</div></div>`;
+    return `<div class="adjp"><button class="adjmin" data-act="adj-min" aria-label="Свернуть окно броска">Свернуть ▾</button><div class="adj-h">Выпало <b>${vs}${q.n > 1 ? ` = ${q.total}` : ''}</b> — вам <b>${fmt(gold(q.total))}</b>${plotsOn(q.total) ? ' и замысел' : ''}. Оставить или изменить?${others ? `<span class="adj-o">${others}</span>` : ''}${E.sinned(p, 'lust') && q.total <= 2 ? '<span class="adj-o">😈 Похоть: итог 1–2 — карта уйдёт сопернику</span>' : ''}${sunk && (q.rerolls > 0 || q.ones > 0 || q.sets > 0) ? `<span class="adj-o">🟥 Набеги соперника на этом числе берут и до переброса: изменить бросок — всё равно −${sunk}${gico('gold')}</span>` : ''}${shOpts.length ? ` ${esc(E.modSources(S, p, 'shift').join(', ') || 'Гадатель')}: сдвиг на 1 за ${shC}${gico('gold')}.` : ''}</div><div class="adj">${rr}${ones}${shifts}${setB}</div></div>`;
   }
   function handHtml(p) {
     const my = isMyTurn() && !WATCH;
