@@ -1,0 +1,1 @@
+{ "FAITHS": { "blade": { "req": { "k": "est", "t": "raid", "n": 2, "s": null }, "mods": { "redBonus": 1, "siege": null }, "mods2": { "siege": 2, "redBonus": null } } }, "NEEDS": { "faith": { "blade": null } } }

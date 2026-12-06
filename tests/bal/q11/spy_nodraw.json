@@ -1,0 +1,1 @@
+{ "COURT": { "recruiter": { "fx": [["spy", 5, "poach", 1]] }, "courtesan": { "fx": [["spy", 4, "lock", 1]] }, "agitator": { "fx": [["spy", 4, "tax", 1]] }, "blackmailer": { "fx": [["spy", 3, "estate", 4]] } } }

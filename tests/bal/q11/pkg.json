@@ -1,0 +1,4 @@
+{ "FAITHS": { "grain": { "req": { "n": 4 } }, "flame": { "req": { "n": 3 } } },
+  "ESTATES": { "sacredgrove": { "temp": null }, "raven_tower": { "sym": null } },
+  "COURT": { "raven_flock": { "fx": [["spy", 2, "steal", 3]] } },
+  "HOUSES": { "lion": { "mods": { "guard": 2 } } } }

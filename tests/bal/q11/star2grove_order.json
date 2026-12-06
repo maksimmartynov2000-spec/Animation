@@ -1,0 +1,1 @@
+{ "FAITHS": { "star": { "req": { "n": 2 } }, "order": { "req": { "k": "est", "t": "raid", "n": 2 }, "mods": { "retireDraw": null, "redBonus": 1 }, "oath": "no_land" } }, "ESTATES": { "sacredgrove": { "sym": null } } }
