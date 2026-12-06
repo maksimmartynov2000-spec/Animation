@@ -198,7 +198,7 @@ const DATA = (() => {
     // 11.4.1 (просьба владельца): +2🪙 за каждую «Подать», сыгранную в этот ход до Сборщика (было +1🪙)
     collector: { name: 'Сборщик податей', role: 'merchant', cost: 2, fx: [['perPlayed', 'tax', 2]], plot: 'timed', pfx: [['gold', 5]] },
     spicer: { name: 'Торговец пряностями', role: 'merchant', cost: 2, fx: [['gold', 2], ['draw', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'even' }, pfx: [['gold', 6]] }, // 11.1: было 4 или 7
-    guildmaster: { name: 'Старшина гильдии', role: 'merchant', cost: 7, fx: [['buys', 1], ['discount', 2]] },
+    guildmaster: { name: 'Старшина гильдии', role: 'merchant', cost: 7, fx: [['estateBuys', 1], ['discount', 2]] }, // 11.15: +1 действие — только на покупку владения (было — любое)
 
     scribe: { name: 'Писарь', role: 'scholar', cost: 1, fx: [['draw', 1], ['gold', 1]], plot: 'timed', pfx: [['draw', 3]] },
     archivist: { name: 'Хранитель свитков', role: 'scholar', cost: 3, fx: [['draw', 1], ['gold', 2]], plot: 'timed', pfx: [['draw', 3]] },
@@ -440,8 +440,10 @@ const DATA = (() => {
   // Ключи ярусов l / g оставлены прежними — по ним живут сохранения и код; в текстах — «барон» и «герцог».
   const BAN = {};
   const UPK = { v: RULES.vassalUpkeep, l: RULES.lordUpkeep, g: RULES.greatUpkeep };
+  // 11.15 (решение владельца): цены всех знамён ×2 — партия медленнее; ниже записаны прежние цены, скидки, содержание и награды не менялись
+  const BAN_PRICE_MUL = 2;
   const ban = (tier, dir, id, name, title, cost, mods, text, o = {}) => {
-    BAN[id] = { id, tier, dir, name, title, cost, mods: mods || {}, text, prod: o.prod || {}, tax: null, upkeep: o.upkeep != null ? o.upkeep : UPK[tier], take: o.take || null, heir: o.heir || null, needs: o.needs || null, black: o.black || null, on: o.on || null, fx: o.fx || null, off: o.off || null };
+    BAN[id] = { id, tier, dir, name, title, cost: cost * BAN_PRICE_MUL, mods: mods || {}, text, prod: o.prod || {}, tax: null, upkeep: o.upkeep != null ? o.upkeep : UPK[tier], take: o.take || null, heir: o.heir || null, needs: o.needs || null, black: o.black || null, on: o.on || null, fx: o.fx || null, off: o.off || null };
   };
 
   // ⚖️ Торговля — золото
@@ -730,6 +732,7 @@ const DATA = (() => {
       case 'goldPerProv': return `+${a}🪙 за каждую провинцию, где у вас есть владение`;
       case 'goldIfFaith': return `ещё +${a}🪙, если у вас есть вера`;
       case 'buys': return `+${a} действие в этот ход`;
+      case 'estateBuys': return `+${a} действие в этот ход — только на покупку владения`; // 11.15: Старшина гильдии
       case 'discount': return `следующая покупка на рынке в этот ход дешевле на ${a}🪙`;
       case 'fairCourt': return `Ярмарка: в этот ход купите карту двора, не тратя действие (купленная — в сброс)`;
       case 'regDiscount': return `следующее знамя в этот ход дешевле на ${a}🪙`;

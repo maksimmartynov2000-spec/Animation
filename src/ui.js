@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.14'; // Очередь 14: пары Домов вдвоём — Медведь (роща 🧱 2, нападения −2⚔️), Святое перемирие 🧱 +2, Набеги Змея до переброса, Ворон и Волк — чужие Набеги −1🪙, Ворон — нападения −1⚔️. 11.13 — Очередь 15: «Учебник» — своя страница сайта tutorial.html со снимками игры; центр стола на iPhone не налезает. 11.12 — Очередь 13: Лев — «Зависть» не забирает знамён; Ворон — «Мор» с передышкой, шпионы против него сильнее на 2. 11.11 — Очередь 12: «Грехи» — свой модуль, «Вера» спрятана; способности Домов за 1–2🪙; Медведь 10🪙 на старте; Солнце — праведники против грехов; Целестин — наказания грехов на вас не действуют
+  const VERSION = '11.15'; // Цены знамён ×2 — партия медленнее; Старшина гильдии: +1 действие — только на покупку владения. 11.14 — Очередь 14: пары Домов вдвоём — Медведь (роща 🧱 2, нападения −2⚔️), Святое перемирие 🧱 +2, Набеги Змея до переброса, Ворон и Волк — чужие Набеги −1🪙, Ворон — нападения −1⚔️. 11.13 — Очередь 15: «Учебник» — своя страница сайта tutorial.html со снимками игры; центр стола на iPhone не налезает. 11.12 — Очередь 13: Лев — «Зависть» не забирает знамён; Ворон — «Мор» с передышкой, шпионы против него сильнее на 2. 11.11 — Очередь 12: «Грехи» — свой модуль, «Вера» спрятана; способности Домов за 1–2🪙; Медведь 10🪙 на старте; Солнце — праведники против грехов; Целестин — наказания грехов на вас не действуют
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -3292,6 +3292,8 @@
     if (!my) return short ? 'не ваш ход' : 'не ваш ход — можно посмотреть';
     if (!p.turn.rolled) return short ? 'после броска' : 'покупки — после броска';
     const left = E.buysLeft(S, p);
+    const eb = p.turn.estateBuys || 0; // 11.15: действие Старшины гильдии — только на владение
+    if (eb > 0) return left > 0 ? (short ? `действий: <b>${left}+${eb}</b>` : `действий: <b>${left}</b> + ${eb} на владение`) : short ? `на владение: <b>${eb}</b>` : `действие на владение: <b>${eb}</b>`;
     return left > 0 ? `действий: <b>${left}</b>` : cuOn(p) ? (short > 1 ? '<b>ещё вассал</b>' : short ? 'наём: <b>ещё вассал</b>' : 'догоняющий наём: <b>ещё вассал</b>') : 'действий нет';
   }
   // шапка колонки на большом экране: самая полная подсказка, что помещается в одну строку (ширины замерены для 12,5px Inter и «у вас 888»)
@@ -3308,7 +3310,7 @@
       const sinFree = !isEstate && !!def.sin; // грех (v10.30) — без действия
       if (!my) why = ' '; else if (!p.turn.rolled) why = 'после броска'; else if (sinFree && !E.sinTake(S, p, def.sin)) why = 'нет условия'; else if (left <= 0 && !freeOk && !sinFree) why = 'действий нет';
       else if (isEstate && !E.canOwnEstate(p, id)) why = D.ESTATES[id].t === 'hold' ? 'уже есть твердыня' : 'уже есть'; else if (src === 'basic' && E.basicLeft(S, id) <= 0) why = 'кончились'; else if (p.gold < price) why = `не хватает ${price - p.gold}`;
-      return `<button class="buyb${why ? '' : ' ok'}" data-act="buy" data-src="${src}" data-key="${key}" ${why || busy || adjustReq ? 'disabled' : ''} aria-label="${why.trim() ? esc(why) : `Купить за ${price}`}"><span>${freeOk && !why ? 'Ярмарка · ' : ''}${pr}</span>${why.trim() ? `<span>${esc(why)}</span>` : ''}</button>`;
+      return `<button class="buyb${why ? '' : ' ok'}" data-act="buy" data-src="${src}" data-key="${key}" ${why || busy || adjustReq ? 'disabled' : ''} aria-label="${why.trim() ? esc(why) : `Купить за ${price}`}"><span>${freeOk && !why ? (E.fairOf(S, p, isEstate ? 'estate' : 'court', id) === 'estbuy' && left <= 0 ? 'Действие на владение · ' : E.fairOf(S, p, isEstate ? 'estate' : 'court', id) === 'estbuy' ? '' : 'Ярмарка · ') : ''}${pr}</span>${why.trim() ? `<span>${esc(why)}</span>` : ''}</button>`;
     };
     const mark = (k, idx) => { const m = rfMark(k, idx); return m ? { cls: m.cls, badge: `<span class="tag rf">${m.act ? '↻ в колоду' : '↻ уйдёт'}</span>`, act: m.act } : {}; };
     const fe = flipsFor('est', S.estateRow), fc = flipsFor('court', S.courtRow);
@@ -4643,7 +4645,7 @@
   // ---------- карта: редактор с видом карты ----------
   const CS_OP_GROUPS = [
     ['Золото и карты', ['gold', 'draw', 'temp', 'goldIfFaith', 'goldPerCraft', 'goldPerRaid', 'goldPerLand', 'goldPerProv', 'goldPerSym', 'goldPerBanner', 'envyGold', 'goldPerSin', 'goldPerEstate', 'goldPerPlay', 'goldPerRole', 'goldPerCapture', 'perPlayed', 'stageGold', 'drawPerStage', 'drawPerSym']],
-    ['Ход и рынок', ['buys', 'discount', 'regDiscount', 'fairCourt', 'reroll', 'ownRoll', 'sleep']],
+    ['Ход и рынок', ['buys', 'estateBuys', 'discount', 'regDiscount', 'fairCourt', 'reroll', 'ownRoll', 'sleep']],
     ['Владения', ['fire', 'landUp', 'raidNow', 'swapEstate', 'ruinBought']],
     ['Нападение, шпионаж, защита', ['siege', 'raze', 'spy', 'siegeGold', 'spyGold', 'levy', 'forage', 'board', 'ambush', 'hex', 'truce', 'shield', 'unseat']],
     ['Карты', ['trash', 'trashGold', 'trashDiscard', 'fetchOne', 'snatch', 'echo', 'swapHand', 'again']],

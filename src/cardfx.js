@@ -101,6 +101,7 @@
         case 'goldPerProv': return { v: `+${a}`, i: 'gold', c: 'за каждую провинцию, где у вас есть владение' };
         case 'goldIfFaith': return { v: `+${a}`, i: 'gold', c: 'ещё, если у вас есть вера' };
         case 'buys': return { v: `+${a}`, i: 'action', c: `${plural(a, 'действие', 'действия', 'действий')} в этот ход` };
+        case 'estateBuys': return { v: `+${a}`, i: 'action', c: `${plural(a, 'действие', 'действия', 'действий')} — только на владение` }; // 11.15
         case 'discount': return { v: `−${a}🪙`, i: 'tag', c: 'следующая ваша покупка на рынке в этот ход' };
         case 'regDiscount': return { v: `−${a}🪙`, i: 'banner', c: 'следующее знамя в этот ход' };
         case 'fairCourt': return { i: 'action', c: 'Ярмарка: карта двора без действия' };
