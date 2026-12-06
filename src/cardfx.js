@@ -263,7 +263,8 @@
     raidDraw: (n) => ({ pre: 'raid', v: `+${n}`, i: 'card', c: `${n === 1 ? 'карта' : 'карты'}, когда срабатывает ваш Набег` }),
     redOwn: () => ({ i: 'raid', c: 'ваши Набеги срабатывают и в ваш ход — тогда золото из банка' }),
     spy: (n) => ({ pre: 'spy', v: `+${n}`, i: 'int', c: 'к каждому вашему шпионажу' }),
-    guard: (n) => ({ v: `+${n}`, i: 'guard', c: 'к защите от шпионов' }), // 11.10: Лев
+    guard: (n) => (n > 0 ? { v: `+${n}`, i: 'guard', c: 'к защите от шпионов' } : { v: `−${-n}`, i: 'guard', c: 'шпионы против вас сильнее' }), // 11.10: Лев; 11.12: Ворон −2
+    envyGuard: () => ({ v: '✕', i: 'banner', c: '«Зависть» не берёт ваших знамён' }), // 11.12: Лев
     stealBonus: (n) => ({ v: `+${n}`, i: 'gold', c: 'к каждой вашей краже' }),
     harbor: () => ({ v: '+2', i: 'dice', c: 'к броску 2 кубиков, если выпало 10+' }),
     extraTurn: () => ({ i: ['dice', 'dice'], c: 'дубль на 2 кубиках — ещё один ход (но не два подряд)' }),
@@ -335,7 +336,7 @@
     deposit: () => [{ v: '−1', i: 'gold', c: 'раз в ход — во вклад' }, { dawn: 1, v: '+N', i: 'gold', c: 'N — сколько во вкладе; уйдёт Эльвира — вклад пропадёт' }],
     delist: (n) => ({ v: `−${n}`, i: 'tag', c: 'раз в ход — снять с торгов до двух карт рынка: владения или двор; выйдут новые' }),
     sinSafe: () => ({ i: 'faith', c: 'грехи не мешают вашим ритуалам: начинать можно, отметки не сгорают, чудеса не молчат' }),
-    bedaWard: () => ({ v: '✕', i: 'none', c: 'раз в ход: беда от вашей покупки вас не трогает — уходит из игры' }),
+    bedaWard: () => ({ v: '✕', i: 'none', c: 'раз в ход: беда от вашей покупки уходит из игры, вас не тронув' }),
     bedaPeek: () => ({ i: 'spy', c: 'вы видите верхние карты колод владений и двора' }),
     bedaGold: (n, m) => ({ v: `+${n}`, i: 'gold', c: m && m.bedaDraw ? 'покупка соперника открыла беду — и ещё карта' : 'покупка соперника открыла беду' }), // 11.5: у Ворона карты нет
     bedaDraw: () => null,
@@ -357,7 +358,7 @@
     spy: 'spy', guard: 'spy|bad', stealBonus: 'spy', plotSlots: 'plots', plotGold: 'plots', plotIncome: 'plots', timedPlotBonus: 'plots', plotProtect: 'plots', plotSpread: 'plots',
     envyImmune: 'balance', greatCheap: 'great', seatSlots: 'seats', lordIncome: 'lords', seatGuard: 'seats', seatIncome: 'seats', seatGold: 'seats', seatFromDiscard: 'seats',
     riteGold: 'faith', riteExtra: 'faith', darkGuard: 'bad', darkSpy: 'bad', darkWinGold: 'bad', defendGold: 'sieges|spy|bad', sinFee: 'sins', markGold: 'faith', schemeKeep: 'bad', freePurge: 'bad', bedaWard: 'bad', bedaPeek: 'bad', bedaGold: 'bad', bedaDraw: 'bad', sinPurge: 'sins', bedaRedirect: 'bad',
-    siegeLossFee: 'sieges', sinGold: 'sins', twoRituals: 'faith', cleanCapture: 'sieges', sinDouble: 'sins', curseSure: 'bad', curseIncome: 'bad', freeSiege: 'sieges', sinTax: 'sins', sinNoPen: 'sins', pureDraw: 'sins', pureGold: 'sins', sinSafe: 'faith' };
+    siegeLossFee: 'sieges', sinGold: 'sins', twoRituals: 'faith', cleanCapture: 'sieges', sinDouble: 'sins', curseSure: 'bad', curseIncome: 'bad', freeSiege: 'sieges', sinTax: 'sins', sinNoPen: 'sins', envyGuard: 'sins', pureDraw: 'sins', pureGold: 'sins', sinSafe: 'faith' };
   // разделить способности на действующие и выключенные модулями: on(k) — включён ли модуль k
   function splitMods(m, on) {
     const act = {}, off = {}, offK = [];

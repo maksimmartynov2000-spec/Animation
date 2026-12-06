@@ -387,7 +387,8 @@ const DATA = (() => {
       name: 'Дом Льва', short: 'Львы', gen: 'Львов', dat: 'Львам', sigil: '🦁', path: 'Двор', dir: 'trade',
       about: 'Столичная знать: приёмы, посольства, большой двор. Герб — золотой лев.',
       ability: 'Купленная карта двора сразу идёт в руку — её можно сыграть в тот же ход. Шпионы против вас слабее на 2.',
-      mods: { courtToHand: 1, guard: 2 }, gold: 0, // 11.10: защита от шпионов +2 (очередь 11) // 11.6: 3 (было 5) — бонус провинции усилил кухню и сад; 11.9: 0
+      abilityMod: { sins: 'Грех «Зависть» не забирает ваших знамён.' }, // 11.12 (очередь 13): строка видна, только когда модуль в игре
+      mods: { courtToHand: 1, guard: 2, envyGuard: 1 }, gold: 0, // 11.12: envyGuard — «Зависть» не забирает знамён Льва (было 41,5% в наборах с «Грехами»); 11.10: защита от шпионов +2 (очередь 11) // 11.6: 3 (было 5) — бонус провинции усилил кухню и сад; 11.9: 0
       act: { name: 'Приём', cost: 1, fx: [['discount', 2]] }, // 11.11: «Приём» 1🪙 (было «Аудиенция» 5🪙 — карта двора без траты покупки; бот брал её почти каждый ход)
       deck: ['collector', 'lion_pride', 'lion_grace'], estates: ['royalgarden', 'palacekitchen', 'throneroom'], heir: 'heir_lion', courtier: 'steward',
     },
@@ -421,8 +422,9 @@ const DATA = (() => {
       name: 'Дом Ворона', short: 'Вороны', gen: 'Воронов', dat: 'Воронам', sigil: '🐦‍⬛', path: 'Беды', dir: 'int',
       about: 'Вестники несчастий с западных болот: виселицы, сглаз и чёрные птицы. Герб — чёрный ворон.',
       ability: 'Вещие птицы: покупка соперника открыла беду — вам +4🪙; раз в ход беда, открытая вашей покупкой, вас не трогает.',
-      mods: { bedaGold: 4, bedaWard: 1 }, gold: 6,
-      act: { name: 'Чёрный мор', cost: 2, fx: [['hex', 'blight']], needs: 'bad' }, // 11.11: 2🪙 (11.9: 4🪙, было 3)
+      abilityMod: { spy: 'Шпионы против вас сильнее на 2.' }, // 11.12 (очередь 13)
+      mods: { bedaGold: 4, bedaWard: 1, guard: -2 }, gold: 6, // 11.12: guard −2 — в «Шпионаж + Беды» Ворон выигрывал 70%
+      act: { name: 'Чёрный мор', cost: 2, fx: [['hex', 'blight', 'one']], needs: 'bad' }, // 11.12: «с передышкой» — не действует, пока у соперника есть Земля в руинах; 11.11: 2🪙 (11.9: 4🪙, было 3)
       deck: ['collector', 'raven_omen', 'raven_flock'], estates: ['raven_nest', 'raven_gallows', 'raven_tower'], heir: 'heir_raven',
     },
   };
@@ -785,7 +787,8 @@ const DATA = (() => {
       case 'unseat': return 'опала: отправьте одного придворного соперника в его сброс';
       case 'hex': { // 11.5, Дом Ворона: беда — от лица соперника («его», а не «ваша»)
         const d = ESTATES[a] || {}, own = { blight: 'его самая дорогая 🟦 Земля — в руинах', evileye: 'в следующий ход он бросает только один кубик', banditpost: 'он отдаёт по 2🪙 каждому сопернику' };
-        return `порча: беда «${d.name || a}» бьёт соперника — ${own[a] || (d.badText || '').replace(/^./, (x) => x.toLowerCase())}`;
+        const rest = b === 'cheap' ? ' (самая дешёвая)' : ''; // 11.12: 'one' — «Мор» с передышкой: только соперник без Земли в руинах
+        return `порча: беда «${d.name || a}» бьёт соперника${b === 'one' ? ' без Земли в руинах' : ''} — ${own[a] || (d.badText || '').replace(/^./, (x) => x.toLowerCase())}${rest}`;
       }
       default: return k;
     }
@@ -972,6 +975,9 @@ const DATA = (() => {
   const tierOf = (id) => (BAN[id] ? BAN[id].tier : null);
   const heirOf = (h) => HOUSES[h] && HOUSES[h].heir;
 
-  return { ANOM, DISC, MODULES, MODULE_KEYS, MODULE_PICK, LENGTHS, modMembers, PRESETS, NEEDS, regName, tierOf, heirOf, SYMS, SYM, SYM_NAME, DIRS, TIERS, RULES, PROV, ETYPE, ESTATES, ROLES, COURT, HOUSES, BAN, FAITHS, RITUALS, RITUAL_ROLES, ritualText, ROLE_GEN, STEP_NAME, riteCostText, fxText, fxLine, estateText, perkText, numText, reqText, plural, cards, banners };
+  // 11.12: текст способности Дома со строками, которые зависят от модулей (abilityMod: { модуль: текст }).
+  // on(k) — включён ли модуль; без on (правила, каталог) — все строки с пометкой модуля
+  const houseAbility = (h, on) => { const x = HOUSES[h]; if (!x) return ''; const add = Object.entries(x.abilityMod || {}).filter(([k]) => !on || on(k)).map(([k, t]) => on ? t : `${t.replace(/\.$/, '')} (модуль «${(MODULES[k] || { name: k }).name}»).`); return [x.ability, ...add].join(' '); };
+  return { houseAbility, ANOM, DISC, MODULES, MODULE_KEYS, MODULE_PICK, LENGTHS, modMembers, PRESETS, NEEDS, regName, tierOf, heirOf, SYMS, SYM, SYM_NAME, DIRS, TIERS, RULES, PROV, ETYPE, ESTATES, ROLES, COURT, HOUSES, BAN, FAITHS, RITUALS, RITUAL_ROLES, ritualText, ROLE_GEN, STEP_NAME, riteCostText, fxText, fxLine, estateText, perkText, numText, reqText, plural, cards, banners };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;
