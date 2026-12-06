@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.8'; // Очередь 9 «Конструктор карт»: Меню → Конструктор — свои числа, эффекты и новые карты двора, владений и знамён; наборы на устройстве, выбор набора в «Новая партия», по сети набор хозяина уходит гостю; проверка ботами (с набором и без); «Отправить Claude» — набор текстом
+  const VERSION = '11.9'; // Очередь 10 «Баланс Домов»: характеры ботов под 11.x; Лев — «Прайд» за роли и «Аудиенция» 5🪙; Бык, Змей, Волк, Медведь, Ворон — числа; карты-замыслы и 4 шпиона при розыгрыше дают ещё карту
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -4615,7 +4615,7 @@
 
   // ---------- карта: редактор с видом карты ----------
   const CS_OP_GROUPS = [
-    ['Золото и карты', ['gold', 'draw', 'temp', 'goldIfFaith', 'goldPerCraft', 'goldPerRaid', 'goldPerLand', 'goldPerProv', 'goldPerSym', 'goldPerBanner', 'envyGold', 'goldPerSin', 'goldPerEstate', 'goldPerPlay', 'goldPerCapture', 'perPlayed', 'stageGold', 'drawPerStage', 'drawPerSym']],
+    ['Золото и карты', ['gold', 'draw', 'temp', 'goldIfFaith', 'goldPerCraft', 'goldPerRaid', 'goldPerLand', 'goldPerProv', 'goldPerSym', 'goldPerBanner', 'envyGold', 'goldPerSin', 'goldPerEstate', 'goldPerPlay', 'goldPerRole', 'goldPerCapture', 'perPlayed', 'stageGold', 'drawPerStage', 'drawPerSym']],
     ['Ход и рынок', ['buys', 'discount', 'regDiscount', 'fairCourt', 'reroll', 'ownRoll', 'sleep']],
     ['Владения', ['fire', 'landUp', 'raidNow', 'swapEstate', 'ruinBought']],
     ['Нападение, шпионаж, защита', ['siege', 'raze', 'spy', 'siegeGold', 'spyGold', 'levy', 'forage', 'board', 'ambush', 'hex', 'truce', 'shield', 'unseat']],

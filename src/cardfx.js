@@ -140,6 +140,7 @@
         case 'landUp': return { pre: 'land', v: `+${a}`, i: 'gold', c: 'одной вашей Земле — до конца партии' };
         case 'sleep': return { pre: 'dice', v: `+${a}`, i: 'gold', x: 'land', c: 'до броска: в этот ход без броска — за каждую вашу Землю' };
         case 'goldPerPlay': return { v: `+${a}`, i: 'gold', x: 'card', c: 'за каждую сыгранную вами в этот ход карту (и эту тоже)' };
+        case 'goldPerRole': return { v: `+${a}`, i: 'gold', x: 'card', c: 'за каждую роль среди сыгранных вами в этот ход карт (и этой тоже)' }; // 11.9: Прайд
         case 'swapHand': return { v: '⇄', i: 'card', c: 'ваша карта из руки — на случайную из руки соперника' };
         case 'drawPerStage': return { v: `+${a}`, i: 'card', c: 'и ещё по карте за каждую ступень каждой вашей веры' };
         case 'truce': return { v: `+${a || 10}`, i: 'wall', c: 'до вашего следующего хода' }; // v10.26: было — неприкосновенность
@@ -153,7 +154,8 @@
     let plot = c.plot ? fx(c.pfx) : null;
     // замысел-засада: золото у того, кто бросил или купил (свой бросок, своя покупка — из банка)
     if (plot && c.pon) { const by = c.pon.dice || c.pon.sum ? 'у бросившего' : 'у купившего'; plot = plot.map((x, k) => (c.pfx[k] && c.pfx[k][0] === 'ambush' ? Object.assign({}, x, { c: by }) : x)); }
-    if (plot && c.pfx.length === 1 && c.fx.length === 1 && ATTACKS.includes(c.pfx[0][0]) && c.pfx[0][0] === c.fx[0][0]) {
+    // 11.9: у карты может быть ещё и «+1 карта» после нападения (шпионы «Шпионажа») — замысел сравниваем с первым эффектом
+    if (plot && c.pfx.length === 1 && c.fx.length >= 1 && !c.fx.slice(1).some(op => ATTACKS.includes(op[0])) && ATTACKS.includes(c.pfx[0][0]) && c.pfx[0][0] === c.fx[0][0]) {
       const [k, a, b, cc] = c.pfx[0], [, a0, b0, c0] = c.fx[0];
       const same = k === 'spy' ? b === b0 : true;
       if (same) {

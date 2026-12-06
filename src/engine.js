@@ -178,6 +178,7 @@ const Engine = (() => {
   const miracleName = (key) => { for (const id in RIT) if ((RIT[id].miracle.mods || {})[key]) return `чудо «${RIT[id].miracle.name}»`; return 'чудо'; };
   // сыгранные в этот ход карты — по порядку розыгрыша (карта уже лежит в сбросе, но для свиты и «за каждую сыгранную» считается здесь)
   const playedOf = (p) => (p.turn && p.turn.played) || p.inPlay || [];
+  const rolesPlayed = (p) => new Set(playedOf(p).map(id => (D.COURT[id] || {}).role).filter(Boolean)).size; // 11.9: сколько разных ролей среди сыгранных в этот ход карт
   const faithActive = (S, p) => !cursed(p, 'relic');
   // ступень веры: I — всегда, II — при 🕯3, III — при 🕯5 (на столе и на ход)
   const faithCandles = (S, p) => prod(S, p).faith + ((p.temp && p.temp.faith) || 0);
@@ -813,7 +814,8 @@ const Engine = (() => {
           emit(S, 'sleep', { p: p.i, gold: a * n, lands: n });
           break;
         }
-        case 'goldPerPlay': p.gold += a * playedOf(p).length; break; // Прайд: за каждую сыгранную в этот ход карту, и эту тоже
+        case 'goldPerPlay': p.gold += a * playedOf(p).length; break; // за каждую сыгранную в этот ход карту, и эту тоже (Прайд до 11.9)
+        case 'goldPerRole': { const n = rolesPlayed(p); p.gold += a * n; log(S, `   +${a * n}🪙 за ${n} ${D.plural(n, 'роль', 'роли', 'ролей')} сыгранных карт`, p.i, 'gold'); break; } // 11.9: за каждую роль среди сыгранных в этот ход карт
         case 'swapHand': await swapHandCard(S, p); break; // Подмена
         case 'drawPerStage': { const st = stageOf(S, p); drawCards(S, p, a + st * (st ? faithsOf(S, p).length : 0)); break; } // Восход
         case 'truce': p.sanctum = a || 10; log(S, `   Святое перемирие: до своего следующего хода у ${nmG(p)} 🧱 Стены +${p.sanctum}`, p.i, 'info'); emit(S, 'sanctum', { p: p.i, walls: p.sanctum }); break;
@@ -3000,17 +3002,26 @@ const Engine = (() => {
 
   // ===================== БОТ =====================
   // «Характеры» ботов: веса типов владений, значков, ролей двора и темп набора знамён
+  // 11.9 (очередь 10): характеры под 11.x — у каждого из 10 Домов свой (раньше в привязке были Луна и Орёл, не было Быка и Ворона,
+  // веса твердынь и стен). Новые поля: dir — прибавка к знамёнам направления своего Дома (в 🪙), faith — охота принимать веру,
+  // rite — охота проводить ритуал (множитель к выгоде чуда). Ключи прежних характеров оставлены — по ним живут сохранения.
   const PERSONAS = {
     base: { name: 'Обычный' },
-    econ: { name: 'Экономист', type: { land: 1.3, craft: 1.3, raid: 0.7, hold: 0.8, wall: 0.6 }, role: { merchant: 1.7, knight: 0.5, spy: 0.5 } },
-    war: { name: 'Воин', sym: { war: 3 }, type: { raid: 1.3, hold: 1.2, wall: 1.2 }, role: { knight: 1.8, merchant: 0.8, scholar: 0.6, spy: 0.6 }, aggro: 1.5 },
-    spy: { name: 'Заговорщик', sym: { int: 3 }, type: { raid: 1.2, hold: 1.3 }, role: { spy: 1.8, merchant: 0.8, scholar: 0.7, knight: 0.6 }, aggro: 1.3 },
-    sci: { name: 'Учёный', sym: { sci: 3 }, role: { scholar: 1.8, merchant: 0.9, knight: 0.6, spy: 0.7 }, plots: 1.6 },
+    econ: { name: 'Купец', type: { land: 1.25, craft: 1.25, raid: 0.75 }, role: { merchant: 1.3, knight: 0.7, spy: 0.7, priest: 0.8 } },
+    land: { name: 'Землевладелец', type: { land: 1.5, craft: 0.9, raid: 0.7 }, role: { priest: 1.4, merchant: 1.2, knight: 0.7, spy: 0.7 }, dir: 2, faith: 1.2 },
+    craft: { name: 'Мастер', type: { craft: 1.3, land: 0.9, raid: 0.7 }, role: { merchant: 1.2, knight: 1.1, spy: 0.7, priest: 0.8 }, dir: 2 },
+    war: { name: 'Воин', type: { raid: 1.3, wall: 1.2 }, role: { knight: 1.8, merchant: 0.8, scholar: 0.6, spy: 0.6, priest: 0.6 }, aggro: 1.5, dir: 2 },
+    sea: { name: 'Мореход', type: { raid: 1.6, land: 0.9, craft: 0.9 }, role: { knight: 1.4, merchant: 1.1, scholar: 0.7, spy: 0.8, priest: 0.6 }, aggro: 1.2, dir: 2 },
+    spy: { name: 'Заговорщик', type: { raid: 1.2 }, role: { spy: 1.8, merchant: 0.8, scholar: 0.7, knight: 0.6, priest: 0.7 }, aggro: 1.3, plots: 1.3, dir: 2 },
+    sci: { name: 'Учёный', role: { scholar: 1.8, merchant: 0.9, knight: 0.6, spy: 0.7, priest: 0.9 }, plots: 1.6, dir: 2 },
+    faith: { name: 'Священник', role: { priest: 1.8, scholar: 1.0, merchant: 0.9, knight: 0.6, spy: 0.6 }, dir: 2, faith: 1.5, rite: 1.3 },
+    court: { name: 'Придворный', role: { merchant: 1.2, scholar: 1.2, knight: 1.2, spy: 1.2, priest: 1.2 }, dir: 2 },
+    omen: { name: 'Вещун', role: { spy: 1.2 }, plots: 1.2, dir: 1 }, // Ворон: беды и чуть шпионажа
     rush: { name: 'Охотник за знамёнами', recruit: 'fast' },
-    deck: { name: 'Колодостроитель', role: { merchant: 2, scholar: 2, knight: 2, spy: 2 } },
+    deck: { name: 'Колодостроитель', role: { merchant: 2, scholar: 2, knight: 2, spy: 2, priest: 2 } },
   };
-  // родной «характер» бота для каждого Дома
-  const NATURAL = { deer: 'econ', owl: 'sci', wolf: 'war', rose: 'spy', serpent: 'war', moon: 'sci', bear: 'econ', lion: 'deck', eagle: 'econ', sun: 'econ' };
+  // родной «характер» бота для каждого Дома (11.9: все 10 Домов 11.x)
+  const NATURAL = { deer: 'econ', owl: 'sci', wolf: 'war', serpent: 'sea', bear: 'land', lion: 'court', rose: 'spy', sun: 'faith', bull: 'craft', raven: 'omen' };
   // уровни силы: k — сколько прикидок на вариант, d — на сколько кругов вперёд, top — сколько вариантов каждого вида
   const SCORE_W = { reg: 20, gold: 0.3, inc: 4 };
   const SKILL = { novice: null, normal: null, strong: { k: 3, d: 4, top: 3, ms: 500 }, expert: { k: 8, d: 6, top: 5, ms: 1500 } };
@@ -3227,7 +3238,7 @@ const Engine = (() => {
       if (b.tier === 'l' && on(S, 'seats')) v += T * 0.35; // барон — ещё одно место при дворе
       return v;
     },
-    banScore(S, p, o) { return this.banWorth(S, p, o.id) - o.cost.total; },
+    banScore(S, p, o) { const P = this.P(p), b = D.BAN[o.id]; return this.banWorth(S, p, o.id) - o.cost.total + (P.dir && b && b.dir === (D.HOUSES[p.house] || {}).dir ? P.dir : 0); }, // 11.9: характер тянет к направлению своего Дома
     // 11.2: сколько раз за ваш ход в среднем срабатывает условие знамени (за круг — бросков столько, сколько игроков)
     trigRate(S, p, onT) {
       const N = S.players.length, ch = (onT.dice || onT.sum) ? R11.rollChance(onT) : 1;
@@ -3380,6 +3391,7 @@ const Engine = (() => {
           case 'landUp': v += p.estates.some(e => ES(e).t === 'land') ? 0.6 * this.horizon(S) * 0.45 : 0; break;
           case 'sleep': v += p.turn && p.turn.rolled ? 0 : Math.max(0, a * p.estates.filter(e => !e.ruined && ES(e).t === 'land' && !ES(e).bad).length - this.rollEV(S, p, this.diceCount(S, p))); break;
           case 'goldPerPlay': v += a * ((p.turn && p.turn.played ? p.turn.played.length : 0) + 1.5); break;
+          case 'goldPerRole': v += a * (rolesPlayed(p) + 1.2); break;
           case 'swapHand': v += opps(S, p).some(o => o.hand.length) && p.hand.length > 1 ? avg * 0.5 + 0.4 : 0; break;
           case 'drawPerStage': v += (a + stageOf(S, p) * (stageOf(S, p) ? faithsOf(S, p).length : 0)) * avg; break;
           case 'truce': v += 0.6 + 0.8 * opps(S, p).filter(o => this.allCards(o).some(id => D.COURT[id].fx.some(op => op[0] === 'siege' || op[0] === 'spy')) || (mods(S, o).freeSpy || 0) || (mods(S, o).freeSiege || 0)).length; break;
@@ -3399,7 +3411,7 @@ const Engine = (() => {
       if (c.plotCard && on(S, 'plots')) {
         let pv = val((c.pfx || []).filter(op => op[0] !== 'ambush' && op[0] !== 'ruinBought'));
         for (const op of c.pfx || []) { if (op[0] === 'ambush') pv += op[1] * 1.6; if (op[0] === 'ruinBought') pv += 4; }
-        return Math.max(val(c.fx), 0.8 * pv);
+        return Math.max(val(c.fx), (p.plots.length < plotSlots(S, p) ? 0.8 : 0.45) * pv); // 11.9: места для замыслов заняты — карта-замысел подождёт (раньше бот скупал их и разыгрывал вхолостую)
       }
       return val(c.fx) + (af && ((c.role === 'scholar' && mods(S, p).allyScholar) || mods(S, p).allyAll) ? 1 : c.allyBy ? 0.75 : (c.role && (p.turn.roles || {})[c.role] ? 1 : 0.4)) * afv;
     },
@@ -3483,7 +3495,8 @@ const Engine = (() => {
     bestFaith(S, p, onlyReady) {
       if (!on(S, 'faith') || p.faiths.length >= faithMax(S, p)) return null;
       let best = null, bv = 0.8;
-      for (const f of (S.faithRow || Object.keys(D.FAITHS))) { if (p.faiths.includes(f)) continue; if (onlyReady && canAdopt(S, p, f)) continue; const v = this.faithValue(S, p, f); if (v > bv) { bv = v; best = f; } }
+      const fk = this.P(p).faith || 1; // 11.9: характер «Священник» охотнее принимает веру
+      for (const f of (S.faithRow || Object.keys(D.FAITHS))) { if (p.faiths.includes(f)) continue; if (onlyReady && canAdopt(S, p, f)) continue; const v0 = this.faithValue(S, p, f), v = v0 > 0 ? v0 * fk : v0; if (v > bv) { bv = v; best = f; } }
       return best ? { f: best, v: bv } : null;
     },
     // 11.4: условие лучшей ещё не принятой веры — что докупить (значки, владения, роли); bonus — насколько стоит постараться
@@ -3914,7 +3927,7 @@ const Engine = (() => {
         const fx = D.COURT[id].fx;
         if (fx.some(op => op[0] === 'draw' || op[0] === 'drawPerSym' || op[0] === 'drawPerStage')) return 0;
         if (fx.some(op => op[0] === 'temp')) return 1;
-        if (fx.some(op => op[0] === 'goldPerPlay' || op[0] === 'perPlayed')) return 5; // Прайд, Сборщик податей — последним: +1🪙 за каждую сыгранную карту
+        if (fx.some(op => op[0] === 'goldPerPlay' || op[0] === 'goldPerRole' || op[0] === 'perPlayed')) return 5; // Прайд, Сборщик податей — последним: +1🪙 за каждую сыгранную карту
         if (fx.some(op => ['siege', 'raze', 'spy', 'plant', 'forage', 'board'].includes(op[0]))) return 4;
         if (fx.some(op => op[0] === 'trash')) return 3;
         return 2;
@@ -3995,7 +4008,7 @@ const Engine = (() => {
       for (const id of ritualsOf(S, p)) {
         if (ritualBlock(S, p, id)) continue;
         const gain = this.miracleValue(S, p, id), price = this.ritualPrice(S, p, id);
-        if (gain <= price * (p.skill === 'novice' ? 1.25 : 1) + 2) continue;
+        if (gain * (this.P(p).rite || 1) <= price * (p.skill === 'novice' ? 1.25 : 1) + 2) continue; // 11.9: «Священник» охотнее идёт на ритуал
         const r = await doRitual(S, p, id);
         if (r && r.ok) await pause(S, 'play');
         if (S.winner !== null) return;
@@ -4048,10 +4061,9 @@ const Engine = (() => {
           let bp = null;
           try { p.gold = left + (k === 'discount' ? a : 0); bp = this.bestPurchase(S, p, Infinity, k === 'fairCourt' ? 'court' : null); } finally { p.gold = g0; }
           if (k === 'discount') v += bp ? Math.min(a, bp.price) * 0.9 : 0.1;
-          else if (k === 'fairCourt') v += bp ? Math.min(bp.score, 4) * 0.7 : 0.2;
-          else { // +1 действие: вторая покупка или найм вдобавок к основному — если денег хватит на обе
+          else { // +1 действие: вторая покупка или найм вдобавок к основному — если денег хватит на обе (11.9: «Ярмарка» — так же, но вторая покупка — только карта двора; раньше её ценность была урезана до 2,8🪙, и при цене 3🪙 бот ею не пользовался никогда)
             const t = this.target(S, p), main = t && t.cost.total <= left ? t.cost.total : bp ? bp.price : 0;
-            let b2 = null; try { p.gold = left - main; b2 = main ? this.bestPurchase(S, p) : null; } finally { p.gold = g0; }
+            let b2 = null; try { p.gold = left - main; b2 = main ? this.bestPurchase(S, p, Infinity, k === 'fairCourt' ? 'court' : null) : null; } finally { p.gold = g0; }
             v += b2 ? Math.min(b2.score + b2.price * 0.5, 7) : 0.2;
           }
         } else if (k === 'regDiscount') { const os = this.regOptions(S, p).filter(o => o.cost.total <= left + a); v += os.length && this.wantRecruit(S, p, os) ? a * 0.9 : 0.1; }
@@ -4059,6 +4071,7 @@ const Engine = (() => {
         else if (k === 'temp' && a === 'int') v += spyOn(S) && hasFx('spy') ? b : 0.15 * b;
         else if (k === 'echo') { const last = playedOf(p).slice().reverse().find(id => D.COURT[id] && !D.COURT[id].bad && !(D.COURT[id].fx || []).some(x => x[0] === 'echo')); v += last ? this.power(S, p, last, avg) * 0.9 : 0; }
         else if (k === 'goldPerPlay') v += a * playedOf(p).length;
+        else if (k === 'goldPerRole') v += a * rolesPlayed(p);
         else v += this.fxVal(S, p, [op], avg);
       }
       return v - A.cost;

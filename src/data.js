@@ -207,26 +207,27 @@ const DATA = (() => {
     sappers: { name: 'Подкопщики', role: 'knight', cost: 2, fx: [['siege', 2]], plot: 'on', pon: { ev: 'anyRoll', dice: 'odd' }, pfx: [['ambush', 3]] }, // 11.1: было 3 или 10 — 4🪙
     siegeband: { name: 'Осадный отряд', role: 'knight', cost: 4, fx: [['siege', 3]], plot: 'timed', pfx: [['siege', 5]] },
 
-    blackmailer: { name: 'Вымогатель', role: 'spy', cost: 5, fx: [['spy', 3, 'estate', 4]], plot: 'timed', pfx: [['spy', 5, 'estate', 6]] },
+    blackmailer: { name: 'Вымогатель', role: 'spy', cost: 5, fx: [['spy', 3, 'estate', 4], ['draw', 1]], plot: 'timed', pfx: [['spy', 5, 'estate', 6]] }, // 11.9: +1 карта у 4 шпионов «Шпионажа» (Лев с ними выигрывал 37%)
 
     // ---------- Осадные орудия: Разрушение — владение соперника уходит из игры навсегда ----------
     ram: { name: 'Таран', role: 'knight', cost: 3, fx: [['raze', 2, 3, 'wall']], plot: 'on', pon: { ev: 'anyRoll', dice: 'adj' }, pfx: [['raze', 3, 3]] }, // 11.1: было 4 или 10
     trebuchet: { name: 'Требушет', role: 'knight', cost: 6, fx: [['raze', 4, 99]], plot: 'timed', pfx: [['raze', 6, 99]], copies: 1 },
 
     // ---------- новые шпионы ----------
-    recruiter: { name: 'Вербовщик', role: 'spy', cost: 5, fx: [['spy', 5, 'poach', 1]], copies: 2, plot: 'timed', pfx: [['spy', 5, 'steal', 4]] },
+    recruiter: { name: 'Вербовщик', role: 'spy', cost: 5, fx: [['spy', 5, 'poach', 1], ['draw', 1]], copies: 2, plot: 'timed', pfx: [['spy', 5, 'steal', 4]] },
     // 11.1, очередь 2: карты-замыслы (модуль «Замыслы»). Сыграть — слабо; отложить — сработает на бросок или покупку
-    tollkeeper: { name: 'Мытник', role: 'merchant', cost: 3, plotCard: true, fx: [['gold', 2]], plot: 'on', pon: { ev: 'oppBuy', what: 'estate' }, pfx: [['ambush', 3]] },
-    reseller: { name: 'Перекупщик', role: 'merchant', cost: 4, plotCard: true, fx: [['gold', 2]], plot: 'on', pon: { ev: 'oppBuy', what: 'court' }, pfx: [['gold', 4], ['draw', 1]] },
-    lender: { name: 'Ростовщик', role: 'merchant', cost: 2, plotCard: true, fx: [['gold', 2]], plot: 'on', pon: { ev: 'buy', what: 'estate' }, pfx: [['gold', 3], ['draw', 1]] },
+    // 11.9: у кого при розыгрыше не было карты — теперь +1 карта (иначе они рвали цепочку розыгрыша, и Лев с «Замыслами» выигрывал 34%)
+    tollkeeper: { name: 'Мытник', role: 'merchant', cost: 3, plotCard: true, fx: [['gold', 2], ['draw', 1]], plot: 'on', pon: { ev: 'oppBuy', what: 'estate' }, pfx: [['ambush', 3]] },
+    reseller: { name: 'Перекупщик', role: 'merchant', cost: 4, plotCard: true, fx: [['gold', 2], ['draw', 1]], plot: 'on', pon: { ev: 'oppBuy', what: 'court' }, pfx: [['gold', 4], ['draw', 1]] },
+    lender: { name: 'Ростовщик', role: 'merchant', cost: 2, plotCard: true, fx: [['gold', 2], ['draw', 1]], plot: 'on', pon: { ev: 'buy', what: 'estate' }, pfx: [['gold', 3], ['draw', 1]] },
     firebugs: { name: 'Поджигатели', role: 'spy', cost: 5, plotCard: true, fx: [['gold', 1], ['draw', 1]], plot: 'on', pon: { ev: 'oppBuy', what: 'estate' }, pfx: [['ruinBought']] },
     eavesdrop: { name: 'Наушник', role: 'spy', cost: 3, plotCard: true, fx: [['draw', 1], ['gold', 1]], plot: 'on', pon: { ev: 'oppBuy', what: 'court' }, pfx: [['ambush', 2], ['draw', 1]] },
-    dicer: { name: 'Игрок в кости', role: 'spy', cost: 2, plotCard: true, fx: [['gold', 2]], plot: 'on', pon: { ev: 'anyRoll', dice: 'adj' }, pfx: [['ambush', 2]] },
+    dicer: { name: 'Игрок в кости', role: 'spy', cost: 2, plotCard: true, fx: [['gold', 2], ['draw', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'adj' }, pfx: [['ambush', 2]] },
     tallyman: { name: 'Счетовод', role: 'scholar', cost: 3, plotCard: true, fx: [['draw', 1], ['gold', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'even' }, pfx: [['draw', 2], ['gold', 1]] },
-    almoner: { name: 'Сборщик милостыни', role: 'priest', cost: 3, plotCard: true, fx: [['gold', 2]], plot: 'on', pon: { ev: 'anyRoll', dice: 'odd' }, pfx: [['gold', 3], ['draw', 1]] },
-    ambushers: { name: 'Засадный отряд', role: 'knight', cost: 3, plotCard: true, fx: [['temp', 'war', 2], ['gold', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'dbl' }, pfx: [['ambush', 4]] },
-    courtesan: { name: 'Куртизанка', role: 'spy', cost: 3, fx: [['spy', 4, 'lock', 1]], copies: 2 },
-    agitator: { name: 'Смутьян', role: 'spy', cost: 3, fx: [['spy', 4, 'tax', 1]], copies: 2 },
+    almoner: { name: 'Сборщик милостыни', role: 'priest', cost: 3, plotCard: true, fx: [['gold', 2], ['draw', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'odd' }, pfx: [['gold', 3], ['draw', 1]] },
+    ambushers: { name: 'Засадный отряд', role: 'knight', cost: 3, plotCard: true, fx: [['temp', 'war', 2], ['gold', 1], ['draw', 1]], plot: 'on', pon: { ev: 'anyRoll', dice: 'dbl' }, pfx: [['ambush', 4]] },
+    courtesan: { name: 'Куртизанка', role: 'spy', cost: 3, fx: [['spy', 4, 'lock', 1], ['draw', 1]], copies: 2 },
+    agitator: { name: 'Смутьян', role: 'spy', cost: 3, fx: [['spy', 4, 'tax', 1], ['draw', 1]], copies: 2 },
 
     // ---------- козни (11.3, модуль «Беды»): лежат в колоде двора по одной, не покупаются.
     // Открылись в ряду двора — один раз бьют того, чей ход (badText), и уходят из игры; без броска шпионажа
@@ -323,7 +324,7 @@ const DATA = (() => {
     serpent_raid: { name: 'Пиратский рейд', role: 'knight', cost: 0, sig: true, fx: [['raidNow', 1]] }, // каждый Набег — по 1🪙 с каждого соперника
     bear_honey: { name: 'Медовые соты', role: 'merchant', cost: 0, sig: true, fx: [['landUp', 1]] },
     bear_sleep: { name: 'Спячка', role: 'merchant', cost: 0, sig: true, fx: [['sleep', 2]], preRoll: true },
-    lion_pride: { name: 'Прайд', role: 'merchant', cost: 0, sig: true, fx: [['goldPerPlay', 1]] },
+    lion_pride: { name: 'Прайд', role: 'merchant', cost: 0, sig: true, fx: [['goldPerRole', 1]] }, // 11.9: за каждую роль среди сыгранных (было — за каждую сыгранную карту: в Базовой Лев выигрывал 85%)
     lion_grace: { name: 'Королевская милость', role: 'merchant', cost: 0, sig: true, fx: [['fairCourt', 1]] },
     rose_whisper: { name: 'Шёпот розы', role: 'spy', cost: 0, sig: true, fx: [['spy', 2, 'handCard', 1]] },
     rose_swap: { name: 'Подмена', role: 'spy', cost: 0, sig: true, fx: [['swapHand']] },
@@ -361,9 +362,9 @@ const DATA = (() => {
     wolf: {
       name: 'Дом Волка', short: 'Волки', gen: 'Волков', dat: 'Волкам', sigil: '🐺', path: 'Война', dir: 'war',
       about: 'Северные лорды, живут войной. Герб — волк.',
-      ability: 'Каждое ваше нападение +2⚔️. Боевой клич: в начале хода +2⚔️ до конца хода.',
-      mods: { siege: 2, warCry: 2 }, gold: 6, // 11.5: боевой клич (решение владельца); 11.6: золото 6 (было 4), «Ночной набег» 2🪙 (было 3)
-      act: { name: 'Ночной набег', cost: 2, fx: [['siege', 1]], needs: 'sieges' },
+      ability: 'Каждое ваше нападение +3⚔️. Боевой клич: в начале хода +2⚔️ до конца хода.',
+      mods: { siege: 3, warCry: 2 }, gold: 6, // 11.5: боевой клич (решение владельца); 11.6: золото 6 (было 4); 11.9: нападение +3⚔️ (было +2), «Ночной набег» 1🪙 (было 2)
+      act: { name: 'Ночной набег', cost: 1, fx: [['siege', 1]], needs: 'sieges' },
       deck: ['collector', 'wolf_hunt', 'wolf_trophy'], estates: ['huntground', 'armory', 'wolfden'], heir: 'heir_wolf', courtier: 'armsmaster',
     },
     serpent: {
@@ -371,14 +372,14 @@ const DATA = (() => {
       about: 'Мореходы побережья: торгуют, а при случае грабят. Герб — морской змей.',
       ability: '🟥 Ваши Набеги забирают +1🪙.',
       mods: { redBonus: 1 }, gold: 7, // v10.27: без «Набеги срабатывают и в ваш ход»
-      act: { name: 'На абордаж', cost: 3, fx: [['raidNow', null, 1]] },
+      act: { name: 'На абордаж', cost: 2, fx: [['raidNow', null, 1]] }, // 11.9: 2🪙 (было 3)
       deck: ['collector', 'serpent_board', 'serpent_raid'], estates: ['fishvillage', 'privateer', 'piratecove'], heir: 'heir_serpent', courtier: 'boatswain',
     },
     bear: {
       name: 'Дом Медведя', short: 'Медведи', gen: 'Медведей', dat: 'Медведям', sigil: '🐻', path: 'Земли и старые боги', dir: 'faith',
       about: 'Лесные бароны Севера: пашни, пасеки, священные рощи. Герб — бурый медведь.',
-      ability: '🟦 Ваши Земли на вашем броске приносят +1🪙.',
-      mods: { landOwn: 1 }, gold: 4, // v10.27: было — на любом броске; 11.6: золото 4 (было 2), «Медвежья сила» 1🪙 (было 2)
+      ability: '🟦 Ваши Земли приносят +1🪙.',
+      mods: { blueBonus: 1 }, gold: 4, // 11.6: золото 4 (было 2), «Медвежья сила» 1🪙 (было 2); 11.9: снова на любом броске (в v10.27 урезали до своего)
       act: { name: 'Медвежья сила', cost: 1, fx: [['goldPerLand', 1]] },
       deck: ['collector', 'bear_honey', 'bear_sleep'], estates: ['apiary', 'meadery', 'sacredgrove'], heir: 'heir_bear', courtier: 'forester',
     },
@@ -386,8 +387,8 @@ const DATA = (() => {
       name: 'Дом Льва', short: 'Львы', gen: 'Львов', dat: 'Львам', sigil: '🦁', path: 'Двор', dir: 'trade',
       about: 'Столичная знать: приёмы, посольства, большой двор. Герб — золотой лев.',
       ability: 'Купленная карта двора сразу идёт в руку — её можно сыграть в тот же ход.',
-      mods: { courtToHand: 1 }, gold: 3, // 11.6: 3 (было 5) — бонус провинции усилил кухню и сад
-      act: { name: 'Аудиенция', cost: 2, fx: [['fairCourt', 1]] },
+      mods: { courtToHand: 1 }, gold: 0, // 11.6: 3 (было 5) — бонус провинции усилил кухню и сад; 11.9: 0
+      act: { name: 'Аудиенция', cost: 5, fx: [['fairCourt', 1]] }, // 11.9: 5🪙 (было 2) — с исправленной оценкой бот берёт её почти каждый ход: это главная сила Льва
       deck: ['collector', 'lion_pride', 'lion_grace'], estates: ['royalgarden', 'palacekitchen', 'throneroom'], heir: 'heir_lion', courtier: 'steward',
     },
     // v10.22 (Блок 5 «Дома»): Роза — шпионы (нужен модуль «Шпионаж»), Солнце — вера (нужен модуль «Вера»)
@@ -412,8 +413,8 @@ const DATA = (() => {
       name: 'Дом Быка', short: 'Быки', gen: 'Быков', dat: 'Быкам', sigil: '🐂', path: 'Ремёсла', dir: 'trade',
       about: 'Кузнецы и цеховые мастера Севера: горны, дубильни, гильдии. Герб — чёрный бык.',
       ability: 'Цеха: 🟩 Ремёсла приносят +1🪙.',
-      mods: { greenBonus: 1 }, gold: 2, // 11.6: золото 2 (было 5), «Внеурочная смена» 5🪙 (было 3) — с бонусом провинции она приносила ~10🪙
-      act: { name: 'Внеурочная смена', cost: 5, fx: [['fire', 'craft']] },
+      mods: { greenBonus: 1 }, gold: 0, // 11.6: золото 2 (было 5), «Внеурочная смена» 5🪙 (было 3) — с бонусом провинции она приносила ~10🪙; 11.9: золото 0, смена 6🪙
+      act: { name: 'Внеурочная смена', cost: 6, fx: [['fire', 'craft']] },
       deck: ['collector', 'bull_hammer', 'bull_yoke'], estates: ['bull_tannery', 'bull_forge', 'bull_guild'], heir: 'heir_bull',
     },
     raven: {
@@ -421,7 +422,7 @@ const DATA = (() => {
       about: 'Вестники несчастий с западных болот: виселицы, сглаз и чёрные птицы. Герб — чёрный ворон.',
       ability: 'Вещие птицы: покупка соперника открыла беду — вам +4🪙; раз в ход беда, открытая вашей покупкой, вас не трогает.',
       mods: { bedaGold: 4, bedaWard: 1 }, gold: 6,
-      act: { name: 'Чёрный мор', cost: 3, fx: [['hex', 'blight']], needs: 'bad' },
+      act: { name: 'Чёрный мор', cost: 4, fx: [['hex', 'blight']], needs: 'bad' }, // 11.9: 4🪙 (было 3)
       deck: ['collector', 'raven_omen', 'raven_flock'], estates: ['raven_nest', 'raven_gallows', 'raven_tower'], heir: 'heir_raven',
     },
   };
@@ -777,6 +778,7 @@ const DATA = (() => {
       case 'landUp': return `одна ваша 🟦 Земля до конца партии приносит на ${a}🪙 больше`;
       case 'sleep': return `до броска: в этот ход не бросайте кубики — вместо этого +${a}🪙 за каждую вашу 🟦 Землю`;
       case 'goldPerPlay': return `+${a}🪙 за каждую карту, сыгранную вами в этот ход (и эту тоже)`;
+      case 'goldPerRole': return `+${a}🪙 за каждую роль среди карт, сыгранных вами в этот ход (и этой тоже)`;
       case 'swapHand': return 'ваша карта из руки — на случайную из руки соперника';
       case 'drawPerStage': return `возьмите ${cards(a)}; есть вера — ещё по карте за каждую её ступень`;
       case 'truce': return `🧱 Стены +${a || 10} до вашего следующего хода`;
