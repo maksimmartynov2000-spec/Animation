@@ -1,5 +1,5 @@
 // 11.5: способность Дома — печать «✦ цена» на своей табличке: нажал → окно → подтвердил → сработало; второй раз — нельзя.
-// Быки (Внеурочная смена) и Вороны (Чёрный мор). node tests/hact.js [i15|mini|land]
+// Быки (11.11: «Подработка» — +3🪙 за Ремесло) и Вороны (Чёрный мор). node tests/hact.js [i15|mini|land]
 const { chromium } = require('playwright');
 const SP = require('path').join(__dirname, '..', '.work') + '/';
 const DEV = { i15: [393, 852], mini: [744, 1133], land: [852, 393] }[process.argv[2] || 'i15'] || [393, 852];
@@ -30,7 +30,7 @@ let bad = 0; const ok = (c, m) => { if (!c) bad++; console.log(c ? 'OK  ' : 'FAI
     await p.click('.scrim:not(.out) .opt[data-v="0"]'); await p.waitForTimeout(400); for (let i = 0; i < 40 && await p.evaluate(() => window.__VD.busy); i++) await p.waitForTimeout(100);
     const s1 = await st();
     ok(s1.used, `${house}: способность применена`);
-    if (house === 'bull') ok(s1.gold > 10 - A.cost, `Быки: −${A.cost}🪙 и доход Ремёсел (стало ${s1.gold})`);
+    if (house === 'bull') ok(s1.gold > 10 - A.cost, `Быки: −${A.cost}🪙 и +3🪙 за каждое Ремесло (стало ${s1.gold})`);
     if (house === 'raven') ok(s1.ruined === 1 && s1.gold === 10 - A.cost, `Вороны: у соперника Земля в руинах, −${A.cost}🪙`);
     ok(/used/.test(s1.btn) && !/ready/.test(s1.btn), `${house}: печать приглушена (${s1.btn})`);
     ok(!s1.hint, `${house}: подсказки больше нет`);

@@ -685,7 +685,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok(!E.on(S, 'seats') && !E.on(S, 'holds'), 'модулей «Придворные» и «Твердыни» нет'); }
   // v9.1: правки баланса по «Совету»
   { const R = D.RULES; eq(R.baseWalls, 8, 'стены замка 🧱8'); eq(D.COURT.guildmaster.cost, 7, 'Старшина гильдии — 7🪙'); eq(D.BAN.heir_deer.cost, 27, 'Элинор — 27🪙 (11.2: −4)'); eq(D.BAN.oberon.mods.blueBonus, 2, 'Оберон: Земли +2 (11.2)');
-    eq(R.startGold + D.HOUSES.lion.gold, 3, 'Львы: 3🪙 на старте (11.9)'); eq(R.startGold + D.HOUSES.bear.gold, 7, 'Медведи: 7🪙 (11.6)'); eq(R.startGold + D.HOUSES.owl.gold, 4, 'Совы: 4🪙'); eq(R.startGold + D.HOUSES.serpent.gold, 10, 'Змеи: 10🪙');
+    eq(R.startGold + D.HOUSES.lion.gold, 3, 'Львы: 3🪙 на старте (11.9)'); eq(R.startGold + D.HOUSES.bear.gold, 9, 'Медведи: 9🪙 (11.11)'); eq(R.startGold + D.HOUSES.owl.gold, 4, 'Совы: 4🪙'); eq(R.startGold + D.HOUSES.serpent.gold, 10, 'Змеи: 10🪙');
     eq(D.COURT.bookman.seat.mods.lordIncome, 3, 'Книжник (v10.27): +3🪙 за каждого лорда и великого'); eq(D.COURT.steward.seat.mods.startGold, 4, 'Гофмейстер (v10.27): +4🪙'); ok(!D.COURT.seneschal.seat.mods.courtCheap && D.COURT.seneschal.seat.mods.startGold === 1, 'Сенешаль: +1🪙 вместо скидки'); }
   { const S = mk(), [a] = S.players; eq(E.walls(S, a), 8, 'у каждого от замка 🧱8'); }
   { // v9.2: от шпиона замок защищает вполовину
@@ -984,14 +984,14 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a, b] = S.players; est(S, a, 'exchange', 'fairsquare'); a.gold = 0;
     await RR(S, b, 3); eq(a.gold, 1, 'Меняльная контора — Земля: на 3 у соперника +1🪙 за ⚖️ (Площадь даёт ⚖️)');
     await RR(S, b, 5); eq(a.gold, 3, 'Ярмарочная площадь — Земля: на 5 у соперника +2🪙'); }
-  { // Солнечная нива: есть вера — срабатывает ещё раз целиком; Храм зари: +1🪙 за 🕯 и +1🕯; Колокольня: +2🪙 и +1🪙 за ступень веры
+  { // 11.11: Солнечная нива — +2🪙 (вера больше не удваивает); Храм зари: +1🪙 за 🕯 и +1🕯; Колокольня — +3🪙 (без ступеней веры)
     const S = mk(), [a, b] = S.players; est(S, a, 'sunfield', 'dawntemple', 'belltower'); a.gold = 0;
-    await RR(S, b, 1); eq(a.gold, 1, 'Солнечная нива: без веры — +1🪙');
-    a.faiths = ['star']; await RR(S, b, 1); eq(a.gold, 3, 'Солнечная нива: с верой — ещё раз: +2🪙');
+    await RR(S, b, 1); eq(a.gold, 2, 'Солнечная нива: +2🪙');
+    a.faiths = ['star']; await RR(S, b, 1); eq(a.gold, 4, 'Солнечная нива: с верой — так же +2🪙');
     a.gold = 0; await RR(S, a, 2); eq(a.gold, 0, 'Храм зари на 2 молчит (11.5: только на 3)');
     a.gold = 0; await RR(S, a, 3); ok(a.gold === 1 && a.temp.faith === 1, 'Храм зари: 🕯1 (Колокольня) — +1🪙 и +1🕯 до конца хода');
-    a.gold = 0; a.temp.faith = 0; await RR(S, a, 9); eq(a.gold, 2 + E.faithStage(S, a), 'Колокольня (11.5: на 9–10): +2🪙 и +1🪙 за ступень веры');
-    a.faiths = []; a.gold = 0; await RR(S, a, 10); eq(a.gold, 2, 'Колокольня без веры: +2🪙'); }
+    a.gold = 0; a.temp.faith = 0; await RR(S, a, 9); eq(a.gold, 3, 'Колокольня (11.5: на 9–10): +3🪙, ступень веры не важна');
+    a.faiths = []; a.gold = 0; await RR(S, a, 10); eq(a.gold, 3, 'Колокольня без веры: +3🪙'); }
   { // Дом шёпота: на 6–7 своего броска — шпионаж без карты, удача — 2🪙
     const S = mk(), [a, b] = S.players; est(S, a, 'whisperhouse'); a.gold = 0; b.gold = 10; a.temp.int = 60; ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? false : null);
     await RR(S, a, 6); ans = null; ok(a.gold === 2 && b.gold === 8, 'Дом шёпота: шпионаж без карты — украли 2🪙'); }
@@ -1041,9 +1041,9 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // Подмена: ваша карта — на случайную из руки соперника
     const S = mk(), [a, b] = S.players; a.hand = ['tax']; b.hand = ['spicer']; ans = (q) => (q.type === 'swapHand' ? 'tax' : null);
     await fx(S, a, D.COURT.rose_swap.fx); ans = null; ok(a.hand[0] === 'spicer' && b.hand[0] === 'tax', 'Подмена: Подать — сопернику, его карта — вам'); }
-  { // Восход (11.5): карта и +1🪙 за каждую ступень веры (было — ещё по карте за ступень)
-    const S = mk(), [a] = S.players; a.gold = 0; await fx(S, a, D.COURT.sun_dawn.fx); ok(a.hand.length === 1 && a.gold === 0, 'Восход без веры: 1 карта, золота нет');
-    a.faiths = ['star']; const st = E.faithStage(S, a); await fx(S, a, D.COURT.sun_dawn.fx); ok(st > 0 && a.hand.length === 2 && a.gold === st, `Восход с верой на ${st} ступени: карта и +${st}🪙`); }
+  { // Восход (11.11): карта и +1🪙 (было +1🪙 за каждую ступень веры)
+    const S = mk(), [a] = S.players; a.gold = 0; await fx(S, a, D.COURT.sun_dawn.fx); ok(a.hand.length === 1 && a.gold === 1, 'Восход: карта и +1🪙');
+    a.faiths = ['star']; await fx(S, a, D.COURT.sun_dawn.fx); ok(a.hand.length === 2 && a.gold === 2, 'Восход с верой — так же: карта и +1🪙'); }
   { // Святое перемирие (v10.26): до своего следующего хода 🧱 Стены +10 (было — неприкосновенность: ни нападений, ни шпионов)
     const S = mk(), [a, b] = S.players; const w0 = E.walls(S, a), g0 = E.guardOf(S, a); await fx(S, a, D.COURT.sun_truce.fx);
     eq(E.walls(S, a) - w0, 10, 'Святое перемирие: 🧱 Стены +10'); eq(E.guardOf(S, a) - g0, 10, 'Святое перемирие: и против шпионов, проклятий и козней +10');
@@ -1070,7 +1070,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(['tA', 'tB'], FULL.filter(k => k !== 'unions')), [a, b] = S.players; est(S, a, 'belltower', 'dawntemple', 'throneroom'); a.gold = 0; b.gold = 10;
     for (const id of ['belltower', 'dawntemple', 'throneroom', 'scriptorium', 'observatory', 'dovecote']) eq(D.ESTATES[id].t, 'land', `${D.ESTATES[id].name} — Земля`);
     await RR(S, b, 6); eq(a.gold, 2, 'Тронный зал на 6 у соперника: +2🪙');
-    await RR(S, b, 9); eq(a.gold, 2 + 2, 'Колокольня на 9 у соперника (11.5: была на 5–6): +2🪙'); }
+    await RR(S, b, 9); eq(a.gold, 2 + 3, 'Колокольня на 9 у соперника (11.5: была на 5–6): +3🪙 (11.11)'); }
   { // Пиратская бухта и Волчье логово — без ⚔️; Змеи и Медведи: способности
     eq(D.ESTATES.piratecove.sym, undefined, 'Пиратская бухта — без ⚔️'); eq(D.ESTATES.wolfden.sym, undefined, 'Волчье логово — без ⚔️');
     eq(JSON.stringify(D.HOUSES.serpent.mods), '{"redBonus":1}', 'Змеи: только +1🪙 к Набегам'); eq(JSON.stringify(D.HOUSES.bear.mods), '{"blueBonus":1}', 'Медведи: +1🪙 с Земли на любом броске (11.9)');
@@ -1080,15 +1080,25 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const keep = await E.Bot.decide(S, a, { type: 'upkeep', options: ['anselm', 'heir_owl', 'jacob'], gold: 3, extra: 0, costs: { anselm: 1, heir_owl: 1, jacob: 1 } });
     eq(keep.length, 3, 'бот: с Аделардом на 3🪙 держит всех троих'); }
   // ---- способности Домов и наследники ----
-  { // Озарение (Солнце): с верой в начале хода карта
-    const S = mk(['sun', 'tB']), [a] = S.players; a.hand = []; await T.startOfTurn(S, a); eq(a.hand.length, 0, 'Озарение: без веры карты нет');
-    a.faiths = ['star']; await T.startOfTurn(S, a); eq(a.hand.length, 1, 'Озарение: есть вера — карта в начале хода'); }
+  { // Праведники (Солнце, 11.11): пока у вас нет греха — в начале хода карта; с грехом и без модуля «Грехи» — нет
+    const S = mk(['sun', 'tB']), [a] = S.players; a.hand = []; await T.startOfTurn(S, a); eq(a.hand.length, 1, 'Праведники: без греха — карта в начале хода');
+    a.hand = []; a.discard = ['sin_sloth']; await T.startOfTurn(S, a); eq(a.hand.length, 0, 'Праведники: с грехом карты нет');
+    a.hand = []; a.discard = []; a.faiths = ['star']; await T.startOfTurn(S, a); eq(a.hand.length, 1, 'Праведники: вера ничего не добавляет (Озарения больше нет)');
+    const S2 = mk(['sun', 'tB'], FULL.filter(k => k !== 'sins')), [c] = S2.players; c.hand = []; await T.startOfTurn(S2, c); eq(c.hand.length, 0, 'Праведники: без модуля «Грехи» карты нет');
+    eq(D.NEEDS.house.sun, 'sins', 'Дом Солнца — в модуле «Грехи»'); }
+  { // Озарение — для старых партий: свойство faithDraw ещё работает, если оно где-то осталось
+    const S = mk(['tA', 'tB']), [a] = S.players; a.hand = []; a.faiths = ['star']; const m0 = D.HOUSES.tA.mods; D.HOUSES.tA.mods = Object.assign({}, m0, { faithDraw: 1 });
+    await T.startOfTurn(S, a); D.HOUSES.tA.mods = m0; eq(a.hand.length, 1, 'Озарение (старое): с верой — карта'); }
   { // Тайная канцелярия (Роза): в начале хода шпионаж без карты
     const S = mk(['rose', 'tB']), [a, b] = S.players; a.temp.int = 0; b.gold = 10; ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? false : null);
     const n0 = S.log.length; await T.startOfTurn(S, a); ans = null; ok(S.log.slice(n0).some(x => /тайная канцелярия/.test(x.t)) && S.log.slice(n0).some(x => /Шпионаж/.test(x.t)), 'Тайная канцелярия: шпионаж в начале хода'); }
-  { // Элиан: +1🪙 за ступень веры в начале хода; Леди Вивьен: удачный шпионаж — следующие сильнее (до +3)
-    const S = mk(), [a, b] = S.players; a.lords = ['heir_sun']; a.faiths = ['star']; const st = E.faithStage(S, a);
-    ok(E.dawnGold(S, a, E.mods(S, a)).src.some(x => x === `ступени веры +${st}`), 'Элиан: в начале хода +1🪙 за ступень веры');
+  { // Элиан (11.11): пока нет греха — +2🪙 в начале хода, и это видно в доходе начала хода; Леди Вивьен: удачный шпионаж — следующие сильнее (до +3)
+    const S = mk(), [a, b] = S.players; a.lords = ['heir_sun'];
+    ok(E.dawnGold(S, a, E.mods(S, a)).src.includes('без греха +2'), 'Элиан: без греха +2🪙 в начале хода');
+    ok(E.dawnParts(S, a).some(x => x.k === 'ban:heir_sun' && x.v === 2), 'Элиан: +2🪙 — в доходе начала хода по источникам');
+    const n0 = S.log.length; await T.startOfTurn(S, a); ok(S.log.slice(n0).some(x => /в начале хода \+\d+🪙 \(.*без греха \+2/.test(x.t || x.text || '')), 'Элиан: золото приходит в начале хода (строка в журнале)');
+    a.discard = ['sin_pride']; ok(!E.dawnGold(S, a, E.mods(S, a)).src.includes('без греха +2'), 'Элиан: с грехом золота нет');
+    const S3 = mk(['tA', 'tB'], FULL.filter(k => k !== 'sins')), [e] = S3.players; e.lords = ['heir_sun']; ok(!E.dawnGold(S3, e, E.mods(S3, e)).src.includes('без греха +2'), 'Элиан: без модуля «Грехи» золота нет');
     const S2 = mk(), [c, d] = S2.players; c.lords = ['heir_rose']; c.temp.int = 60; const A0 = E.spyInfo(S2, c, d, 1).A;
     ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? false : null); await T.doSpy(S2, c, 1, 'steal', 2, {}); ans = null;
     eq(E.spyInfo(S2, c, d, 1).A, A0 + 1, 'Леди Вивьен: после удачи шпион сильнее на 1🔗'); c.spyGrowN = 9; eq(E.spyInfo(S2, c, d, 1).A, A0 + 3, 'Леди Вивьен: не больше +3🔗'); }
@@ -1238,16 +1248,26 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // общий порядок: платим, раз в ход, без денег нельзя, не в свой ход нельзя, действие не тратится
     const S = mk(['deer', 'owl']), [a, b] = S.players; est(S, a, 'field', 'shop', 'mine'); a.turn.rolled = true; a.gold = 5; const u0 = a.turn.buysUsed;
     eq(E.houseActBlock(S, a), null, 'Олень: «Караван» можно');
-    ok((await E.houseAct(S, a)).ok, 'Олень: «Караван»'); eq(a.gold, 5 - 3 + 3, 'Караван: −3🪙, +1🪙 за каждое из 3 владений'); eq(a.turn.buysUsed, u0, 'способность не тратит действие');
+    ok((await E.houseAct(S, a)).ok, 'Олень: «Караван»'); eq(a.gold, 5 - 2 + 3, 'Караван (11.11: 2🪙): −2🪙, +1🪙 за каждое из 3 владений'); eq(a.turn.buysUsed, u0, 'способность не тратит действие');
     ok(/уже была/.test(E.houseActBlock(S, a) || ''), 'второй раз за ход — нельзя'); ok(!(await E.houseAct(S, a)).ok, 'второй раз — отказ');
-    a.turn = fresh(); a.gold = 2; ok(/Нужно 3/.test(E.houseActBlock(S, a) || ''), 'мало денег — нельзя'); eq(a.gold, 2, 'отказ — деньги на месте');
+    a.turn = fresh(); a.gold = 1; ok(/Нужно 2/.test(E.houseActBlock(S, a) || ''), 'мало денег — нельзя'); eq(a.gold, 1, 'отказ — деньги на месте');
     ok(/не ваш ход/.test(E.houseActBlock(S, b) || ''), 'не в свой ход — нельзя');
     const S2 = mk(['tA', 'tB']); ok(E.houseActBlock(S2, S2.players[0]), 'у тестового Дома способности нет'); }
-  { // Бык: «Внеурочная смена» — все целые Ремёсла приносят доход сейчас (+1 Цеха), руины — отстраиваются
-    const S = mk(['bull', 'owl']), [a] = S.players; a.turn.rolled = true; a.gold = D.HOUSES.bull.act.cost; // 11.6: 5🪙
-    est(S, a, 'field', 'mine'); ok(/Ремёсел/.test(E.houseActBlock(S, a) || ''), 'Бык: без Ремёсел — нельзя');
-    est(S, a, 'bull_tannery', 'shop'); const sh = a.estates[1]; sh.ruined = true; const exp = D.ESTATES.bull_tannery.inc + 1;
-    ok((await E.houseAct(S, a)).ok, 'Бык: «Внеурочная смена»'); eq(a.gold, exp, `Бык: Дубильня ${D.ESTATES.bull_tannery.inc}🪙 + Цеха 1🪙`); ok(!sh.ruined, 'Бык: руины Ремесла отстроены'); }
+  { // Бык (11.11): «Подработка» 1🪙 — +3🪙 за каждое ваше Ремесло (руины тоже считаются: Ремесло ваше)
+    const S = mk(['bull', 'owl']), [a] = S.players; a.turn.rolled = true; a.gold = D.HOUSES.bull.act.cost; eq(D.HOUSES.bull.act.cost, 1, 'Бык: «Подработка» за 1🪙');
+    est(S, a, 'field', 'mine'); ok((await E.houseAct(S, a)).ok, 'Бык: без Ремёсел способность можно, но толку нет'); eq(a.gold, 0, 'Бык: без Ремёсел — 0🪙');
+    a.turn = fresh(); a.turn.rolled = true; a.gold = 1; est(S, a, 'bull_tannery', 'shop', 'field');
+    ok((await E.houseAct(S, a)).ok, 'Бык: «Подработка»'); eq(a.gold, 6, 'Бык: 2 Ремесла — +6🪙'); }
+  { // «Внеурочная смена» (fire) осталась в движке — её проверяет блок про доход «прямо сейчас» ниже
+    ok(!Object.values(D.HOUSES).some(h => h.act && h.act.fx.some(op => op[0] === 'fire')), 'ни у одного Дома нет «Внеурочной смены» (11.11)'); }
+  { // Лев (11.11): «Приём» 1🪙 — следующая покупка на рынке дешевле на 2🪙; Волк: «Разведка» 1🪙 — +3⚔️ до конца хода
+    const S = mk(['lion', 'wolf']), [a, b] = S.players; a.turn.rolled = true; a.gold = 10; const id = 'spicer', p0 = E.priceOf ? E.priceOf(S, a, id) : null;
+    ok((await E.houseAct(S, a)).ok, 'Лев: «Приём»'); eq(a.gold, 9, 'Лев: «Приём» стоит 1🪙'); eq(a.turn.discount, 2, 'Лев: следующая покупка дешевле на 2🪙');
+    S.cur = 1; b.turn.rolled = true; b.gold = 1; const w0 = b.temp.war; ok((await E.houseAct(S, b)).ok, 'Волк: «Разведка»'); eq(b.temp.war - w0, 3, 'Волк: +3⚔️ до конца хода'); eq(b.gold, 0, 'Волк: «Разведка» стоит 1🪙');
+    ok(!D.HOUSES.wolf.act.needs, 'Волк: «Разведке» модуль не нужен'); }
+  { // цены способностей 11.11: все за 1–2🪙
+    for (const h in D.HOUSES) { const A = D.HOUSES[h].act; if (A) ok(A.cost >= 1 && A.cost <= 2, `${D.HOUSES[h].name}: «${A.name}» — ${A.cost}🪙`); }
+    eq(D.RULES.startGold + D.HOUSES.bear.gold, 9, 'Медведь: 9🪙 на старте (11.11)'); }
   { // Бык: Цеха (+1🪙 за Ремесло на броске) и наследник Гуннар (+2🪙 за каждые 2 Ремесла в начале хода)
     const S = mk(['bull', 'owl']), [a, b] = S.players; est(S, a, 'bull_tannery'); const g0 = a.gold; await RR(S, a, D.ESTATES.bull_tannery.n[0]); eq(a.gold - g0, D.ESTATES.bull_tannery.inc + 1, 'Цеха: Дубильня +1🪙');
     const S2 = mk(['owl', 'deer']), [c] = S2.players; c.lords = ['heir_bull']; est(S2, c, 'bull_tannery', 'shop', 'bull_forge'); await E.startOfTurn(S2, c); ok(S2.log.some(x => /за Ремёсла \+2\b/.test(x.t || x.text || '')), 'Гуннар: за 3 Ремесла +2🪙 в начале хода'); }
@@ -1268,8 +1288,8 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // Сова: Звёздный атлас — +1🪙 и переброс; Перо летописца — +2🪙
     const S = mk(), [a] = S.players; await fx(S, a, D.COURT.owl_atlas.fx); eq(a.gold, 21, 'Звёздный атлас: +1🪙'); eq(a.turn.rerolls, 1, 'Звёздный атлас: переброс');
     await fx(S, a, D.COURT.owl_quill.fx); eq(a.gold, 23, 'Перо летописца: +2🪙'); }
-  { // Солнце: «Восход» — карта и +1🪙 за ступень веры
-    const S = mk(), [a] = S.players; await fx(S, a, D.COURT.sun_dawn.fx); eq(a.hand.length, 1, 'Восход без веры: карта'); eq(a.gold, 20, 'Восход без веры: золота нет'); }
+  { // Солнце: «Восход» (11.11) — карта и +1🪙
+    const S = mk(), [a] = S.players; await fx(S, a, D.COURT.sun_dawn.fx); eq(a.hand.length, 1, 'Восход: карта'); eq(a.gold, 21, 'Восход: +1🪙'); }
   // ================= 11.6: бонус провинции =================
   R0.provCap = PROV_CAP;
   eq(R0.provPer, 1, 'бонус провинции: +1🪙 за владение'); eq(R0.provCap, 3, 'бонус провинции: не больше +3');
