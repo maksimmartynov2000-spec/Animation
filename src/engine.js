@@ -742,7 +742,7 @@ const Engine = (() => {
         case 'unseat': if (on(S, 'seats')) await doUnseat(S, p); break;
         // 11.5: порча — беда-проклятие a бьёт соперника сразу (Дом Ворона)
         case 'hex': {
-          const os = rivals(S, p, () => true);
+          const os = rivals(S, p, (o) => hexOk(S, o, a, b)); // 11.12: «Мор» с передышкой — только по тем, у кого нет Земли в руинах
           if (!os.length) break;
           let t = os[0];
           if (os.length > 1) { const ti = await ask(S, p, { type: 'target', kind: 'beda', beda: a, bkind: 'estate', hex: true, options: os.map(o => ({ i: o.i, gold: o.gold })) }); t = os.find(o => o.i === ti) || os[0]; }
@@ -1396,6 +1396,8 @@ const Engine = (() => {
   // HOUSES[h].act = { name, cost, fx, when?, needs?, text }: раз в ход, без траты действия, за cost🪙.
   // when: 'pre' — только до броска, 'post' — только после; needs — нужен модуль
   const houseActOf = (p) => { const H = p && D.HOUSES[p.house]; return (H && H.act) || null; };
+  // 11.12: порча с передышкой ('one') бьёт только того, у кого нет Земли в руинах и есть целая Земля
+  const hexOk = (S, o, a, b) => b !== 'one' || a !== 'blight' || (!o.estates.some(e => e.ruined && ES(e).t === 'land') && o.estates.some(e => !e.ruined && ruinable(e) && ES(e).t === 'land'));
   function houseActBlock(S, p) {
     const A = houseActOf(p);
     if (!A) return 'У вашего Дома нет активной способности';
@@ -1411,6 +1413,7 @@ const Engine = (() => {
     if (A.fx.some(op => op[0] === 'raidNow') && !p.estates.some(e => ES(e).t === 'raid')) return 'У вас нет 🟥 Набегов';
     if (A.fx.some(op => op[0] === 'fire') && !p.estates.some(e => ES(e).t === A.fx.find(op => op[0] === 'fire')[1] && !e.ruined)) return A.fx.find(op => op[0] === 'fire')[1] === 'craft' ? 'У вас нет 🟩 Ремёсел' : 'У вас нет 🟦 Земель';
     if (A.fx.some(op => op[0] === 'hex') && !opps(S, p).some(o => !miracleOn(o, 'bedaImmune'))) return 'Порча никого не возьмёт';
+    { const hx = A.fx.find(op => op[0] === 'hex'); if (hx && hx[2] === 'one' && !opps(S, p).some(o => hexOk(S, o, hx[1], hx[2]))) return 'У соперников уже есть Земля в руинах (или нет целых Земель)'; } // 11.12
     return null;
   }
   async function houseAct(S, p) {

@@ -55,7 +55,7 @@
     }
     const R = D.RULES, C = D.COURT, M = D.MODULES[key], B = D.BAN;
     const houses = Object.keys(D.HOUSES).filter(h => D.NEEDS.house[h] === key || (D.MODULES[D.NEEDS.house[h]] || {}).member === key).map(h => D.HOUSES[h]);
-    const houseLine = houses.length ? `<p class="mr-house"><b>Дом модуля:</b> ${houses.map(h => `${h.sigil} ${h.name} — ${lo(h.ability)}`).join(' ')}</p>` : '';
+    const houseLine = houses.length ? `<p class="mr-house"><b>Дом модуля:</b> ${houses.map(h => `${h.sigil} ${h.name} — ${lo(D.houseAbility ? D.houseAbility(Object.keys(D.HOUSES).find(k => D.HOUSES[k] === h)) : h.ability)}`).join(' ')}</p>` : '';
     let gist = '', adds = [], rules = [], exs = [], tips = [], with_ = [], qa = [];
     const price = `напечатанная на карте (11.2: скидки за значки нет)`;
     if (key === 'lords') {

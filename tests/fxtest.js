@@ -1281,6 +1281,22 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const ES = (e) => D.ESTATES[e.id], top = b.estates.filter(e => ES(e).t === 'land').sort((x, y) => ES(y).cost - ES(x).cost)[0];
     ok((await E.houseAct(S, a)).ok, 'Ворон: «Чёрный мор»'); ok(top.ruined && b.estates.filter(e => e.ruined).length === 1, 'Ворон: в руинах самая дорогая Земля соперника'); ok(!a.estates.some(e => e.ruined), 'Ворон: самого не задело');
     const S2 = mk(['raven', 'owl'], FULL.filter(k => k !== 'bad')); S2.players[0].gold = 9; ok(/Модуль/.test(E.houseActBlock(S2, S2.players[0]) || ''), 'Ворон: без «Бед» способности нет'); }
+  { // 11.12 (очередь 13): «Мор» с передышкой — не бьёт, пока у соперника есть Земля в руинах; шпионы против Ворона сильнее на 2
+    const S = mk(['raven', 'owl']), [a, b] = S.players; a.turn.rolled = true; a.gold = 10; est(S, b, 'field', 'mine', 'pasture');
+    eq(JSON.stringify(D.HOUSES.raven.act.fx), JSON.stringify([['hex', 'blight', 'one']]), 'Ворон (11.12): «Мор» с передышкой');
+    ok((await E.houseAct(S, a)).ok, 'Ворон: первый «Мор» — можно'); eq(b.estates.filter(e => e.ruined).length, 1, 'Ворон: одна Земля в руинах');
+    a.turn.houseAct = false; ok(/руинах/.test(E.houseActBlock(S, a) || ''), 'Ворон: пока у соперника Земля в руинах — «Мор» нельзя, с объяснением');
+    b.estates.forEach(e => { e.ruined = false; }); ok(!E.houseActBlock(S, a), 'Ворон: соперник починил — снова можно');
+    a.house = 'owl'; const g0 = E.guardOf(S, a); a.house = 'raven'; eq(E.guardOf(S, a) - g0, -2, 'Ворон (11.12): защита от шпионов −2');
+    ok(/сильнее на 2/.test(D.houseAbility('raven', (k) => k === 'spy')) && !/сильнее/.test(D.houseAbility('raven', (k) => k === 'bad')), 'Ворон: строка про шпионов — только со «Шпионажем»');
+    ok(/бьёт соперника без Земли в руинах/.test(D.fxText(D.HOUSES.raven.act.fx)), 'Ворон: текст «Мора» — с передышкой'); }
+  { // 11.12 (очередь 13): Лев — «Зависть» не забирает его знамён; «Похоть» и «Гнев» — как раньше
+    const S = mk(['owl', 'lion']), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.envied = true; b.vassals = ['fuller', 'grain']; S.courtRow = [SIN('envy')];
+    await E.buy(S, a, 'court', 0); ok(a.vassals.length === 0 && b.vassals.length === 2, 'Лев (11.12): «Зависть» не забирает его вассала');
+    ok(logHas(S, /Зависть: забрать нечего/), 'Лев: в журнале — забрать нечего');
+    const S2 = mk(['owl', 'lion']), [a2, b2] = S2.players; S2.cur = 0; a2.turn.rolled = true; b2.discard = ['spicer', 'collector', 'tax', 'scribe', 'tax', 'tax']; S2.courtRow = [SIN('lust')]; const h0 = a2.hand.length;
+    ans = (q) => (q.type === 'lustTake' ? [0, 1] : null); await E.buy(S2, a2, 'court', 0); ans = null; eq(a2.hand.length - h0, 2, 'Лев: «Похоть» его карты берёт, как раньше');
+    ok(/«Зависть» не забирает/.test(D.houseAbility('lion', (k) => k === 'sins')) && !/Зависть/.test(D.houseAbility('lion', () => false)), 'Лев: строка про «Зависть» — только с «Грехами»'); }
   { // Ворон: Вещие птицы — +4🪙 за беду, открытую покупкой соперника
     const S = mk(['owl', 'raven']), [a, b] = S.players; const gb = b.gold; S.bedaQ = [{ id: 'blight', kind: 'estate', by: 0 }]; await E.resolveBedas(S); eq(b.gold - gb, 4, 'Вещие птицы: +4🪙'); }
   { // Волк: Боевой клич — +2⚔️ в начале хода
