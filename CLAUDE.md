@@ -7,12 +7,13 @@
 - `npm install` (esbuild для сжатия; Playwright для тестов).
 - `npm run build` → `src/dist/*.html` и **`index.html` в корне** (корень сайта отмечен файлом `.pretendenty-site`).
 - После любой правки исходников пересобрать и закоммитить `index.html` вместе с исходниками — иначе на сайте ничего не изменится.
+- «Учебник» — `tutorial.html` в корне, собирается той же командой (`src/tutorial.js`: тексты из данных игры и `modrules.js`); снимки — `tutorial/`. Коммитить вместе с `index.html`.
 - `index.html` должен оставаться меньше 2 МБ (сейчас ~1,62 МБ). Рисунки в нём сжаты (DEFLATE + base64) и распаковываются при запуске — `src/inflate.js`.
 
 ## Выпуск версии
 1. Поднять `VERSION` в `src/ui.js` (например 10.7 → 10.8), в комментарии — что нового.
 2. Добавить раздел в `src/REDESIGN.md` (что и зачем поменяли).
-3. Собрать и проверить (ниже).
+3. Собрать и проверить (ниже). Перед проверкой — `npm run tutorial`: заново снимает игру для «Учебника» (`tutorial.html`, `tutorial/*.jpg`; около минуты). Тест `tutpage` падает, если снимки сделаны на старой версии.
 4. Ветка и PR с понятным описанием на русском; в описании — итог `npm run check`.
 5. **Мердж — только когда владелец попросит** («мерджи»). Перед мерджем — одно короткое уточнение: номер PR и что в нём
    (например: «Мерджу PR 4: команда проверки и правила в CLAUDE.md — да?»). Владелец отвечает «да» — смержить и сразу проверить сайт (ниже).
@@ -25,7 +26,7 @@
   или список упавших, полные логи — в `.work/check/`. Идёт около 15 минут. По ходу работы — `npm run check -- quick` (несколько минут)
   или только нужные тесты: `npm run check -- info cards`. Новый основной тест — добавить в список `FULL` в `tests/check.js`.
 - `npm run test:engine` — движок: каждое свойство карт (должно быть «0 не прошли»).
-- Браузерные тесты (Playwright): при необходимости `npx playwright install chromium`, затем `python3 tests/make-page.py` и `node tests/<имя>.js`. Основные: `info.js`, `cardfit.js` (все карты помещаются — со шрифтами игры), `kb.js`, `buy.js i15|mini|mac`, `buy2.js`, `handplay.js`, `faith.js i15|mini|mac`, `tab.js i15|mini`, `tut.js i15|mini`, `fly.js`, `head.js`, `headbig.js`, `cards.js`, `upd.js`, `prefs.js`, `save.js`, `catalog.js`, `curses.js`, `sins.js`, `rituals.js`, `hints.js`, `houses.js`, `prov.js`, `anom.js`, `cset.js`, `upkeep.js`, `split.js`, `bans.js`, `pair.js`, `net2.js`, `netwin.js`, `table3.js`, `standalone.js`, `smooth.js` (тест плавности на «Проверке устройства»). Прогон целой партии: `node tests/monkey.js games=1 turns=100` (размер окна — `w= h=`). Скриншоты и рабочие файлы — в `.work/`.
+- Браузерные тесты (Playwright): при необходимости `npx playwright install chromium`, затем `python3 tests/make-page.py` и `node tests/<имя>.js`. Основные: `info.js`, `cardfit.js` (все карты помещаются — со шрифтами игры), `kb.js`, `buy.js i15|mini|mac`, `buy2.js`, `handplay.js`, `faith.js i15|mini|mac`, `tab.js i15|mini`, `tut.js i15|mini`, `fly.js`, `head.js`, `headbig.js`, `cards.js`, `upd.js`, `prefs.js`, `save.js`, `catalog.js`, `curses.js`, `sins.js`, `rituals.js`, `hints.js`, `houses.js`, `prov.js`, `anom.js`, `cset.js`, `upkeep.js`, `split.js`, `bans.js`, `pair.js`, `net2.js`, `netwin.js`, `table3.js`, `standalone.js`, `smooth.js` (тест плавности на «Проверке устройства»), `tutpage.js` («Учебник»). Прогон целой партии: `node tests/monkey.js games=1 turns=100` (размер окна — `w= h=`). Скриншоты и рабочие файлы — в `.work/`.
 - Главные устройства: iPhone 15 (393×852) и iPad mini (744×1133); ещё iPhone 12 Pro Max, iPad 11", MacBook (1512×900), любая ориентация. Настоящий Safari в песочнице не проверить — для этого в игре есть «Меню → Проверка устройства» (отчёт одной кнопкой; во время партии там же — «Тест плавности» и замер кадров в партиях).
 
 ## Как работать с владельцем

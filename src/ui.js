@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.12'; // Очередь 13: Лев — «Зависть» не забирает знамён; Ворон — «Мор» с передышкой, шпионы против него сильнее на 2. 11.11 — Очередь 12: «Грехи» — свой модуль, «Вера» спрятана; способности Домов за 1–2🪙; Медведь 10🪙 на старте; Солнце — праведники против грехов; Целестин — наказания грехов на вас не действуют
+  const VERSION = '11.13'; // Очередь 15: «Учебник» — своя страница сайта tutorial.html со снимками игры; центр стола на iPhone не налезает. 11.12 — Очередь 13: Лев — «Зависть» не забирает знамён; Ворон — «Мор» с передышкой, шпионы против него сильнее на 2. 11.11 — Очередь 12: «Грехи» — свой модуль, «Вера» спрятана; способности Домов за 1–2🪙; Медведь 10🪙 на старте; Солнце — праведники против грехов; Целестин — наказания грехов на вас не действуют
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -2614,6 +2614,7 @@
   function placeOverlays(b) {
     const c = b.querySelector(':scope > .center'), o = b.querySelector(':scope > .tiles.foe');
     if (!c || !o) return;
+    fitCenter(c);
     const cr = c.getBoundingClientRect();
     const st = document.documentElement.style, px = (v) => Math.round(v) + 'px';
     const land = b.classList.contains('land');
@@ -2623,6 +2624,21 @@
     const vals = { '--c-top': px(cr.top), '--c-h': px(cr.height), '--c-left': px(cr.left), '--c-w': px(cr.width), '--o-top': px(oTop), '--o-h': px(mt.getBoundingClientRect().bottom - oTop - 12), '--sw': px(clampN(cr.height * 0.44, 56, 92) * (land ? 0.9 : 1)) };
     for (const k in vals) if (st.getPropertyValue(k) !== vals[k]) st.setProperty(k, vals[k]);
     placeToken(b);
+  }
+  // 11.13: невысокий центр стола (iPhone, вдвоём): строки «Ваш ход», кубики и доход налезали друг на друга.
+  // Не помещается — сначала прячем пояснение (.why, оно есть в журнале), потом ужимаем кубики.
+  function fitCenter(c) {
+    const need = () => {
+      const cs = getComputedStyle(c), kids = [...c.children].filter(x => x.offsetParent !== null);
+      let h = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + (parseFloat(cs.rowGap) || 0) * Math.max(0, kids.length - 1);
+      for (const k of kids) h += k.classList.contains('cmid') ? Math.max(0, ...[...k.children].map(x => x.offsetHeight)) : k.offsetHeight;
+      return h;
+    };
+    c.classList.remove('tight', 'tight2');
+    const room = c.clientHeight;
+    if (!room || need() <= room) return;
+    c.classList.add('tight');
+    if (need() > room) c.classList.add('tight2');
   }
   // жетон хода лежит у герба того, кто ходит, и переезжает через стол, когда ход переходит
   function placeToken(b) {

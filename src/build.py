@@ -149,7 +149,7 @@ img {{ max-width: 100%; }}
 <div id="sheet-root"></div>
 <script>
 // Картинки игры (SVG) встроены в файл, чтобы для игры хватало одного index.html.
-window.PRETENDENTY_LINKS = {{}}; // ссылки на учебник и каталог на claude.ai здесь не нужны
+window.PRETENDENTY_LINKS = {{ tutorial: 'tutorial.html' }}; // 11.13: «Учебник» — своя страница сайта рядом с игрой (src/tutorial.js); каталог на claude.ai здесь не нужен
 // игра по сети: публичные MQTT-брокеры (список можно поменять в настройках игры)
 window.PRETENDENTY_NET = {{ brokers: ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://broker.hivemq.com:8884/mqtt'] }};
 // рисунки сжаты (DEFLATE + base64) и распаковываются здесь один раз; общие куски — в словаре: «~x» в рисунке — это ASSET_DICT.x
@@ -186,6 +186,10 @@ if (root.parent/'.pretendenty-site').exists():
     print('index.html в корне сайта обновлён')
 js, css = js_src, css_src
 print('index.html', len(standalone.encode('utf-8'))//1024, 'KB, картинок', len(assets))
+
+# 11.13: «Учебник» — tutorial.html рядом с index.html; снимки tutorial/*.jpg делает npm run tutorial
+import subprocess
+subprocess.run(['node', str(root/'tutorial.js')], check=True)
 
 # ---------- публикация на claude.ai: тот же фрагмент, что velikie-doma.html, но картинки встроены (без отдельных файлов) ----------
 asset_script = f'''<script>
