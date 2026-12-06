@@ -160,7 +160,7 @@ const DATA = (() => {
     piratecove: { name: 'Пиратская бухта', n: [5, 7], t: 'raid', inc: 2, cost: 3, p: 'S', house: 'serpent' }, // v10.27: без ⚔️
     apiary: { name: 'Пасека', n: [1], t: 'land', inc: 1, cost: 1, p: 'W', house: 'bear' }, // v10.27: на 1 (было на 1 и 4)
     meadery: { name: 'Ягодная поляна', n: [2], t: 'land', inc: 1, cost: 2, p: 'W', house: 'bear' }, // v10.27: на 2 (было на 2 и 5)
-    sacredgrove: { name: 'Священная роща', n: [3], t: 'land', inc: 0, temp: { faith: 2 }, cost: 3, p: 'W', sym: 'faith', house: 'bear' },
+    sacredgrove: { name: 'Священная роща', n: [3], t: 'land', inc: 0, cost: 3, p: 'W', sym: 'faith', house: 'bear' }, // 11.10: без +2🕯 до конца хода
     royalgarden: { name: 'Королевский сад', n: [1], t: 'craft', inc: 1, fairCourt: 1, cost: 1, p: 'S', house: 'lion' },
     palacekitchen: { name: 'Дворцовая кухня', n: [3], // 11.6: на 3 (было 2–3)
       t: 'craft', per: 'hand', perN: 1, cost: 2, p: 'S', house: 'lion' },
@@ -178,7 +178,7 @@ const DATA = (() => {
     bull_guild: { name: 'Цеховой двор', n: [6, 8], t: 'land', inc: 2, cost: 3, p: 'N', sym: 'trade', walls: 2, house: 'bull' },
     raven_nest: { name: 'Воронье гнездо', n: [1, 2], t: 'land', inc: 2, cost: 1, p: 'W', house: 'raven' },
     raven_gallows: { name: 'Висельный холм', n: [3, 4, 5], t: 'raid', inc: 3, cost: 2, p: 'W', house: 'raven' },
-    raven_tower: { name: 'Чёрная башня', n: [6, 8], t: 'land', inc: 3, temp: { int: 2 }, cost: 3, p: 'W', sym: 'int', walls: 2, house: 'raven' },
+    raven_tower: { name: 'Чёрная башня', n: [6, 8], t: 'land', inc: 3, temp: { int: 2 }, cost: 3, p: 'W', walls: 2, house: 'raven' }, // 11.10: без значка 🔗 (очередь 11, src/BALANCE.md)
   };
 
   const ROLES = {
@@ -334,7 +334,7 @@ const DATA = (() => {
     bull_hammer: { name: 'Молот и наковальня', role: 'knight', cost: 0, sig: true, fx: [['goldPerCraft', 1], ['temp', 'war', 1]] },
     bull_yoke: { name: 'Воловья упряжка', role: 'merchant', cost: 0, sig: true, fx: [['draw', 1], ['discount', 2]] },
     raven_omen: { name: 'Дурное знамение', role: 'spy', cost: 0, sig: true, fx: [['levy', 1], ['draw', 1]] },
-    raven_flock: { name: 'Стая воронов', role: 'spy', cost: 0, sig: true, fx: [['spy', 2, 'steal', 2]] },
+    raven_flock: { name: 'Стая воронов', role: 'spy', cost: 0, sig: true, fx: [['spy', 2, 'steal', 3]] }, // 11.10: крадёт 3🪙 (было 2)
   };
 
   // ---------- Дома ----------
@@ -386,8 +386,8 @@ const DATA = (() => {
     lion: {
       name: 'Дом Льва', short: 'Львы', gen: 'Львов', dat: 'Львам', sigil: '🦁', path: 'Двор', dir: 'trade',
       about: 'Столичная знать: приёмы, посольства, большой двор. Герб — золотой лев.',
-      ability: 'Купленная карта двора сразу идёт в руку — её можно сыграть в тот же ход.',
-      mods: { courtToHand: 1 }, gold: 0, // 11.6: 3 (было 5) — бонус провинции усилил кухню и сад; 11.9: 0
+      ability: 'Купленная карта двора сразу идёт в руку — её можно сыграть в тот же ход. Шпионы против вас слабее на 2.',
+      mods: { courtToHand: 1, guard: 2 }, gold: 0, // 11.10: защита от шпионов +2 (очередь 11) // 11.6: 3 (было 5) — бонус провинции усилил кухню и сад; 11.9: 0
       act: { name: 'Аудиенция', cost: 5, fx: [['fairCourt', 1]] }, // 11.9: 5🪙 (было 2) — с исправленной оценкой бот берёт её почти каждый ход: это главная сила Льва
       deck: ['collector', 'lion_pride', 'lion_grace'], estates: ['royalgarden', 'palacekitchen', 'throneroom'], heir: 'heir_lion', courtier: 'steward',
     },
@@ -607,13 +607,13 @@ const DATA = (() => {
       rite: { name: 'Боевой клич', fx: [['temp', 'war', 2], ['gold', 1]] }, oath: 'no_craft', oathText: 'Нельзя покупать 🟩 Ремёсла.',
       cards: ['orderbanner', 'ordershield'] },
     grain: { name: 'Мать-Земля', icon: '🌾', dir: 'trade', theme: 'Земли',
-      req: { k: 'est', t: 'land', n: 3 }, reqText: 'у вас 3 🟦 Земли',
+      req: { k: 'est', t: 'land', n: 4 }, reqText: 'у вас 4 🟦 Земли', // 11.10: 4 (было 3) — не с первого хода
       mods: { blueBonus: 1 }, mods2: { freeLandBuy: 1 }, mods3: { blueBonus: 1 },
       text: '🟦 Земли приносят +1🪙.', text2: 'Раз в ход 🟦 Землю можно купить, не тратя действие.', text3: '🟦 Земли приносят ещё +1🪙.',
       rite: { name: 'Удобрить поле', fx: [['landUp', 1]] }, oath: 'no_raid', oathText: 'Нельзя покупать 🟥 Набеги.',
       cards: ['reaper', 'miller'] },
     flame: { name: 'Святой Горн', icon: '🔥', dir: 'trade', theme: 'Ремёсла',
-      req: { k: 'est', t: 'craft', n: 2 }, reqText: 'у вас 2 🟩 Ремесла',
+      req: { k: 'est', t: 'craft', n: 3 }, reqText: 'у вас 3 🟩 Ремесла', // 11.10: 3 (было 2) — не с первого хода
       mods: { greenBonus: 1 }, mods2: { craftIncome: 1 }, mods3: { craftAny: 1 },
       text: '🟩 Ремёсла приносят +1🪙.', text2: 'В начале хода +1🪙 за каждые 2 ваших 🟩 Ремесла.', text3: '🟩 Ремёсла приносят доход и в чужой ход.',
       rite: { name: 'Раздуть горн', fx: [['goldPerCraft', 1]] }, oath: 'no_land', oathText: 'Нельзя покупать 🟦 Земли.',

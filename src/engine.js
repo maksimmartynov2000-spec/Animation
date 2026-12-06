@@ -1413,9 +1413,9 @@ const Engine = (() => {
   async function houseAct(S, p) {
     const why = houseActBlock(S, p);
     if (why) return { ok: false, why };
-    const A = houseActOf(p), H = D.HOUSES[p.house];
+    const A = houseActOf(p);
     p.gold -= A.cost; p.turn.houseAct = true;
-    log(S, `${H.sigil} ${nm(p)}: «${A.name}» (способность Дома) — −${A.cost}🪙`, p.i, 'gold');
+    log(S, `${nm(p)}: «${A.name}» (способность Дома) — −${A.cost}🪙`, p.i, 'gold');
     const g0 = p.gold;
     p.turn.trashLabel = `«${A.name}»`;
     try { await applyFx(S, p, A.fx, { houseAct: p.house }); } finally { p.turn.trashLabel = ''; }
