@@ -684,7 +684,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     for (const id of ['chamberlain', 'revels', 'augur', 'gatekeeper', 'huntsman', 'cupbearer', 'confessor', 'gossip']) eq(all.filter(x => x === id).length, 1, `«${D.COURT[id].name}» — 1 копия в колоде двора`);
     ok(!E.on(S, 'seats') && !E.on(S, 'holds'), 'модулей «Придворные» и «Твердыни» нет'); }
   // v9.1: правки баланса по «Совету»
-  { const R = D.RULES; eq(R.baseWalls, 8, 'стены замка 🧱8'); eq(D.COURT.guildmaster.cost, 7, 'Старшина гильдии — 7🪙'); eq(D.BAN.heir_deer.cost, 27, 'Элинор — 27🪙 (11.2: −4)'); eq(D.BAN.oberon.mods.blueBonus, 2, 'Оберон: Земли +2 (11.2)');
+  { const R = D.RULES; eq(R.baseWalls, 8, 'стены замка 🧱8'); eq(D.COURT.guildmaster.cost, 7, 'Старшина гильдии — 7🪙'); eq(D.BAN.heir_deer.cost, 54, 'Элинор — 54🪙 (11.2: 27; 11.15: цены знамён ×2)'); eq(D.BAN.oberon.mods.blueBonus, 2, 'Оберон: Земли +2 (11.2)');
     eq(R.startGold + D.HOUSES.lion.gold, 3, 'Львы: 3🪙 на старте (11.9)'); eq(R.startGold + D.HOUSES.bear.gold, 10, 'Медведи: 10🪙 (11.11)'); eq(R.startGold + D.HOUSES.owl.gold, 4, 'Совы: 4🪙'); eq(R.startGold + D.HOUSES.serpent.gold, 10, 'Змеи: 10🪙');
     eq(D.COURT.bookman.seat.mods.lordIncome, 3, 'Книжник (v10.27): +3🪙 за каждого лорда и великого'); eq(D.COURT.steward.seat.mods.startGold, 4, 'Гофмейстер (v10.27): +4🪙'); ok(!D.COURT.seneschal.seat.mods.courtCheap && D.COURT.seneschal.seat.mods.startGold === 1, 'Сенешаль: +1🪙 вместо скидки'); }
   { const S = mk(), [a] = S.players; eq(E.walls(S, a), 8, 'у каждого от замка 🧱8'); }
@@ -1035,6 +1035,14 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { const S = mk(), [a] = S.players; a.gold = 0; a.turn.played = ['scribe', 'sappers', 'eavesdrop', 'almoner']; a.hand = ['lion_pride']; await E.play(S, a, 0); eq(a.gold, 5, 'Прайд: все 5 ролей — +5🪙'); }
   { const S = mk(), [a] = S.players; a.gold = 0; a.turn.played = ['tax', 'tax']; await fx(S, a, [['goldPerPlay', 1]]); eq(a.gold, 2, 'goldPerPlay (конструктор): +1🪙 за каждую сыгранную карту'); }
   { const S = mk(), [a] = S.players; await fx(S, a, D.COURT.lion_grace.fx); eq(a.turn.fairCourt, 1, 'Королевская милость: карта двора без траты действия'); }
+  { // 11.15: Старшина гильдии — +1 действие только на покупку владения
+    const S = mk(), [a] = S.players; S.cur = 0; a.turn = fresh(); a.turn.rolled = true; a.gold = 60; const b0 = E.buysLeft(S, a);
+    await fx(S, a, D.COURT.guildmaster.fx); eq(a.turn.estateBuys, 1, 'Старшина: +1 действие на владение'); eq(E.buysLeft(S, a), b0, 'Старшина: общих действий не прибавил');
+    ok(/только на покупку владения/.test(D.fxText(D.COURT.guildmaster.fx)), 'Старшина: текст карты');
+    a.turn.buysUsed = b0; S.courtRow = ['scribe', 'scribe', 'scribe', 'scribe']; S.estateRow = ['field', 'field'];
+    eq(E.fairOf(S, a, 'estate', 'field'), 'estbuy', 'Старшина: владение — за особое действие'); ok(!(await E.buy(S, a, 'court', 0)).ok, 'Старшина: карту двора за него не купить');
+    const n0 = a.estates.length, u0 = a.turn.buysUsed; ok((await E.buy(S, a, 'estate', 0)).ok && a.estates.length === n0 + 1, 'Старшина: владение куплено без общего действия');
+    ok(a.turn.estateBuys === 0 && a.turn.buysUsed === u0, 'Старшина: потрачено действие на владение, общие не тронуты'); ok(!(await E.buy(S, a, 'estate', 0)).ok, 'Старшина: второе владение — уже нельзя'); }
   { // Шёпот розы: удача — случайная карта из руки соперника — вам в руку
     const S = mk(), [a, b] = S.players; a.temp.int = 60; b.hand = ['spicer']; ans = (q) => (q.type === 'target' ? 1 : q.type === 'buyoff' ? false : null);
     await fx(S, a, D.COURT.rose_whisper.fx, { card: 'rose_whisper' }); ans = null; ok(a.hand.includes('spicer') && !b.hand.length, 'Шёпот розы: карта из руки соперника — у вас'); }
@@ -1248,7 +1256,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // Странники: ряд из 3, наём за действие и по цене на карте, не больше 2, не в счёт цели; содержание — каждый своё
     const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.turn.buys = 5; b.lords = ['guillaume'];
     ok(Array.isArray(S.wRow) && S.wDeck.length > 0, 'странники: колода и ряд есть'); S.wRow = ['w_scribe', 'w_monk', 'w_jester'];
-    a.temp.trade = 10; a.temp.faith = 10; const ga = a.gold, gb = b.gold, r0 = E.regCount(a), u0 = a.turn.buysUsed;
+    a.temp.trade = 10; a.temp.faith = 10; a.gold = 100; const ga = a.gold, gb = b.gold, r0 = E.regCount(a), u0 = a.turn.buysUsed;
     ok((await E.hire(S, a, 'w_scribe')).ok, 'странник: наём'); eq(ga - a.gold, D.BAN.w_scribe.cost, 'странник: цена — напечатанная, без скидок'); eq(b.gold, gb, 'странник: Гильом за него не берёт');
     eq(E.regCount(a), r0, 'странник: не в счёт цели'); eq(a.turn.buysUsed - u0, 1, 'странник: тратит действие'); ok(a.wand.includes('w_scribe') && S.wRow.length === 3 && !S.wRow.includes('w_scribe'), 'странник: ряд пополнился');
     ok((await E.hire(S, a, 'w_monk')).ok, 'второй странник'); const why = E.hireBlock(S, a, 'w_jester'); ok(/больше нельзя/.test(why || ''), 'третьего странника — нельзя');

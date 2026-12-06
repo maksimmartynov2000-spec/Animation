@@ -11,7 +11,7 @@ const RULES11 = (() => {
   // параметры эффекта: n — число, n? — необязательное число, sym — значок направления, card — карта двора,
   // etype — вид владения, spyfx — что даёт удачный шпионаж, flag? — особая цель разрушения
   const OPS = {
-    gold: 'n', draw: 'n', temp: 'sym n', buys: 'n', discount: 'n', regDiscount: 'n', reroll: 'n', fairCourt: 'n',
+    gold: 'n', draw: 'n', temp: 'sym n', buys: 'n', estateBuys: 'n', discount: 'n', regDiscount: 'n', reroll: 'n', fairCourt: 'n',
     goldIfFaith: 'n', goldPerCraft: 'n n?', goldPerRaid: 'n n?', goldPerLand: 'n n?', goldPerProv: 'n n?', goldPerSym: 'sym n n?',
     goldPerBanner: 'n', envyGold: 'n', goldPerSin: 'n', goldPerEstate: 'n', goldPerPlay: 'n', goldPerRole: 'n', goldPerCapture: 'n n', perPlayed: 'card n', stageGold: 'n',
     drawPerStage: 'n', drawPerSym: 'sym n', siege: 'n', raze: 'n n? flag?', spy: 'n spyfx n?', ambush: 'n', levy: 'n', forage: 'sym n', board: 'n',

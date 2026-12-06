@@ -700,6 +700,7 @@ const Engine = (() => {
         case 'goldPerLand': p.gold += Math.min(CAP(b), est('land') * a); break;
         case 'goldPerProv': { const n = new Set(p.estates.filter(e => !e.ruined).map(e => ES(e).p).filter(Boolean)).size; p.gold += Math.min(CAP(b), n * a); break; }
         case 'buys': p.turn.buys += a; break;
+        case 'estateBuys': p.turn.estateBuys = (p.turn.estateBuys || 0) + a; break; // 11.15: Старшина гильдии — действие только на покупку владения
         case 'discount': p.turn.discount += a; break;
         case 'stageGold': { const st = faithsOf(S, p).length && faithActive(S, p) ? faithStage(S, p) : 0; if (st) { p.gold += a * st; log(S, `   +${a * st}🪙 за ступени веры (${st})`, p.i, 'gold'); } else log(S, `   Веры нет — ступеней нет`, p.i, 'quiet'); break; }
         case 'perPlayed': { const n = playedOf(p).filter(id => id === a).length; if (n) { p.gold += n * b; log(S, `   +${n * b}🪙 за сыгранные «${D.COURT[a].name}»`, p.i, 'gold'); } break; } // Сборщик податей
@@ -2271,6 +2272,7 @@ const Engine = (() => {
     if (fm > 0 && !p.turn.cheapUsed && def.cost <= fm && (src === 'court' || !m.fairCourt)) return 'cheap';
     if (src === 'basic' && !def.fixed && (m.freeBasic || 0) > 0 && !p.turn.basicUsed) return 'basic';
     if (src === 'court' && (p.turn.fairCourt || 0) > 0) return 'turn';
+    if (isEstate && (p.turn.estateBuys || 0) > 0) return 'estbuy'; // 11.15: действие только на владение
     if (src === 'court' && (m.freeCourtBuy || 0) > 0 && !p.turn.freeCourtUsed) return 'court';
     if (isEstate && estFairSlot(S, p, def)) return 'estate';
     if ((m.fairAny || 0) > 0 && !p.turn.fairAnyUsed && !def.sin) return 'any'; // чудо «Вечная ярмарка»
@@ -2317,7 +2319,7 @@ const Engine = (() => {
     const freeX = !sinBuy && !freeC && fm > 0 && !p.turn.cheapUsed && def.cost <= fm && (src === 'court' || !mods(S, p).fairCourt); // «Ярмарка» Оленей — по напечатанной цене
     const freeB = !freeC && !freeX && src === 'basic' && !def.fixed && (mods(S, p).freeBasic || 0) > 0 && !p.turn.basicUsed;
     // «Ярмарка» с карты двора (Оруженосец, Шептун, Послушник): на этот ход, тратится первой
-    const freeT = !sinBuy && !freeC && !freeX && !freeB && src === 'court' && (p.turn.fairCourt || 0) > 0;
+    const freeT = (!sinBuy && !freeC && !freeX && !freeB && src === 'court' && (p.turn.fairCourt || 0) > 0) || (!freeC && !freeX && !freeB && isEstate && (p.turn.estateBuys || 0) > 0); // 11.15: и действие Старшины гильдии — только на владение
     // бароны: Мартин Скупой — карта двора без действия, Леопольд Миротворец — владение без действия (раз в ход)
     const freeL = !sinBuy && !freeC && !freeX && !freeB && !freeT && src === 'court' && (mods(S, p).freeCourtBuy || 0) > 0 && !p.turn.freeCourtUsed;
     const estSlot = isEstate ? estFairSlot(S, p, def) : null;
@@ -2332,7 +2334,7 @@ const Engine = (() => {
     if (freeC) p.turn.courtBought = (p.turn.courtBought || 0) + 1;
     else if (freeX) p.turn.cheapUsed = true;
     else if (freeB) p.turn.basicUsed = true;
-    else if (freeT) p.turn.fairCourt--;
+    else if (freeT) { if (isEstate) p.turn.estateBuys--; else p.turn.fairCourt--; }
     else if (freeP) p.turn.extraBuy--;
     // бесплатную покупку барона тратим, только когда действия кончились — так игрок не теряет её зря
     else if (freeL && buysLeft(S, p) <= 0) p.turn.freeCourtUsed = true;
@@ -2342,7 +2344,7 @@ const Engine = (() => {
     else if (freeA) p.turn.fairAnyUsed = true;
     else if (freeS) p.turn.lastFair = false;
     else { p.turn.buysUsed++; if (src === 'court') p.turn.courtPaid = true; p.turn.lastFair = false; }
-    if (freeC || freeX || freeB || freeT || freeL || freeE || freeA) p.turn.lastFair = true;
+    if (freeC || freeX || freeB || (freeT && !isEstate) || freeL || freeE || freeA) p.turn.lastFair = true;
     if (def.bad || def.sin) { /* проклятие — сразу подбрасывают сопернику; грех — ложится перед покупателем (takeSin ниже) */ }
     else if (isEstate) { p.estates.push({ uid: S.uid++, id }); const lb = def.t === 'land' ? Math.min(mods(S, p).landBuyGold || 0, Math.max(0, price - 1)) : 0; /* как скидка: Земля не дешевле 1🪙 */ if (lb) { p.gold += lb; log(S, `   ${nm(p)}: Лесничий возвращает ${lb}🪙 за новую Землю`, p.i, 'gold'); } } else if (freeT) gainCourt(S, p, id); /* «Ярмарка» с карты двора: купленное — в сброс (11.0 — в колоду) */ else if (mods(S, p).courtToHand) p.hand.push(id); else if (R.courtToTop) p.deck.push(id); else gainCourt(S, p, id);
     if (top) (src === 'estate' ? S.estateDeck : S.courtDeck).pop();
@@ -3361,6 +3363,7 @@ const Engine = (() => {
           case 'buys': v += 1; break;
           case 'discount': v += a * 0.6; break;
           case 'fairCourt': v += a * 1.4; break;
+          case 'estateBuys': v += a * 0.9; break; // 11.15: чуть меньше, чем любое действие
           case 'stageGold': v += faithsOf(S, p).length ? a * faithStage(S, p) : 0; break;
           case 'perPlayed': v += (p.turn && p.turn.played && p.turn.played.includes(a)) ? b * p.turn.played.filter(id => id === a).length : b * Math.max(0.6, Math.min(3, p.hand.concat(p.deck).filter(id => id === a).length / Math.max(1, p.hand.length + p.deck.length) * 3)); break;
           case 'regDiscount': v += a * 0.7; break;
@@ -4319,6 +4322,12 @@ const Engine = (() => {
         const cb = this.bestPurchase(S, p, Infinity, 'court');
         if (!cb || !this.okToSpend(S, p, cb.price)) break;
         const r = await buy(S, p, cb.src, cb.key); if (!r.ok) break; await pause(S, 'buy');
+      }
+      // 11.15: действие Старшины гильдии — только на покупку владения
+      for (let g4 = 0; g4 < 4 && (p.turn.estateBuys || 0) > 0 && S.winner === null; g4++) {
+        const eb = this.bestPurchase(S, p, Infinity, 'estate');
+        if (!eb || !this.okToSpend(S, p, eb.price)) break;
+        const r = await buy(S, p, eb.src, eb.key); if (!r.ok) break; await pause(S, 'buy');
       }
       // бароны: бесплатная покупка карты двора (Мартин) и владения (Леопольд)
       for (const [flag, used, isEst] of [['freeCourtBuy', 'freeCourtUsed', false], ['freeLandBuy', 'freeLandUsed', 'land'], ['freeRaidBuy', 'freeRaidUsed', 'raid'], ['freeEstateBuy', 'freeEstUsed', true]]) {
