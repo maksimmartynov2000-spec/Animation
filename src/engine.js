@@ -750,7 +750,7 @@ const Engine = (() => {
           log(S, `   Порча «${def.name}» на ${nmD(t)}: ${def.badText}`, p.i, 'beda');
           if (miracleOn(t, 'bedaImmune')) { log(S, `   ${miracleName('bedaImmune')}: беда ${nmG(t)} не трогает`, t.i, 'quiet'); break; }
           t.stats.bedaHits = (t.stats.bedaHits || 0) + 1;
-          const res = bedaHit(S, t, { kind: 'estate', id: a, cheap: b === 'cheap', any: b === 'any', one: b === 'one' }); // очередь 13 (замеры): b = 'cheap' — Неурожай бьёт самую дешёвую Землю, 'any' — самое дорогое владение любого вида, 'one' — только если у соперника нет Земли в руинах
+          const res = bedaHit(S, t, { kind: 'estate', id: a, cheap: b === 'cheap', any: b === 'any' || b === 'oneAny', one: b === 'one' || b === 'oneAny' }); // очередь 13 (замеры): b = 'cheap' — Неурожай бьёт самую дешёвую Землю, 'any' — самое дорогое владение любого вида, 'one' — только если у соперника нет Земли в руинах
           emit(S, 'beda', Object.assign({ p: t.i, id: a, kind: 'estate', by: p.i, hex: true, redirect: true }, res));
           break;
         }
@@ -1397,7 +1397,8 @@ const Engine = (() => {
   // when: 'pre' — только до броска, 'post' — только после; needs — нужен модуль
   const houseActOf = (p) => { const H = p && D.HOUSES[p.house]; return (H && H.act) || null; };
   // 11.12: порча с передышкой ('one') бьёт только того, у кого нет Земли в руинах и есть целая Земля
-  const hexOk = (S, o, a, b) => b !== 'one' || a !== 'blight' || (!o.estates.some(e => e.ruined && ES(e).t === 'land') && o.estates.some(e => !e.ruined && ruinable(e) && ES(e).t === 'land'));
+  const hexOk = (S, o, a, b) => a !== 'blight' || (b === 'oneAny' ? !o.estates.some(e => e.ruined && !ES(e).fixed && !ES(e).bad) && o.estates.some(e => !e.ruined && !ES(e).fixed && !ES(e).bad) // очередь 14 (замеры): «Мор» — любое владение, по одному
+    : b !== 'one' || (!o.estates.some(e => e.ruined && ES(e).t === 'land') && o.estates.some(e => !e.ruined && !ES(e).fixed && !ES(e).bad && ES(e).t === 'land')));
   function houseActBlock(S, p) {
     const A = houseActOf(p);
     if (!A) return 'У вашего Дома нет активной способности';
@@ -1688,6 +1689,24 @@ const Engine = (() => {
     await resolveRoll(S, p, total, { dbl, own: true });
     await fire(S, 'roll', { p, vals, total, own: true }); // замыслы — только свои
   }
+  // очередь 14 (замеры, по умолчанию выключено): свойство Дома raidSticky — его 🟥 Набеги срабатывают и на броске соперника до переброса
+  function stickyRaids(S, a, r) {
+    const ev = [];
+    for (const o of opps(S, a)) {
+      const m = mods(S, o);
+      if (!m.raidSticky || cursed(o, 'bandits')) continue;
+      for (const e of o.estates) {
+        const d = ES(e);
+        if (d.t !== 'raid' || e.ruined || !d.n || !d.n.includes(r)) continue;
+        const amt = a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) + provB(m, d) - (mods(S, a).raidShield || 0)), a.gold);
+        if (amt > 0) { a.gold -= amt; o.gold += amt; o.stats.raidInc += amt; ev.push({ to: o.i, from: a.i, amt, src: `${d.name} · до переброса`, id: e.id, uid: e.uid, t: 'raid' }); }
+      }
+    }
+    if (!ev.length) return;
+    for (const x of ev) log(S, `   ${nm(S.players[x.to])}: +${x.amt}🪙 ${x.src} (у ${shortG(a)})`, x.to, 'income');
+    a.wronged = true;
+    emit(S, 'income', { r, ev, a: a.i, sticky: true });
+  }
   // Пиратский рейд: ваши Набеги срабатывают сейчас у каждого соперника — как будто он выбросил их число
   function raidNow(S, p, flat, one, src) { // src — название для журнала и тоста (способность Дома Змея — «На абордаж»)
     const RN = src || 'Пиратский рейд';
@@ -1703,7 +1722,9 @@ const Engine = (() => {
         const d = ES(e);
         for (let x = 0; x < (m.raidDouble ? 2 : 1) + wr; x++) {
           if (e.ruined) { repair(S, p, e, ev); continue; }
-          const amt = o.shield > 0 ? 0 : Math.min(flat != null ? flat : Math.max(0, d.inc + (m.redBonus || 0) + provB(m, d) - (mods(S, o).raidShield || 0)), o.gold);
+          // очередь 14 (замеры): boardPierce — способность «На абордаж» не слабеет от защиты от Набегов; boardRich — +N🪙, если у соперника золота больше
+          const shieldV = src && m.boardPierce ? 0 : (mods(S, o).raidShield || 0), rich = src && m.boardRich && o.gold > p.gold ? m.boardRich : 0;
+          const amt = o.shield > 0 ? 0 : Math.min(flat != null ? flat : Math.max(0, d.inc + (m.redBonus || 0) + provB(m, d) + rich - shieldV), o.gold);
           if (amt > 0) { o.gold -= amt; p.gold += amt; p.stats.raidInc += amt; ev.push({ to: p.i, from: o.i, amt, src: d.name, id: e.id, uid: e.uid, t: 'raid', parts: raidParts(S, p, d, 'redBonus', o, amt) }); }
           else ev.push({ to: p.i, from: o.i, amt: 0, src: d.name, id: e.id, uid: e.uid, t: 'raid', zero: true });
         }
@@ -1853,6 +1874,7 @@ const Engine = (() => {
     for (let guard = 0; guard < 20 && (rerolls > 0 || ones > 0 || shifts > 0 || sets > 0); guard++) {
       const total = sum(vals);
       const ch = await ask(S, p, { type: 'adjust', vals: vals.slice(), n, total, rerolls, ones, shifts, shiftCost: shCost, sets });
+      if (ch && ((ch.a === 'set' && sets > 0) || (ch.a === 'reroll' && rerolls > 0) || (ch.a === 'one' && ones > 0))) stickyRaids(S, p, total); // очередь 14 (замеры): Набеги raidSticky — и до переброса
       if (ch && ch.a === 'set' && sets > 0 && ch.v >= 1 && ch.v <= 6) {
         const k = n === 2 && ch.k === 1 ? 1 : 0;
         sets--; p.turn.setUsed = true; turned = k; vals = vals.slice(); const was = vals[k]; vals[k] = ch.v;
@@ -2504,7 +2526,7 @@ const Engine = (() => {
     const out = { key };
     switch (key) {
       case 'tax': { const n = t.estates.filter(e => !e.ruined && ES(e).t === 'craft').length, v = Math.min(n, t.gold); t.gold -= v; out.gold = v; log(S, `   ${nm(t)} отдают в банк ${v}🪙 (Ремёсел: ${n})`, t.i, 'beda'); break; }
-      case 'blight': { const r = b.one && t.estates.some(e => e.ruined && ES(e).t === 'land') ? [] : ruin(byCost(d => b.any || d.t === 'land', b.cheap ? 1 : -1).slice(0, 1)); out.ruined = r; log(S, r.length ? `   ${nm(t)}: в руинах «${r[0]}»` : `   ${nm(t)}: целых Земель нет — обошлось`, t.i, 'beda'); break; }
+      case 'blight': { const r = b.one && t.estates.some(e => e.ruined && (b.any ? !ES(e).fixed && !ES(e).bad : ES(e).t === 'land')) ? [] : ruin(byCost(d => b.any || d.t === 'land', b.cheap ? 1 : -1).slice(0, 1)); out.ruined = r; log(S, r.length ? `   ${nm(t)}: в руинах «${r[0]}»` : `   ${nm(t)}: целых Земель нет — обошлось`, t.i, 'beda'); break; }
       case 'walls': { const r = ruin(byCost(() => true, 1).slice(0, 2)); out.ruined = r; log(S, r.length ? `   ${nm(t)}: в руинах ${r.map(x => `«${x}»`).join(' и ')}` : `   ${nm(t)}: целых владений нет — обошлось`, t.i, 'beda'); break; }
       case 'arson': { const r = ruin(byCost(() => true, -1).slice(0, 1)); out.ruined = r; log(S, r.length ? `   ${nm(t)}: в руинах «${r[0]}»` : `   ${nm(t)}: целых владений нет — обошлось`, t.i, 'beda'); break; }
       case 'bandits': { const taken = []; for (const o of opps(S, t)) { const v = Math.min(2, t.gold); if (v) { t.gold -= v; o.gold += v; } taken.push({ i: o.i, v }); } out.taken = taken; log(S, `   ${taken.map(x => `${nm(S.players[x.i])} +${x.v}🪙`).join(', ')} — у ${nmG(t)}`, t.i, 'beda'); break; }
@@ -3147,6 +3169,16 @@ const Engine = (() => {
       for (const e of p.estates) { if (!ES(e).bad || purgeBlock(S, p, e)) continue; const v = this.badHarm(S, p, e); if (v > bv) { bv = v; best = e; } }
       return best;
     },
+    // очередь 14 (замеры): сколько заберут Набеги raidSticky на сумме r, если перебросить (они срабатывают и до переброса)
+    stickyLoss(S, p, r) {
+      let g = p.gold, v = 0;
+      for (const o of opps(S, p)) {
+        const mo = mods(S, o);
+        if (!mo.raidSticky || cursed(o, 'bandits')) continue;
+        for (const e of o.estates) { const d = ES(e); if (d.t === 'raid' && !e.ruined && d.n.includes(r)) { const x = Math.min(d.inc + (mo.redBonus || 0), g); v += x; g -= x; } }
+      }
+      return v;
+    },
     // ценность выпавших кубиков: доход с числа + дубль (ещё ход, карты, золото)
     rollScore(S, p, vals, n, d = 0) {
       let v = this.rollValue(S, p, sum(vals) + d);
@@ -3368,7 +3400,7 @@ const Engine = (() => {
               let x = 0;
               if (key === 'evileye') x = 0.45 * this.rollEV(S, o, 2);
               else if (key === 'bandits') x = Math.min(2, o.gold) * (opps(S, o).length > 1 ? 1.5 : 1);
-              else if (key === 'blight') { const l = b === 'one' && o.estates.some(e => e.ruined && ES(e).t === 'land') ? null : ests.filter(e => b === 'any' || ES(e).t === 'land').sort((x1, y1) => (b === 'cheap' ? -1 : 1) * (ES(y1).cost - ES(x1).cost))[0]; x = l ? Math.min(T, 4) * 0.5 * Math.max(1, ES(l).inc || 1) + 0.5 : 0; }
+              else if (key === 'blight') { const l = (b === 'one' && o.estates.some(e => e.ruined && ES(e).t === 'land')) || (b === 'oneAny' && o.estates.some(e => e.ruined && !ES(e).fixed && !ES(e).bad)) ? null : ests.filter(e => b === 'any' || b === 'oneAny' || ES(e).t === 'land').sort((x1, y1) => (b === 'cheap' ? -1 : 1) * (ES(y1).cost - ES(x1).cost))[0]; x = l ? Math.min(T, 4) * 0.5 * Math.max(1, ES(l).inc || 1) + 0.5 : 0; }
               else if (key === 'walls') x = Math.min(2, ests.length) * Math.min(T, 4) * 0.4;
               else if (key === 'schemer') x = regCount(o) + 1 >= goal(S) ? 6 : 1.5;
               else if (key === 'quarantine') x = 1;
@@ -4585,15 +4617,16 @@ const Engine = (() => {
           const sh = q.shifts || 0;
           const [cur, cd] = this.bestShift(S, p, q.vals, q.n, sh);
           let best = cd ? { a: 'shift', d: cd } : { a: 'accept' }, bv = cur + 0.5;
-          if (q.rerolls > 0) { const ev = this.rollEV(S, p, q.n); if (ev > bv) { bv = ev; best = { a: 'reroll' }; } }
+          const sunk = this.stickyLoss(S, p, q.total); // очередь 14 (замеры): Набег raidSticky уже сработал — переброс от него не спасает
+          if (q.rerolls > 0) { const ev = this.rollEV(S, p, q.n) - sunk; if (ev > bv) { bv = ev; best = { a: 'reroll' }; } }
           if (q.ones > 0) for (let k = 0; k < q.vals.length; k++) {
-            let ev = 0; for (let d = 1; d <= 6; d++) { const vs = q.vals.slice(); vs[k] = d; ev += this.bestShift(S, p, vs, q.n, sh)[0] / 6; }
+            let ev = -sunk; for (let d = 1; d <= 6; d++) { const vs = q.vals.slice(); vs[k] = d; ev += this.bestShift(S, p, vs, q.n, sh)[0] / 6; }
             if (ev > bv) { bv = ev; best = { a: 'one', k }; }
           }
           // чудо «Перст судьбы»: повернуть кубик на лучшую грань
           if (q.sets > 0) for (let k = 0; k < q.vals.length; k++) for (let d = 1; d <= 6; d++) {
             if (d === q.vals[k]) continue;
-            const vs = q.vals.slice(); vs[k] = d; const ev = this.bestShift(S, p, vs, q.n, sh)[0];
+            const vs = q.vals.slice(); vs[k] = d; const ev = this.bestShift(S, p, vs, q.n, sh)[0] - sunk;
             if (ev > bv + 0.5) { bv = ev; best = { a: 'set', k, v: d }; }
           }
           return best;
