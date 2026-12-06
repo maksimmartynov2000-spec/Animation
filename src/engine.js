@@ -605,6 +605,11 @@ const Engine = (() => {
     if (HOOKS.collect && !S.sim && (g > 0 || envyPaid || supportGot || tribute.length)) await HOOKS.collect(S, { kind: 'dawn', p: p.i, gain: g, src });
     if (m.warCry) p.temp.war += m.warCry;
     // Озарение (Дом Солнца, v10.22): пока у вас есть вера — в начале хода карта
+    // очередь 12 (варианты Солнца): праведникам — карта и золото в начале хода, пока у них нет грехов
+    if ((m.pureDraw || m.pureGold) && on(S, 'sins') && !sinsOf(p).length) {
+      if (m.pureGold) { p.gold += m.pureGold; log(S, `${nm(p)}: без греха — +${m.pureGold}🪙`, p.i, 'gold'); }
+      if (m.pureDraw) { const got = drawCards(S, p, m.pureDraw); if (got) log(S, `${nm(p)}: без греха — взяли ${D.cards(got)}`, p.i, 'draw'); }
+    }
     if (m.faithDraw && faithsOf(S, p).length && faithActive(S, p)) { const got = drawCards(S, p, m.faithDraw); if (got) log(S, `${nm(p)}: Озарение — взяли ${D.cards(got)}`, p.i, 'draw'); }
     // Тайная канцелярия (Дом Розы): бесплатный шпионаж в начале хода
     if (m.freeSpy && on(S, 'spy')) { log(S, `${nm(p)}: тайная канцелярия выходит на дело`, p.i, 'info'); await doSpy(S, p, 1, 'steal', 2, { src: 'Тайная канцелярия' }); if (S.winner !== null) return; }
@@ -3124,6 +3129,7 @@ const Engine = (() => {
       else if (key === 'lust') { const avg = this.avgPower(S, p); for (const o of opps(S, p)) { const vs = o.discard.filter(id => D.COURT[id] && !D.COURT[id].scheme && !D.COURT[id].sin && !D.COURT[id].rule).map(id => this.power(S, p, id, avg)).sort((x, y) => y - x).slice(0, R.lustTake || 4); const good = vs.filter(x => x > avg); now = Math.max(now, good.reduce((t, x) => t + x, 0) * 1.2 + good.length * 0.5); } }
       let pen = this.sinPen(S, p, key) * (key === 'sloth' ? 1 : sinMul(S)) * T; // Морвена — наказания вдвое
       pen *= 0.85; // грех — ещё и карта колоды: сыграли — маленький эффект (11.3)
+      if (!sinsOf(p).length) { const mm = mods(S, p); pen += ((mm.pureDraw || 0) * this.avgPower(S, p) + (mm.pureGold || 0)) * T * 0.9; } // очередь 12: первый грех лишает праведника карты и золота
       if (!sinSafe(p)) { // 11.4: грех закрывает ритуал своей веры и глушит чудеса, пока не убран из игры (Алая Чаша, Целестин — нет)
         for (const f of faithsOf(S, p)) if (ritualOn(S, f) && !faithDone(p, f) && !sinOkFaith(f)) pen += 2 + (this.ritualSoon(S, p) ? 6 : 0);
         pen += 6 * miraclesOn(p).filter(id => !sinOkFaith(RIT[id].faith)).length;
