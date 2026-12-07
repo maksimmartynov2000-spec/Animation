@@ -2416,7 +2416,7 @@ const Engine = (() => {
     if (why) return { ok: false, why };
     const b = D.BAN[id], c = banCost(S, p, id);
     if (p.gold < c.total) return { ok: false, why: `Нужно ${c.total}🪙` };
-    p.gold -= c.total; p.turn.built = true; if (hireFree(S, p)) p.turn.hireUsed = true; else if (catchupH) { p.turn.catchupHire--; p.catchupSpent = (p.catchupSpent || 0) + 1; } else p.turn.buysUsed++; p.turn.regDiscount = 0;
+    p.gold -= c.total; p.turn.built = true; if (hireFree(S, p)) p.turn.hireUsed = true; else if (catchupH) { p.turn.catchupHire--; p.catchupSpent = (p.catchupSpent || 0) + 1; } else p.turn.buysUsed++; if (b.tier !== 'w') p.turn.regDiscount = 0; // аудит: странник скидку на знамя не тратит — его цена без скидок (11.2), «следующее знамя» — дальше
     tierList(p, b.tier).push(id);
     let fromTop = false;
     if (b.heir) p.heir = null;
@@ -2925,7 +2925,7 @@ const Engine = (() => {
         // обновление рынка в начале круга (поток, в правилах выключен): самая старая карта ряда замешивается в колоду, открывается новая
         for (const [flow, row, deck, what] of [[(R.courtFlow || 0) + (AR(S, 'flow') || 0), S.courtRow, S.courtDeck, 'court'], [(R.estateFlow || 0) + (AR(S, 'flow') || 0), S.estateRow, S.estateDeck, 'estate']]) {
           for (let k = 0; k < (flow || 0) && row.length && deck.length; k++) {
-            const id = row.shift(); if (deck.length) row.push(deck.pop()); mixIn(S, deck, id);
+            const id = row.shift(); refill(S); mixIn(S, deck, id); // аудит: новая карта — через refill: открытая беда уходит в очередь бед и бьёт того, чей ход (было: ложилась в ряд, и купить её было нельзя)
             log(S, `Рынок обновился: «${(what === 'court' ? D.COURT[id] : D.ESTATES[id]).name}» ${what === 'court' ? 'замешана' : 'замешано'} в колоду`, null, 'market');
           }
         }
@@ -2990,6 +2990,7 @@ const Engine = (() => {
   async function runTurn(S) {
     if (S.winner !== null) return;
     if (S.refreshDue) await refreshRows(S);
+    if (S.bedaQ && S.bedaQ.length) await resolveBedas(S); // аудит: беды, открытые «Бурным рынком» в конце круга, — до хода первого игрока, как при обновлении рядов
     const p = S.players[S.cur];
     emit(S, 'turn', { p: p.i });
     await startOfTurn(S, p);
