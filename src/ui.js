@@ -2404,12 +2404,13 @@
   }
   async function doSwap(p) {
     const ids = p.hand.slice();
-    const hi = await choiceSheet('⚖️ Ортензия: какую карту отдать в ряд рынка?', '<p class="note">Карта из руки встанет в ряд рынка, взамен возьмёте любую карту этого ряда. Подать и фамильные карты не меняются.</p>',
+    const who = esc(E.modSources(S, p, 'marketSwap')[0] || 'Обмен с рынком'); // аудит 11.16: Ортензии в игре нет — обмен даёт Заморская купчиха
+    const hi = await choiceSheet(`⚖️ ${who}: какую карту отдать в ряд рынка?`, '<p class="note">Карта из руки встанет в ряд рынка, взамен возьмёте любую карту этого ряда. Подать и фамильные карты не меняются.</p>',
       E.swapHand(p).map(k => cardOpt(p.hand[k], k)).concat([{ icon: '✖️', value: -1, html: '<b>Не сейчас</b>' }]));
     if (hi < 0 || !isMyTurn()) return;
     if (p.hand[hi] !== ids[hi]) { toast('Рука изменилась — выберите снова'); return; }
     const row = S.courtRow.slice();
-    const ri = await choiceSheet('⚖️ Ортензия: какую карту взять из ряда?', `<p class="note">«${esc(D.COURT[p.hand[hi]].name)}» встанет на её место в ряду рынка.</p>`,
+    const ri = await choiceSheet(`⚖️ ${who}: какую карту взять из ряда?`, `<p class="note">«${esc(D.COURT[p.hand[hi]].name)}» встанет на её место в ряду рынка.</p>`,
       E.swapRow(S).map(k => cardOpt(S.courtRow[k], k)).concat([{ icon: '✖️', value: -1, html: '<b>Отмена</b>' }]));
     if (ri < 0 || !isMyTurn()) return;
     if (p.hand[hi] !== ids[hi] || S.courtRow[ri] !== row[ri]) { toast('Рука или рынок изменились — выберите снова'); return; }
