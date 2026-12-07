@@ -583,7 +583,8 @@ const Engine = (() => {
     { const mg = AR(S, 'mercy'); if (mg && max - counts[p.i] >= AR(S, 'mercyGap')) { p.gold += mg; supportGot += mg; log(S, `${nm(p)}: народная милость — +${mg}🪙 (отстают от лидера на ${D.banners(max - counts[p.i])})`, p.i, 'support'); } } // 11.7
     // догоняющий наём: если в начале круга у лидера R.catchupFrom+ знамён, кто отстаёт от него (на R.catchupGap и больше), в этом круге может нанять ещё одного вассала (R.catchupTier)
     const cuT = R.catchupTier || 'v'; // некого нанимать (ряд пуст) или свои вассалы уже набраны — догоняющего найма нет
-    if (S.catchup && S.catchup[p.i] && !sinned(p, 'envy') && !(R.catchupOnce && p.catchupSpent >= R.catchupOnce) && tierList(p, cuT).length < needOf(S, cuT) && rowOf(S, cuT).length) {
+    // аудит 11.17: «в этом круге — ещё одного вассала»: в дополнительном ходу того же круга (Колесо, Астрономия, Лень) второго не даём
+    if (S.catchup && S.catchup[p.i] && p.catchupRound !== S.round && !sinned(p, 'envy') && !(R.catchupOnce && p.catchupSpent >= R.catchupOnce) && tierList(p, cuT).length < needOf(S, cuT) && rowOf(S, cuT).length) {
       if (R.catchupHireOnly) p.turn.catchupHire = 1; else p.turn.buys += 1;
       p.turn.catchup = true;
       { const ci = S.catchupInfo;
@@ -1722,7 +1723,8 @@ const Engine = (() => {
     const RN = src || 'Пиратский рейд';
     const m = mods(S, p);
     let raids = p.estates.filter(e => ES(e).t === 'raid');
-    if (one && raids.length) raids = [raids.reduce((x, y) => (ES(y).inc > ES(x).inc ? y : x))];
+    // аудит 11.17: «лучший Набег» — лучший целый; Набег в руинах (он только отстроится) — лишь когда целых нет
+    if (one && raids.length) { const ok = raids.filter(e => !e.ruined), pool = ok.length ? ok : raids; raids = [pool.reduce((x, y) => (ES(y).inc > ES(x).inc ? y : x))]; }
     if (!raids.length) { log(S, `   ${RN}: Набегов нет`, p.i, 'quiet'); return; }
     if (cursed(p, 'bandits')) { log(S, `   ${RN}: Разбойничий стан — Набеги молчат`, p.i, 'quiet'); return; }
     const ev = [], hitN = new Map(); // hitN — сколько раз Набег сработал (Вигго: карта за срабатывание, и без добычи)
@@ -2374,11 +2376,12 @@ const Engine = (() => {
       if (src === 'estate' || src === 'court' || src === 'hold') (S.rowHired = S.rowHired || {})[src] = true;
     }
     // «Пошлина»: соперник с этим свойством получает из банка за каждую вашу покупку на рынке
-    for (const o of opps(S, p)) { const t = mods(S, o).buyToll; if (t) { const v = Math.min(t, p.gold); p.gold -= v; o.gold += v; log(S, `${modSources(S, o, 'buyToll').join(', ') || 'Пошлина'}: ${nm(o)} ${v ? `взяли ${v}🪙 у ${nmG(p)}` : `ничего не взяли у ${nmG(p)} — золота нет`} за покупку`, o.i, v ? 'steal' : 'quiet'); } } // 11.2: у покупателя, а не из банка
+    // 11.17 (аудит): грех не покупают, а берут (0🪙, без действия) — Мытня и Белладонна его не видят
+    if (!sinBuy) for (const o of opps(S, p)) { const t = mods(S, o).buyToll; if (t) { const v = Math.min(t, p.gold); p.gold -= v; o.gold += v; log(S, `${modSources(S, o, 'buyToll').join(', ') || 'Пошлина'}: ${nm(o)} ${v ? `взяли ${v}🪙 у ${nmG(p)}` : `ничего не взяли у ${nmG(p)} — золота нет`} за покупку`, o.i, v ? 'steal' : 'quiet'); } } // 11.2: у покупателя, а не из банка
     S.lastBought = id;
     S.bedaBy = p.i; refill(S); S.bedaBy = null; // 11.3: беда, открытая этой покупкой, бьёт покупателя
     log(S, `${nm(p)} купили ${isEstate ? (def.bad ? 'проклятие' : 'владение') : def.sin ? 'грех' : 'карту двора'} «${def.name}» за ${price}🪙${top ? ' — верхнюю карту колоды, Ясновидение' : ''}${p.turn.lastFair ? ' — Ярмарка, действие не тратится' : freeS ? ` — ${modSources(S, p, 'freeSin').join(', ') || 'Морвена'}: действие не тратится` : ''}`, p.i, 'buy');
-    { const did = p.turn.did = p.turn.did || {}; did.market = true; if (isEstate) did.buyEstate = true; }
+    if (!sinBuy) { const did = p.turn.did = p.turn.did || {}; did.market = true; if (isEstate) did.buyEstate = true; } // взятый грех — не покупка: «Лень» его не считает
     emit(S, 'buy', { p: p.i, id, estate: isEstate, price, top });
     if (isEstate && def.bad) await doPlantEstate(S, p, id);
     else if (def.sin) await takeSin(S, p, id);
@@ -2435,7 +2438,7 @@ const Engine = (() => {
     if (why) return { ok: false, why };
     const b = D.BAN[id], c = banCost(S, p, id);
     if (p.gold < c.total) return { ok: false, why: `Нужно ${c.total}🪙` };
-    p.gold -= c.total; p.turn.built = true; if (hireFree(S, p)) p.turn.hireUsed = true; else if (catchupH) { p.turn.catchupHire--; p.catchupSpent = (p.catchupSpent || 0) + 1; } else p.turn.buysUsed++; if (b.tier !== 'w') p.turn.regDiscount = 0; /* аудит: странник — не знамя, скидка его не касается и на нём не сгорает */
+    p.gold -= c.total; p.turn.built = true; if (hireFree(S, p)) p.turn.hireUsed = true; else if (catchupH) { p.turn.catchupHire--; p.catchupSpent = (p.catchupSpent || 0) + 1; p.catchupRound = S.round; } else p.turn.buysUsed++; if (b.tier !== 'w') p.turn.regDiscount = 0; /* аудит: странник — не знамя, скидка его не касается и на нём не сгорает */
     tierList(p, b.tier).push(id);
     let fromTop = false;
     if (b.heir) p.heir = null;

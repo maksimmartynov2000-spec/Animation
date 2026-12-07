@@ -273,6 +273,40 @@ const dealt = (mods, seed = 3) => {
     ok(!a.hand.includes(c2) && (R.gainTo === 'deck' ? a.deck.includes(c2) : a.discard.includes(c2)), 'Ярмарка с карты: купленная — в колоду, не в руку');
   }
 
+  // A-грех. Грех не покупают, а берут (правила «Грехов»: 0🪙, без действия): Белладонна и Мытня («соперник купил что-то на рынке»)
+  // его не видят, а «Лень» («прошлый ход без покупок и найма») взятый грех не ломает. Мелания («соперник взял грех») — видит.
+  {
+    const S = mk(), [a, b] = S.players; S.cur = 0; a.gold = 10; await T.startOfTurn(S, a); a.turn.rolled = true; b.vassals = ['belladonna']; b.disc = ['toll']; a.turn.gLast = a.gold; a.turn.gain = 0;
+    ok((E.mods(S, b).buyToll || 0) >= 2, 'Белладонна и Мытня: у соперника есть пошлина');
+    const id = 'sin_greed'; S.courtRow = [id]; S.sinPool = S.sinPool.filter(x => x !== id); await fx(S, a, [['gold', 15]]); const gb = b.gold;
+    ok((await E.buy(S, a, 'court', 0)).ok, 'Грех: взяли из ряда'); eq(b.gold - gb, 0, 'Грех: пошлины Белладонны и Мытни нет');
+    ok(!(a.turn.did || {}).market, 'Грех: ход не считается ходом с покупкой (условие «Лени»)');
+    const S2 = mk(), [c, d] = S2.players; S2.cur = 0; c.turn.rolled = true; c.turn.buys = 5; d.vassals = ['belladonna']; d.disc = ['toll']; S2.estateRow = ['field'];
+    const gd = d.gold; await E.buy(S2, c, 'estate', 0); eq(d.gold - gd, 2, 'Покупка владения: Белладонна +1 и Мытня +1'); ok(!!(c.turn.did || {}).market, 'Покупка владения: ход с покупкой');
+    has(D.MODULES.sins.desc + ' ' + page('sins'), 'без действия', 'Правила «Грехов»: грех берут без действия');
+  }
+
+  // A-абордаж. «На абордаж» Змеев: «ваш лучший 🟥 Набег срабатывает прямо сейчас» — лучший ЦЕЛЫЙ (раньше брали самый доходный,
+  // даже в руинах: он только отстраивался, и способность пропадала); в руинах — только когда целых нет
+  {
+    const S = mk(['serpent', 'tB']), [a, b] = S.players; S.cur = 0; est(S, a, 'den', 'barracks'); a.estates[0].ruined = true; b.gold = 10;
+    const r = await E.houseAct(S, a); ok(r.ok, 'На абордаж: сработала');
+    eq(10 - b.gold, D.ESTATES.barracks.inc + D.HOUSES.serpent.mods.redBonus, 'На абордаж: Притон в руинах — сработал целый Лагерь наёмников');
+    ok(a.estates[0].ruined, 'На абордаж: Притон в руинах так и остался в руинах');
+    const S2 = mk(['serpent', 'tB']), [c, d] = S2.players; S2.cur = 0; est(S2, c, 'den'); c.estates[0].ruined = true; d.gold = 10;
+    ok((await E.houseAct(S2, c)).ok, 'На абордаж: только Набег в руинах — тоже можно'); eq(d.gold, 10, 'На абордаж: из руин золота нет'); ok(!c.estates[0].ruined, 'На абордаж: Набег в руинах отстроился');
+  }
+
+  // A-конец. Правила конца партии — как в движке: равное золото у выполнивших цель — больше владений; ${R.maxRounds} кругов — больше знамён
+  {
+    has(SRC('ui.js'), 'при равном золоте — у кого больше владений', 'Правила: при равном золоте — больше владений');
+    has(SRC('ui.js'), 'Если за ${R.maxRounds} кругов цель так никто и не выполнил, побеждает тот, у кого больше знамён', 'Правила: предел кругов');
+    has(SRC('tutorial.js'), 'при равном золоте — у кого больше владений', 'Учебник: при равном золоте — больше владений');
+    const S = mk(), [a, b] = S.players; S.first = 0; S.cur = 1; a.vassals = ['grain', 'baltazar']; b.vassals = ['eirik']; a.gold = 0; b.gold = 50;
+    S.round = R.maxRounds; b.turn.rolled = true; await T.afterTurn(S, b);
+    ok(S.round > R.maxRounds, 'Предел: круг закончился'); eq(S.winner, 0, 'Предел кругов: побеждает больше знамён, а не золото'); ok(!!S.timeout, 'Предел кругов: отмечено «время вышло»');
+  }
+
   // =====================================================================================
   // B. СВЕРКА БЕЗ РАСХОЖДЕНИЙ
   // =====================================================================================

@@ -515,6 +515,16 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
       const r = await E.hire(S, b, S.vRow[0]); ok(r.ok, 'действие потрачено, но догоняющий наём есть — нанимаем вассала'); eq(b.turn.catchupHire, 0, 'догоняющий наём израсходован');
       ok(!(await E.hire(S, b, S.vRow[0])).ok, 'второго догоняющего найма нет');
       await T.startOfTurn(S, a); ok(!a.turn.catchupHire, 'лидеру догоняющего найма нет'); }
+    { // аудит 11.17: «в этом круге — ещё одного вассала»: дополнительный ход того же круга (дубль, Лень) второго найма не даёт, следующий круг — даёт
+      const [S, a, b] = setup2(F, F - 1); a.turn.rolled = true; E.endTurn(S, a); b.turn.rolled = true; E.endTurn(S, b); S.cur = 1;
+      const free = (ids, own) => ids.filter(id => !own.includes(id) && !(D.BAN[id].mods || {}).buys && E.cardOn(S, 'ban', id));
+      b.vassals = b.vassals.slice(0, 3); b.lords = []; b.gold = 400; S.vRow = free(V, a.vassals.concat(b.vassals)).slice(0, 4);
+      await T.startOfTurn(S, b); eq(b.turn.catchupHire, 1, 'круг: догоняющий наём есть'); b.turn.rolled = true; b.turn.buysUsed = 1;
+      ok((await E.hire(S, b, S.vRow[0])).ok, 'круг: наняли догоняющим');
+      await T.startOfTurn(S, b); ok(!b.turn.catchupHire, 'дополнительный ход того же круга — второго догоняющего найма нет');
+      S.round++; await T.startOfTurn(S, b); eq(b.turn.catchupHire, 1, 'следующий круг — снова есть');
+      const [S2, c, d] = setup2(F, F - 1); c.turn.rolled = true; E.endTurn(S2, c); d.turn.rolled = true; E.endTurn(S2, d); S2.cur = 1;
+      await T.startOfTurn(S2, d); eq(d.turn.catchupHire, 1, 'не потратили в ходу'); await T.startOfTurn(S2, d); eq(d.turn.catchupHire, 1, 'не потратили — есть и в дополнительном ходу того же круга'); }
     { const [S, a, b] = setup2(F, F - 1); a.turn.rolled = true; E.endTurn(S, a); b.turn.rolled = true; E.endTurn(S, b); S.vRow = []; S.vDeck = [];
       await T.startOfTurn(S, b); ok(!b.turn.catchupHire, 'вассалов в ряду нет — догоняющего найма нет (и надписи о нём)'); }
     { const [S, a, b] = setup2(F, F - 1); a.turn.rolled = true; E.endTurn(S, a); b.turn.rolled = true; E.endTurn(S, b); await T.startOfTurn(S, b);
