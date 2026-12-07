@@ -41,7 +41,7 @@
     else if (d.per && d.perDiv) main = [{ v: `+${d.perN}`, i: 'gold', x: d.per, c: `за каждые ${d.perDiv} ваших значка`, big: true }]; // Скрипторий
     else if (d.per) {
       const x = d.per === 'land' ? 'land' : d.per === 'raid' ? 'raid' : d.per === 'provS' ? 'provS' : d.per === 'prov' ? null : d.per;
-      const c = d.per === 'land' ? 'за каждую вашу Землю' : d.per === 'raid' ? 'за каждый ваш Набег' : d.per === 'provS' ? 'за каждое ваше владение Юга' : d.per === 'prov' ? 'за каждую провинцию, где у вас есть владение' : 'за каждый ваш значок';
+      const c = d.per === 'land' ? 'за каждую вашу Землю' : d.per === 'raid' ? 'за каждый ваш Набег' : d.per === 'provS' ? 'за каждое ваше владение Юга' : d.per === 'prov' ? 'за каждую провинцию, где у вас есть владение' : d.per === 'craft' ? 'за каждое ваше Ремесло' : 'за каждый ваш значок'; // аудит: у Горна мастеров (за Ремёсла) было «за каждый ваш значок»
       main = [Object.assign({ v: `+${d.perN}`, i: 'gold', c, big: true }, x ? { x } : {})];
     } else main = d.inc || !(d.draw || d.temp || d.spy) ? [{ v: `+${d.inc}`, i: 'gold', big: true }] : [];
     // v10.22: что владение даёт сверх золота
@@ -49,7 +49,7 @@
     if (d.spy) main.unshift({ pre: 'spy', v: `+${d.spy[0]}`, i: 'int', c: `шпионаж без карты: удача — ${spyCap(d.spy[1], d.spy[2])}`, big: !main.length });
     if (d.draw) main.push({ v: `+${d.draw}`, i: 'card', c: main.length ? '' : plural(d.draw, 'карта', 'карты', 'карт'), big: !main.length });
     if (d.temp) for (const k in d.temp) main.push({ v: `+${d.temp[k]}`, i: k, c: 'до конца хода', big: !main.length });
-    if (d.fairCourt) main.push({ v: '0', i: 'action', c: 'карта двора в этот ход — без траты действия' });
+    if (d.fairCourt) main.push({ v: '0', i: 'action', c: `карта двора в этот ход — без траты действия; купленная — ${RR().gainTo === 'deck' ? 'в колоду' : 'в сброс'}` }); // аудит: и у Льва не в руку — как в движке
     if (d.courtDisc) main.push({ v: `−${d.courtDisc}`, i: 'gold', c: 'следующая карта двора в этот ход' });
     if (d.faithTwice) main.push({ v: '↻', i: 'faith', c: 'есть вера — срабатывает ещё раз' });
     // пара: ещё одно ваше владение этой же провинции — владение приносит больше
@@ -104,7 +104,7 @@
         case 'estateBuys': return { v: `+${a}`, i: 'action', c: `${plural(a, 'действие', 'действия', 'действий')} — только на владение` }; // 11.15
         case 'discount': return { v: `−${a}🪙`, i: 'tag', c: 'следующая ваша покупка на рынке в этот ход' };
         case 'regDiscount': return { v: `−${a}🪙`, i: 'banner', c: 'следующее знамя в этот ход' };
-        case 'fairCourt': return { i: 'action', c: 'Ярмарка: карта двора без действия' };
+        case 'fairCourt': return { i: 'action', c: `Ярмарка: карта двора без действия; купленная — ${RR().gainTo === 'deck' ? 'в колоду' : 'в сброс'}` }; // аудит: и у Льва не в руку — как в движке
         case 'reroll': return { i: 'reroll', c: 'сыграйте до броска: в этот ход можно перебросить кубики' };
         case 'forage': return { v: `+${b}`, i: 'gold', c: `заберите у самого богатого, у кого ${SYM[a]} меньше, чем у вас` };
         case 'siege': return { pre: 'siege', v: `+${a}`, i: 'war', c: RR().siegeRuin ? `победа: владение в руинах, +${RR().siegeGold}🪙` : 'победа — возьмите любое его владение до 4🪙 (оно в руинах)' };
@@ -158,7 +158,7 @@
     // 11.9: у карты может быть ещё и «+1 карта» после нападения (шпионы «Шпионажа») — замысел сравниваем с первым эффектом
     if (plot && c.pfx.length === 1 && c.fx.length >= 1 && !c.fx.slice(1).some(op => ATTACKS.includes(op[0])) && ATTACKS.includes(c.pfx[0][0]) && c.pfx[0][0] === c.fx[0][0]) {
       const [k, a, b, cc] = c.pfx[0], [, a0, b0, c0] = c.fx[0];
-      const same = k === 'spy' ? b === b0 : true;
+      const same = k === 'spy' ? b === b0 : k === 'raze' ? cc === c0 : true; // аудит: у Тарана замысел без «и Каменная стена» — «как выше» врало
       if (same) {
         const what = (k === 'siege' || k === 'raze') && RR().siegeRuin ? 'осада' : k === 'siege' ? 'захват' : k === 'raze' ? 'разрушение' : 'шпионаж';
         const extra = k === 'spy' && cc !== c0 ? ` (ценой до ${cc}🪙)` : k === 'raze' && b !== b0 ? ` (ценой до ${b}🪙)` : '';

@@ -80,7 +80,7 @@
     const d = D.ESTATES[id];
     const T = TYPE[d.t];
     const f = FX.estate(d);
-    if (!on(o, 'sieges')) f.perm = f.perm.filter(x => x.i !== 'wall'); // без осад стены ничего не дают
+    if (!on(o, 'sieges') && !on(o, 'spy')) f.perm = f.perm.filter(x => x.i !== 'wall'); // без осад и шпионажа стены ничего не дают (аудит: от шпионов купленные 🧱 защищают целиком — spyWalls)
     const num = d.n.length ? D.numText(d.n) : '';
     const fsz = num.length <= 3 ? 5.2 : num.length === 4 ? 4.6 : 4.0; // «11–12» должно влезть в щит
     const shield = num ? `<div class="pc-shield${num.length >= 4 ? ' pc-wide' : ''}"><span style="font-size:${u(fsz)}">${num}</span></div>` : `<div class="pc-shield"><span class="pc-sic">${ico(d.t === 'bad' ? 'none' : 'wall')}</span></div>`;

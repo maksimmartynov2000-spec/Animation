@@ -823,7 +823,7 @@ const Engine = (() => {
         case 'goldPerRole': { const n = rolesPlayed(p); p.gold += a * n; log(S, `   +${a * n}🪙 за ${n} ${D.plural(n, 'роль', 'роли', 'ролей')} сыгранных карт`, p.i, 'gold'); break; } // 11.9: за каждую роль среди сыгранных в этот ход карт
         case 'swapHand': await swapHandCard(S, p); break; // Подмена
         case 'drawPerStage': { const st = stageOf(S, p); drawCards(S, p, a + st * (st ? faithsOf(S, p).length : 0)); break; } // Восход
-        case 'truce': p.sanctum = a || 10; log(S, `   Святое перемирие: до своего следующего хода у ${nmG(p)} 🧱 Стены +${p.sanctum}`, p.i, 'info'); emit(S, 'sanctum', { p: p.i, walls: p.sanctum }); break;
+        case 'truce': p.sanctum = (p.sanctum === true ? 10 : (p.sanctum || 0)) + (a || 10); /* аудит: складывается — со свитой жрецов («первый эффект ещё раз») 🧱 +4, было +2 */ log(S, `   Святое перемирие: до своего следующего хода у ${nmG(p)} 🧱 Стены +${p.sanctum}`, p.i, 'info'); emit(S, 'sanctum', { p: p.i, walls: p.sanctum }); break;
         // замысел бьёт по тому, кто его запустил (бросил кубики, купил); сработал от вашего броска или покупки — из банка
         case 'ambush': {
           const act = ctx.active;
@@ -878,6 +878,11 @@ const Engine = (() => {
       if (d.t === 'hold' && !canOwnEstate(a, e.id)) return false;
       return true;
     });
+  }
+  // аудит: Вымогатель отнимает владение «ценой до N🪙» — предел цены действует и в 11.0 (siegeRuin — только про осаду в руины)
+  function takeable(S, t, a, maxCost = 99) {
+    if (mods(S, t).captureImmune) return [];
+    return t.estates.filter(e => { const d = ES(e); return !d.fixed && !e.ruined && !d.bad && d.cost <= maxCost && (d.t !== 'hold' || canOwnEstate(a, e.id)); });
   }
   function moveEstate(S, from, to, uid) {
     const k = from.estates.findIndex(e => e.uid === uid);
@@ -945,8 +950,9 @@ const Engine = (() => {
       const e = el.find(x => x.uid === uid) || el[0];
       e.ruined = true; got = e.id; a.stats.captured++; t.stats.lost++;
       log(S, `   ${nm(a)} победили: «${ES(e).name}» ${nmG(t)} в руинах`, a.i, 'win');
-      if (opt.wall) { const w = t.estates.find(x => x.id === 'wall' && !x.ruined); if (w) { w.ruined = true; log(S, `   Таран заодно обрушил Каменную стену ${nmG(t)}`, a.i, 'win'); } }
     } else { const im = mods(S, t).captureImmune ? modSources(S, t, 'captureImmune') : []; log(S, `   ${nm(a)} победили, но разорить нечего${im.length ? ` — владения ${nmG(t)} защищает «${im.join('», «')}»` : ''}`, a.i, 'win'); }
+    // аудит: Таран рушит Каменную стену и тогда, когда другого владения для руин нет (было — только вместе с ним); защиту Эдуарда уважаем
+    if (opt.wall && !mods(S, t).captureImmune) { const w = t.estates.find(x => x.id === 'wall' && !x.ruined); if (w) { w.ruined = true; log(S, `   Таран заодно обрушил Каменную стену ${nmG(t)}`, a.i, 'win'); } }
     const want = (R.siegeGold || 0) + ((a.turn && a.turn.siegeGold) || 0) + (mods(S, a).siegeLoot || 0), gold = Math.min(want, t.gold); // + Готфрид, Ульрик
     if (gold > 0) { t.gold -= gold; a.gold += gold; log(S, `   ${nm(a)} забирают у ${nmG(t)} ${gold}🪙${a.turn && a.turn.siegeGold ? ' (со свитой рыцарей)' : ''}`, a.i, 'steal'); }
     const m = mods(S, a);
@@ -1075,7 +1081,7 @@ const Engine = (() => {
     const os = targetsOf(S, a);
     if (!os.length) { if (opps(S, a).length) log(S, `   Шпионить не за кем: ${noTargetWhy(S, a)}`, a.i, 'info'); return; }
     const dark = !!(ctx && ctx.card && D.COURT[ctx.card] && D.COURT[ctx.card].scheme); // козни
-    const options = os.map(o => ({ i: o.i, ...spyInfo(S, a, o, bonus, dark), gold: o.gold, plots: o.plots.length, plotsOk: !!(o.plots.length && !mods(S, o).plotProtect), lootIds: effect === 'estate' ? capturable(S, o, a, param).map(e => e.id) : [] }));
+    const options = os.map(o => ({ i: o.i, ...spyInfo(S, a, o, bonus, dark), gold: o.gold, plots: o.plots.length, plotsOk: !!(o.plots.length && !mods(S, o).plotProtect), lootIds: effect === 'estate' ? takeable(S, o, a, param).map(e => e.id) : [] })); // аудит: с пределом цены
     const ti = await ask(S, a, { type: 'target', kind: 'spy', bonus, effect, param, options });
     const t = S.players[ti];
     if (!t || t === a) return;
@@ -1123,7 +1129,7 @@ const Engine = (() => {
       return nothing();
     }
     if (effect === 'estate') {
-      const el = capturable(S, t, a, param);
+      const el = takeable(S, t, a, param); // аудит: было capturable — в 11.0 без предела цены, Вымогатель брал и Рудник за 5🪙
       if (el.length) {
         const uid = await ask(S, a, { type: 'capture', from: t.i, options: el.map(e => e.uid), blackmail: true });
         const e0 = el.find(e => e.uid === uid) || el[0];
@@ -1963,7 +1969,7 @@ const Engine = (() => {
   const provSyn = (q, d, e) => Math.min(provCapOf(q), (R.provPer || 0) * provMates(q, d, e));
   const provLab = (q, d, e) => { const n = provMates(q, d, e); return `${D.PROV[d.p].icon} ещё ${n} ${D.PROV[d.p].gen}${(R.provPer || 0) * n > provCapOf(q) ? ` (не больше +${provCapOf(q)})` : ''}`; };
   // пара: у вас есть ещё одно (не разрушенное) владение той же провинции
-  const pairOn = (q, d) => !!(d.pair && d.p && q.estates.filter(e => !e.ruined && ES(e).p === d.p).length >= 2);
+  const pairOn = (q, d) => !!(d.pair && d.p && q.estates.filter(e => !(PROV_FROZEN ? PROV_FROZEN.has(e.uid) : e.ruined) && ES(e).p === d.p).length >= 2); // аудит: руины — на начало броска (PROV_FROZEN), как у бонуса провинции: иначе пара зависела от порядка владений
   // ступень веры игрока (0 — веры нет или она не действует)
   const stageOf = (S, q) => (faithsOf(S, q).length && faithActive(S, q) ? faithStage(S, q) : 0);
   // v10.22: владение срабатывает на этом броске — число или (Сад ядов) любой дубль
@@ -2429,7 +2435,7 @@ const Engine = (() => {
     if (why) return { ok: false, why };
     const b = D.BAN[id], c = banCost(S, p, id);
     if (p.gold < c.total) return { ok: false, why: `Нужно ${c.total}🪙` };
-    p.gold -= c.total; p.turn.built = true; if (hireFree(S, p)) p.turn.hireUsed = true; else if (catchupH) { p.turn.catchupHire--; p.catchupSpent = (p.catchupSpent || 0) + 1; } else p.turn.buysUsed++; p.turn.regDiscount = 0;
+    p.gold -= c.total; p.turn.built = true; if (hireFree(S, p)) p.turn.hireUsed = true; else if (catchupH) { p.turn.catchupHire--; p.catchupSpent = (p.catchupSpent || 0) + 1; } else p.turn.buysUsed++; if (b.tier !== 'w') p.turn.regDiscount = 0; /* аудит: странник — не знамя, скидка его не касается и на нём не сгорает */
     tierList(p, b.tier).push(id);
     let fromTop = false;
     if (b.heir) p.heir = null;
@@ -4528,7 +4534,7 @@ const Engine = (() => {
     },
     siegeSwing(S, a, t) { return R.siegeRuin ? this.ruinSwing(S, a, t) : this.lootSwing(S, a, t, R.siegeLoot, R.siegeRansom); },
     lootSwing(S, a, t, maxCost, ransom) {
-      const el = capturable(S, t, a, maxCost);
+      const el = takeable(S, t, a, maxCost); // аудит: отнять владение — с пределом цены (Вымогатель, Гнев); было capturable — в 11.0 без предела
       const k = 1 / Math.max(1, S.players.length - 1);
       if (!el.length) return { v: 0, uid: null }; // брать нечего — ничего
       if (this._ls) return { v: Math.max(...el.map(e => ES(e).cost)) * 1.3 * (1 + k), uid: el[0].uid };
@@ -4744,7 +4750,7 @@ const Engine = (() => {
     rollPreview, RIT, ritualOn, ritualsFor, ritualsOf, ritualBlock, startRitual, doRitual, ritualProgress, ritualCost, ritualCardOpts, ritualCardsHave, ritualEstOpts, faithDone, ownCards, sinSafe,
     stageOf, hitsRoll, swapOwnOpts, swapRowOpts, swapDiff, // v10.22
     anomOf, AR, discOf, discRounds, provCapOf, truceNow, discPick: (...a) => discPick(...a), // 11.7
-    houseActOf, houseActBlock, houseAct, takeLoan, loanBlock, cycleCard, cycleBlock, cycleTrashNext, swapMarket, swapBlock, swapRow, swapHand, freePurgeOn, delistBlock, delistCard, delistOptions, delistLeft, depositBlock, depositGold, miraclesOf, miraclesOn, miracleOn, deckTopOf, borrowIdx, handFree, upkeepCost, extraCost, goalShort, attackOdds, rite, riteBlock, faithStage, faithCandles, oathBuy, oathPlay, canSeat, seatFromDiscard, unseatOptions, handSize, siegeOdds, razeOdds, spyInfo, capturable, destroyable, targetsOf, sameFaith, truce, buyAction, canBuyAction, extraOn, behindLeader, hireFree, pRoll, estateIncome, nm, ES, Bot, rnd, PERSONAS, NATURAL,
+    houseActOf, houseActBlock, houseAct, takeLoan, loanBlock, cycleCard, cycleBlock, cycleTrashNext, swapMarket, swapBlock, swapRow, swapHand, freePurgeOn, delistBlock, delistCard, delistOptions, delistLeft, depositBlock, depositGold, miraclesOf, miraclesOn, miracleOn, deckTopOf, borrowIdx, handFree, upkeepCost, extraCost, goalShort, attackOdds, rite, riteBlock, faithStage, faithCandles, oathBuy, oathPlay, canSeat, seatFromDiscard, unseatOptions, handSize, siegeOdds, razeOdds, spyInfo, capturable, takeable, destroyable, targetsOf, sameFaith, truce, buyAction, canBuyAction, extraOn, behindLeader, hireFree, pRoll, estateIncome, nm, ES, Bot, rnd, PERSONAS, NATURAL,
   };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
