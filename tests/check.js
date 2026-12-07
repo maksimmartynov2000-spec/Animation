@@ -92,6 +92,12 @@ function main() {
   const engOk = e.code === 0 && em && +em[2] === 0;
   console.log(`${engOk ? '✓' : '✗'} движок — ${em ? `${em[1]} прошли, ${em[2]} не прошли` : 'итог не найден'} · ${sec(e.ms)}`);
   if (!engOk) fails.push(['движок', [em ? `${em[2]} не прошли` : 'итог не найден, см. .work/check/engine.log']]);
+  // 2а. аудит механик (11.17): tests/audit/*.js — «написано на карте = делает движок»
+  const au = run(process.execPath, ['tests/audit.js'], 900); save('audit', au.out);
+  const am = au.out.match(/аудит: (\d+) проверок прошли, (\d+) не прошли/);
+  const audOk = au.code === 0 && am && +am[2] === 0;
+  console.log(`${audOk ? '✓' : '✗'} аудит механик — ${am ? `${am[1]} прошли, ${am[2]} не прошли` : 'итог не найден'} · ${sec(au.ms)}`);
+  if (!audOk) fails.push(['аудит механик', [am ? `${am[2]} не прошли, см. .work/check/audit.log` : 'итог не найден, см. .work/check/audit.log']]);
 
   // 3. браузерные тесты — по одному: они меряют время и анимации, параллельно могут ложно падать
   if (buildOk && pg.code === 0) {

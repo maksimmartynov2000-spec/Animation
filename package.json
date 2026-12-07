@@ -4,7 +4,7 @@
   "description": "Претенденты — карточная игра в браузере. Сайт — один index.html (GitHub Pages), исходники — в src/.",
   "scripts": {
     "build": "python3 src/build.py",
-    "test:engine": "node tests/fxtest.js",
+    "test:engine": "node tests/fxtest.js && node tests/audit.js",
     "check": "node tests/check.js",
     "test:page": "python3 tests/make-page.py",
     "tutorial": "npm run build && python3 tests/make-page.py && node tests/tutshots.js && python3 src/build.py"

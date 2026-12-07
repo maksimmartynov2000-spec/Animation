@@ -63,6 +63,14 @@ function broker() {
   });
 
 
+  // окна, которые пришли гостю в начале его хода (содержание, сообщения), — закрыть, не делая ходовых действий (аудит 11.16: тест падал, если такое окно оставалось открытым)
+  const settle = (p) => p.evaluate(() => {
+    const vis = (el) => el && el.offsetParent !== null && !el.disabled, q = (s) => [...document.querySelectorAll(s)].filter(vis);
+    const sh = [...document.querySelectorAll('.scrim:not(.out)')].pop();
+    if (sh) { const o = [...sh.querySelectorAll('[data-v]')].filter(vis); if (o.length) { o[0].click(); return 'sheet'; } const bt = [...sh.querySelectorAll('button.primary')].filter(vis)[0] || [...sh.querySelectorAll('[data-close]')].filter(vis)[0]; if (bt) bt.click(); return 'sheet'; }
+    for (const a of ['coin-all', 'step-ok', 'adj-ok', 'next']) { const el = q(`[data-act="${a}"]`)[0]; if (el) { el.click(); return a; } }
+    return 'idle';
+  });
   const both = async (until, max = 2500) => { for (let it = 0; it < max; it++) { await play(host); await play(guest); const s = await st(host); if (await until(s)) return s; await host.waitForTimeout(25); } return st(host); };
   await host.click('[data-act="setup"]'); await host.waitForTimeout(300); await host.click('[data-act="start"]'); await host.waitForTimeout(1200);
   const code = await host.evaluate(() => window.__VD.net && window.__VD.net.code);
@@ -75,7 +83,7 @@ function broker() {
     for (let it = 0; it < 3000; it++) {
       const s = await st(host), g = await st(guest);
       if (s && g && s.cur === GI && g.my && !s.rolled && !(await guest.evaluate(() => window.__VD.busy || !!document.querySelector('.scrim:not(.out)') || !!window.__VD.adjust))) return true;
-      await play(host); if (!(s && s.cur === GI)) await play(guest); await host.waitForTimeout(25);
+      await play(host); if (!(s && s.cur === GI)) await play(guest); else await settle(guest); await host.waitForTimeout(25);
     }
     return false;
   };

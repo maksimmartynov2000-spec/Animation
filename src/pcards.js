@@ -53,7 +53,8 @@
   // карта модуля — того же цвета, что карты, которые она добавляет
   const MODC = { lords: GREAT, great: FOREIGN, faith: ['#1f7a74', '#134f4b'], plots: ['#4f5fa8', '#2a3166'], balance: ['#6e5a8a', '#3f3152'],
     sieges: ['#ab3434', '#7a2222'], spy: ['#683c88', '#48295f'], bad: ['#5a4f53', '#221d1e'], holds: ['#5a3f9a', '#2c1f55'], seats: ['#8a2f55', '#5a1a37'], sets: ['#7a5e40', '#523e29'],
-    conflict: ['#ab3434', '#7a2222'], court: ['#8a2f55', '#5a1a37'], wand: ['#7a5e40', '#523e29'], anom: ['#3f5f8f', '#24385a'], disc: ['#2f8a80', '#16504a'] };
+    conflict: ['#ab3434', '#7a2222'], court: ['#8a2f55', '#5a1a37'], wand: DIRC.wand, sins: ['#7a1f2b', '#4a1018'], anom: ['#3f5f8f', '#24385a'], disc: ['#2f8a80', '#16504a'] };
+  // аудит 11.17: «Странники» — цвет знамён странников, «Грехи» — тёмно-красный, как сами грехи (раньше обе карты были коричневыми)
   const DISCC = { s: ['#2f8a80', '#16504a'], b: ['#b8902a', '#6e5414'] }; // 11.7: малые открытия — бирюза, большие — золото
   const MOD_CARDS = ['sets', ...(D.MODULE_PICK || D.MODULE_KEYS)]; // бароны — в основе, «Баланс» убран
   const PROV = { N: 'Север', S: 'Юг', E: 'Восток', W: 'Запад' };
@@ -79,7 +80,7 @@
     const d = D.ESTATES[id];
     const T = TYPE[d.t];
     const f = FX.estate(d);
-    if (!on(o, 'sieges')) f.perm = f.perm.filter(x => x.i !== 'wall'); // без осад стены ничего не дают
+    if (!on(o, 'sieges') && !on(o, 'spy')) f.perm = f.perm.filter(x => x.i !== 'wall'); // без осад и шпионажа стены ничего не дают (аудит: от шпионов купленные 🧱 защищают целиком — spyWalls)
     const num = d.n.length ? D.numText(d.n) : '';
     const fsz = num.length <= 3 ? 5.2 : num.length === 4 ? 4.6 : 4.0; // «11–12» должно влезть в щит
     const shield = num ? `<div class="pc-shield${num.length >= 4 ? ' pc-wide' : ''}"><span style="font-size:${u(fsz)}">${num}</span></div>` : `<div class="pc-shield"><span class="pc-sic">${ico(d.t === 'bad' ? 'none' : 'wall')}</span></div>`;
@@ -224,6 +225,7 @@
     }
     if (kind === 'module') {
       const R = D.RULES, q = (s) => `«${s}»`, N = D.NEEDS;
+      const liveX = (x) => !x.needs || String(x.needs).split('|').some(v => v.split('&').every(k => !(D.MODULES[k] || {}).hidden)); // аудит 11.17: карта не из спрятанного модуля
       const row = (k, t) => `<p><span class="pc-mk">${k}</span>${t}</p>`;
       if (id === 'sets') {
         const P = D.PRESETS, goal = (ks) => R.needV + (ks.includes('lords') ? R.needL : 0) + (ks.includes('great') ? R.needG : 0);
@@ -231,34 +233,42 @@
           ${row('Короткая', `Только вассалы (содержание ${R.vassalUpkeep}🪙). Цель — ${R.needV} вассалов.`)}
           ${row('Средняя', `+ бароны (содержание ${R.lordUpkeep}🪙). Цель — ${R.needV} вассалов и ${R.needL} барона.`)}
           ${row('Длинная', `+ герцоги (содержание ${R.greatUpkeep}🪙). Цель — ещё ${R.needG} герцога.`)}
-          <p>Модули «Вера», «Осады», «Шпионаж», «Беды», «Твердыни», «Двор» — с любой длиной: добавьте карты с их меткой.</p></div>`, left: 'памятка' };
+          <p>Модули — с любой длиной: добавьте карты с их меткой.</p></div>`, left: 'памятка' }; // аудит 11.17: был список со спрятанными «Верой» и «Твердынями»
       }
       const M = D.MODULES[id];
       const mem = D.modMembers ? D.modMembers(id) : [id];
-      const ids = (g) => Object.keys(N[g] || {}).filter(x => String(N[g][x]).split(/[|&]/).some(y => mem.includes(y)));
-      const hs = ids('house').map(h => D.HOUSES[h].name), ct = ids('court').filter(x => !D.COURT[x].sig).map(x => q(D.COURT[x].name)), hl = ids('estate').filter(x => D.ESTATES[x].t === 'hold'), cu = ids('estate').filter(x => D.ESTATES[x].t === 'bad'), es = ids('estate').filter(x => D.ESTATES[x].t !== 'hold' && (cu.length <= 2 || D.ESTATES[x].t !== 'bad')).map(x => q(D.ESTATES[x].name)).concat(cu.length > 2 ? [`${cu.length} проклятий в колоду владений`] : []).concat(hl.length ? [`ряд 🟪 Твердынь (${hl.length} видов)`] : []); // v10.25: длинный список проклятий — числом
+      // аудит 11.17: карта из спрятанного модуля («Вера») на печатной карте не считается; карта, которой нужен ещё модуль, — с пометкой «(с «X»)»
+      const liveAlt = (alt) => alt.every(k => mem.includes(k) || !(D.MODULES[k] || {}).hidden); // спрятанный модуль — часть этого («Двор» = замыслы) — считается
+      const altsOf = (g, x) => String(N[g][x]).split('|').map(a => a.split('&')).filter(alt => liveAlt(alt) && alt.some(y => mem.includes(y)));
+      const ids = (g) => Object.keys(N[g] || {}).filter(x => altsOf(g, x).length);
+      const withOf = (g, x) => { const al = altsOf(g, x); if (al.some(alt => alt.every(y => mem.includes(y)))) return ''; const o = al[0].filter(y => !mem.includes(y)); return o.length ? ` (с ${o.map(k => q(D.MODULES[k].name)).join(' и ')})` : ''; };
+      const hs = ids('house').map(h => D.HOUSES[h].name + withOf('house', h)), ct = ids('court').filter(x => !D.COURT[x].sig).map(x => q(D.COURT[x].name) + withOf('court', x)), hl = ids('estate').filter(x => D.ESTATES[x].t === 'hold'), cu = ids('estate').filter(x => D.ESTATES[x].t === 'bad' && !withOf('estate', x)), es = ids('estate').filter(x => D.ESTATES[x].t !== 'hold' && (cu.length <= 2 || D.ESTATES[x].t !== 'bad' || withOf('estate', x))).map(x => q(D.ESTATES[x].name) + withOf('estate', x)).concat(cu.length > 2 ? [`${cu.length} проклятий в колоду владений`] : []).concat(hl.length ? [`ряд 🟪 Твердынь (${hl.length} видов)`] : []); // v10.25: длинный список проклятий — числом
       const nT = (t) => Object.keys(D.BAN).filter(b => D.BAN[b].tier === t && !D.BAN[b].heir && !D.BAN[b].off).length;
       const OWN = { lords: `колоду баронов (${nT('l')}), в ряду открыто ${R.lRow}; Наследников Домов`, great: `колоду герцогов (${nT('g')}), в ряду открыто ${R.gRow}`, faith: `${Object.keys(D.FAITHS).length} карт вер, в партии ${R.faithInGame} случайные; у каждой веры — 2 карты веры и карта ритуала (лежат у веры)`,
         balance: 'карты «Зависть» и «Народная поддержка»',
-        anom: `${Object.keys(D.ANOM || {}).length} карт аномалий`, disc: `${Object.values(D.DISC || {}).filter(d => d.size === 's').length} малых и ${Object.values(D.DISC || {}).filter(d => d.size === 'b').length} больших открытий`,
+        anom: `${Object.values(D.ANOM || {}).filter(liveX).length} карт аномалий`, disc: `${Object.values(D.DISC || {}).filter(d => d.size === 's' && liveX(d)).length} малых и ${Object.values(D.DISC || {}).filter(d => d.size === 'b' && liveX(d)).length} больших открытий`, // аудит 11.17: без карт спрятанной «Веры»
         seats: `${ids('court').filter(x => !D.COURT[x].sig).length} видов карт двора с меткой ${M.icon}, по 2 фамильных придворных на Дом`,
-        court: `${ids('court').filter(x => !D.COURT[x].sig && !D.COURT[x].fam).length} видов карт двора с меткой ${M.icon}, по фамильному придворному на Дом` };
-      const tagged = ids('ban').length ? `знамёна с меткой ${M.icon}` : '';
+        court: `${ids('court').filter(x => !D.COURT[x].sig && !D.COURT[x].fam).length} карт-замыслов с меткой ${M.icon}`, // аудит 11.17: фамильные придворные — в основе, не в модуле
+        wand: `колоду странников (${nT('w')}), в ряду открыто ${R.wRow}` };
+      const tagged = ids('ban').length && id !== 'wand' ? `знамёна с меткой ${M.icon}` : ''; // у странников метка — сама колода
       const ctl = id === 'seats' || id === 'court' ? [] : id === 'faith' ? ids('court').filter(x => !D.COURT[x].faith).map(x => `«${D.COURT[x].name}»`) : ct.length > 4 ? [`${ct.length} карт двора с меткой ${M.icon}`] : ct;
       const add = [OWN[id], ...hs, ...ctl, ...es, tagged].filter(Boolean);
       const RULE = {
         court: `Карту двора можно не сыграть, а отложить <b>замыслом</b> (мест ${R.plotSlots}): ⏳ подготовка сработает в начале вашего хода, замысел — на бросок (🎲) или покупку (🏷️), как написано на карте.`,
         lords: `Для победы нужно ещё ${R.needL} барона. Нанимают их действием, как вассалов, по напечатанной цене.`,
-        great: `Для победы нужно ещё ${R.needG} герцога. Каждый сразу даёт награду, но в начале каждого вашего хода — ${R.greatUpkeep}🪙 содержания; нечем платить — уходит, его замешивают в колоду. <b>Второе действие:</b> раз в ход можно заплатить ${R.extraAction}🪙 и сделать ещё одно действие.`,
+        great: `Для победы нужно ещё ${R.needG} герцога. В начале каждого вашего хода — ${R.greatUpkeep}🪙 содержания за каждого; нечем платить — уходит, его замешивают в колоду. <b>Второе действие:</b> раз в ход можно заплатить ${R.extraAction}🪙 и сделать ещё одно действие.`,
         faith: `Хватает значков с карты веры — примите её в свой ход, бесплатно; вера у вас одна. Принявший первым кладёт в сброс 3 её карты. Ступени II и III — при 🕯${R.faithStage2} и 🕯${R.faithStage3}; обряд — раз в ход у каждой веры; обет — пока вы в вере. Отречься — ${R.renounceCost}🪙.`,
         plots: `Карту с ⏳ или замыслом можно не сыграть, а отложить рубашкой вверх. ⏳ подготовка сработает в начале вашего следующего хода; замысел — когда выполнится его условие: 🎲 бросок любого игрока или 🏷️ покупка. Потом карта — в сброс. Мест — ${R.plotSlots}.`,
         balance: `Единственный лидер по знамёнам в начале своего хода платит 1🪙 за каждое знамя отрыва. Кто отстаёт на ${R.supportGap} знамени и больше, берёт ${R.supportGold}🪙.`,
-        sieges: `Число на карте нападения прибавьте к своим ⚔️; у соперника — его ⚔️ и 🧱. Каждый бросает 🎲: больше — победа, поровну — он отбился. Захват — владение до ${R.siegeLoot}🪙 ваше, в руинах; разрушение — из игры. От замка у каждого ${R.baseWalls}🧱.`,
+        sieges: R.siegeRuin ? `Число на карте осады прибавьте к своим ⚔️; у соперника — его ⚔️ и 🧱. Каждый бросает 🎲: больше — победа, поровну — он отбился. Победа — его владение в руинах и ${R.siegeGold}🪙 вам. От замка у каждого ${R.baseWalls}🧱.` // аудит 11.17: с 11.0 захвата и разрушения нет
+          : `Число на карте нападения прибавьте к своим ⚔️; у соперника — его ⚔️ и 🧱. Каждый бросает 🎲: больше — победа, поровну — он отбился. Захват — владение до ${R.siegeLoot}🪙 ваше, в руинах; разрушение — из игры. От замка у каждого ${R.baseWalls}🧱.`,
         spy: `Число на карте шпиона прибавьте к своим 🔗; у соперника — его 🔗 и 🧱. Каждый бросает 🎲: больше — удача. До броска жертва может откупиться.`,
-        bad: `Проклятие покупают для соперника и сразу подбрасывают: шпионаж +${R.plantSpy || 3}🔗 против его 🔗 и 🧱. Удача — проклятие у него на столе, провал — его замешивают в колоду. Снять — действие и ${R.purgeCost || 2}🪙. Козни — разовые: сыграли — шпионаж +3🔗.`,
+        bad: `Беды не покупают. Открылась в ряду рынка — бьёт того, чья покупка её открыла, один раз, и уходит из игры; не после покупки — бьёт того, чей сейчас ход.`, // аудит 11.17: с 11.3 беды не подбрасывают шпионажем
         holds: `Ряд из ${R.holdRow} твердынь. На вашем броске твердыня забирает золото у самого богатого соперника. Каждой — по одной у игрока, копий — по числу игроков.`,
-        anom: `Перемешайте ${Object.keys(D.ANOM || {}).length} карт аномалий (без тех, чьих модулей нет), откройте одну. Её правило действует для всех всю партию.`,
+        anom: `Перемешайте ${Object.values(D.ANOM || {}).filter(liveX).length} карт аномалий (без тех, чьих модулей нет), откройте одну. Её правило действует для всех всю партию.`,
         disc: `На ${(R.discAt || [6, 9])[0]}-м круге в начале своего хода каждый берёт 4 малых открытия и оставляет одно, остальные — обратно в колоду. На ${(R.discAt || [6, 9])[1]}-м — так же большое. Открытие — ваше свойство до конца партии.`,
+        sins: `Условие греха выполнено — грех уходит в колоду двора. Из ряда его берёт за 0🪙 без действия тот, у кого условие выполнено: «Сейчас» — тут же, наказание — пока грех ваш. Все семь — призыв.`,
+        wand: `Наём странника — действие, по напечатанной цене; у вас не больше ${R.wandMax || 2}. В начале хода — содержание каждого (1–4🪙); нечем платить — уходит. Для победы странники не считаются.`,
         seats: `Мест при дворе: ${R.courtSeats} + 1 за каждого барона. Первый фамильный придворный сидит с начала, второй в колоде. Карту с блоком «При дворе» можно посадить вместо розыгрыша. Мест нет — сбросьте одного.`,
       };
       const none = id === 'plots' || id === 'court' ? ' Замыслы уже напечатаны на картах двора.' : '';
