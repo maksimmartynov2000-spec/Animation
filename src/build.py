@@ -110,6 +110,10 @@ def minify(text, loader):
     try:
         out = subprocess.run([exe, f'--loader={loader}', '--minify', '--charset=utf8', '--target=es2020,safari15', '--log-level=warning'], input=text.encode(), capture_output=True, check=True).stdout.decode()
         return out if out.strip() else text
+    except subprocess.CalledProcessError as e:
+        # аудит 11.17: esbuild есть, но упал — это ошибка в коде (например, незакрытая скобка); сборку без сжатия не выпускаем
+        print('ОШИБКА: esbuild не разобрал код —', (e.stderr or b'').decode(errors='replace')[:2000])
+        raise SystemExit(1)
     except Exception as e:
         print('без сжатия:', e)
         return text
