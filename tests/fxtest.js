@@ -619,7 +619,8 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { const S = mk(), [a] = S.players; est(S, a, 'shop', 'field', 'bakery'); await T.resolveRoll(S, a, 4); eq(a.gold, 20 + 3 + 1, 'Лавка: +1 за каждое владение Юга (3), Пекарня на 4 — +1'); }
   { const S = mk(), [a] = S.players; est(S, a, 'orchard'); await T.resolveRoll(S, a, 10); eq(a.gold, 23, 'Яблоневый сад без пары: +3'); addEst(S, a, 'den'); a.gold = 20; await T.resolveRoll(S, a, 10); eq(a.gold, 20 + 5, 'Яблоневый сад с парой Запада: +5 (Притон в свой ход не срабатывает)'); }
   { const S = mk(), [a] = S.players; est(S, a, 'runestone'); a.vassals = ['ida']; await T.resolveRoll(S, a, 5); eq(a.gold, 22, 'Ида: владение Востока +1'); }
-  { const S = mk(['tA', 'tB']), [a, b] = S.players; a.vassals = ['gunnar']; est(S, a, 'barracks'); const g0 = a.gold; await T.resolveRoll(S, b, 4); eq(a.gold - g0, 3, 'Гуннар: Набег Севера забирает +1'); }
+  // аудит: надбавка знамени провинции у Набега — часть бонуса провинции, из банка (решение 1А, очередь 7); у бросившего — только напечатанное
+  { const S = mk(['tA', 'tB']), [a, b] = S.players; a.vassals = ['gunnar']; est(S, a, 'barracks'); const g0 = a.gold, gb = b.gold; await T.resolveRoll(S, b, 4); eq(a.gold - g0, 3, 'Эйвинд: Набег Севера +1 (из банка)'); eq(gb - b.gold, 2, 'Эйвинд: у бросившего — только напечатанные 2🪙'); }
   { const S = mk(), [a] = S.players; eq(E.marketPrice(S, a, 4), 4, 'без ⚖️ — полная цена'); a.temp.trade = 5; eq(E.marketPrice(S, a, 4), 4, '11.0: Торга нет — 5⚖️ цену не меняют'); eq(E.marketPrice(S, a, 1), 1, 'не дешевле 1'); }
   { const S = mk(), [a] = S.players; eq(E.handSize(S, a), 3, 'рука 3'); est(S, a, 'library', 'runestone', 'observatory'); eq(E.handSize(S, a), 3, '11.0: Знаний нет — 📜 руку не увеличивают'); }
   { const S = mk(), [a] = S.players; est(S, a, 'shrine', 'harvesttemple'); eq(await startGain(S, a), 0, '11.0: Подаяний нет — 🕯 золота не дают'); }
