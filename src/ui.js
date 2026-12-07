@@ -392,8 +392,8 @@
           if (seeOthers(d.p)) cardPop({ p: d.p, kind: est ? 'estate' : 'court', id: d.id, title: `Купили «${esc(def.name)}» за ${d.price}🪙`, sub: est ? `${D.ETYPE[def.t].mark} ${esc(D.estateText(def))}` : toHand ? 'карта двора — им в руку' : 'карта двора уходит в их сброс', to: def.bad ? null : () => flyTarget(d.p, est ? 'estate' : 'court', d.id) });
           else if (def.bad) flySrc = null; // проклятие уходит сопернику
           else if (def.sin) flyMine('sin', d.id); // грех ложится перед игроком — карта летит на кнопку «Двор»
-          else if (flyMine(est ? 'estate' : toHand ? 'hand' : 'court', d.id)) { if (!est && !toHand) toast(`«${esc(def.name)}» — в ваш сброс: придёт в руку, когда колода перемешается`, 2600); }
-          else if (!est) cardPop({ p: d.p, kind: 'court', id: d.id, title: `«${esc(def.name)}» — ${toHand ? 'вам в руку' : 'в ваш сброс'}`, sub: toHand ? 'можно сыграть в этот же ход' : 'придёт в руку, когда колода перемешается', mine: true });
+          else if (flyMine(est ? 'estate' : toHand ? 'hand' : 'court', d.id)) { if (!est && !toHand) toast(`«${esc(def.name)}» — ${R.gainTo === 'deck' ? 'в вашу колоду: замешана, придёт в руку в свой черёд' : 'в ваш сброс: придёт в руку, когда колода перемешается'}`, 2600); // аудит 11.17: по правилу gainTo купленное — в колоду }
+          else if (!est) cardPop({ p: d.p, kind: 'court', id: d.id, title: `«${esc(def.name)}» — ${toHand ? 'вам в руку' : R.gainTo === 'deck' ? 'в вашу колоду' : 'в ваш сброс'}`, sub: toHand ? 'можно сыграть в этот же ход' : R.gainTo === 'deck' ? 'замешана в колоду — придёт в руку в свой черёд' : 'придёт в руку, когда колода перемешается', mine: true });
           if (d.p === ME) drawer = null; } // покупка сделана — лист рынка закрывается: видно, что легло на стол
         break;
       case 'dice':
@@ -3327,7 +3327,7 @@
     out += row('Владения', rfS('estate'), S.estateDeck.length, S.estateRow.map((id, k) => slot('estate', id, Object.assign({ flip: fe[k] }, mark('estate', k)), btn('estate', k, id, true))).join('') + peekSlot('estate', S.estateDeck) + (seer && topOf(S.estateDeck) ? slot('estate', topOf(S.estateDeck), eye, btn('estateTop', 0, topOf(S.estateDeck), true)) : ''));
     const holds = S.holdRow || [];
     if (holds.length) out += row('Твердыни', 'у вас каждая — по одной', null, holds.map((id, k) => slot('estate', id, {}, btn('hold', k, id, true))).join(''));
-    out += row('Двор', rfS('court') || 'купленная карта — в ваш сброс', S.courtDeck.length, S.courtRow.map((id, k) => slot('court', id, Object.assign({ flip: fc[k] }, mark('court', k)), btn('court', k, id, false))).join('') + peekSlot('court', S.courtDeck) + (seer && topOf(S.courtDeck) ? slot('court', topOf(S.courtDeck), eye, btn('courtTop', 0, topOf(S.courtDeck), false)) : ''));
+    out += row('Двор', rfS('court') || (R.gainTo === 'deck' ? 'купленная карта — в вашу колоду' : 'купленная карта — в ваш сброс'), S.courtDeck.length, S.courtRow.map((id, k) => slot('court', id, Object.assign({ flip: fc[k] }, mark('court', k)), btn('court', k, id, false))).join('') + peekSlot('court', S.courtDeck) + (seer && topOf(S.courtDeck) ? slot('court', topOf(S.courtDeck), eye, btn('courtTop', 0, topOf(S.courtDeck), false)) : ''));
     // 11.3: открытые грехи — условие выполнено у кого-то, и грех уходит в колоду двора
     if (modOn('sins') && (S.sinPool || []).length) out += row('Грехи', 'лежат открыто · условие выполнено — грех уходит в колоду двора', null, S.sinPool.map(id => slot('court', id, {}, '<span class="buyb"><span>условие — на карте</span></span>')).join(''));
     const basics = Object.keys(D.ESTATES).filter(id => D.ESTATES[id].basic && cardOk('estate', id));
