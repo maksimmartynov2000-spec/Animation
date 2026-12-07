@@ -1,6 +1,7 @@
 // v10.10: выбранная длина партии запоминается после перезапуска (раньше «Длинная» сбрасывалась на «Среднюю»). node prefs.js [file]
 const { chromium } = require('playwright');
 const SP = require('path').join(__dirname, '..', '.work') + '/';
+const DATA_GOAL = (() => { const R = require('../src/data.js').RULES; return R.needV + R.needL + R.needG; })(); // 11.16: 8 + 4 + 4
 const FILE = process.argv[2] || (SP + 'test-embed.html');
 (async () => {
   const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
@@ -17,7 +18,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   }
   await p.click('[data-act="start"]'); await p.waitForTimeout(1200);
   const goal = await p.evaluate(() => (document.querySelector('.pbar.own .pipsb small') || {}).innerText || '');
-  ok('длинная партия после перезапуска: цель 12 знамён', /из 12/.test(goal), goal);
+  ok(`длинная партия после перезапуска: цель ${DATA_GOAL} знамён`, new RegExp(`из ${DATA_GOAL}`).test(goal), goal);
   console.log(res.join('\n')); console.log('ошибки', errs.slice(0, 5));
   await b.close();
 })();
