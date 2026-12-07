@@ -238,7 +238,7 @@
     craftIncome: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждые 2 ваших Ремесла' }),
     plotIncome: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждый ваш замысел' }),
     seatGuard: () => ({ i: 'seat', c: 'ваших придворных нельзя прогнать' }),
-    redIncome: () => ({ dawn: 1, v: '+1', i: 'gold', x: 'raid', c: 'в начале хода — за каждый ваш Набег' }),
+    redIncome: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', x: 'raid', c: 'в начале хода — за каждый ваш Набег' }), // аудит 11.16: было всегда «+1», у Дугласа +2
     tithe: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — заберите у самого богатого соперника' }),
     buyToll: (n) => ({ v: `+${n}`, i: 'gold', c: 'у соперника, когда он что-то покупает на рынке' }), // 11.2: у покупателя
     tribute: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — заберите у самого богатого соперника, у кого ⚔️ меньше, чем у вас' }),
@@ -247,7 +247,7 @@
     symFee_war: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода, если у вас ⚔️ больше всех' }),
     warCry: (n) => ({ dawn: 1, v: `+${n}`, i: 'war', c: 'в начале хода — до конца хода' }),
     plotSlots: (n) => ({ v: `+${n}`, i: 'plot', c: 'место для замысла' }),
-    plotGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'за каждый ваш сработавший замысел' }),
+    plotGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'за каждый ваш сработавший замысел или подготовку' }), // аудит 11.16: движок платит за оба вида отложенных карт
     timedPlotBonus: (n) => ({ v: `+${n}`, i: 'gold', c: 'ещё за каждый ваш сработавший ⏳-замысел' }),
     plotProtect: () => ({ i: 'plot', c: 'ваши замыслы нельзя сорвать' }),
     plotSpread: (n) => ({ v: `±${n}`, i: 'dice', c: 'ваши 🎲-замыслы срабатывают и на соседних числах' }),
@@ -255,6 +255,8 @@
     defense: (n) => ({ v: `+${n}`, i: 'wall', c: 'к обороне' }),
     walls: (n) => ({ v: `+${n}`, i: 'wall' }),
     siegeWinGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'за каждое ваше удачное нападение' }), // аудит 11.16: захвата больше нет (осада — в руины), было «победу в захвате или разрушении»
+    siegeLoot: (n) => ({ pre: 'siege', v: `+${n}`, i: 'gold', c: 'с соперника за каждую вашу удачную осаду' }), // аудит 11.16: Готфрид, Ульрик — был голый ключ
+    repairStart: (n) => ({ dawn: 1, i: 'raze', c: n > 1 ? `в начале хода ${n} ваших владения в руинах отстраиваются` : 'в начале хода одно ваше владение в руинах отстраивается' }), // аудит 11.16: Дитрих — был голый ключ
     redBonus: (n) => ({ pre: 'raid', v: `+${n}`, i: 'gold', c: 'каждый ваш Набег забирает больше' }),
     raidShield: (n) => ({ pre: 'raid', v: `−${n}`, i: 'gold', c: 'чужие Набеги берут у вас меньше' }),
     raidSticky: () => ({ pre: 'raid', i: 'reroll', v: '✕', c: 'ваши Набеги срабатывают до переброса соперника' }), // 11.14: Змей
@@ -351,7 +353,7 @@
     seasonDouble: () => ({ i: 'spring', c: 'хорошее от сезона ×2, плохое — нет' }),
   };
   const ORDER = ['provBonus_N', 'provBonus_S', 'provBonus_E', 'provBonus_W', 'dice2', 'buys', 'advantage', 'peek', 'rerollOne', 'doubleDraw', 'extraTurn', 'raidSym', 'riteTwice', 'candleGold', 'estateGold', 'dreamPeek', 'freeCourtBuy', 'freeEstateBuy', 'freeLandBuy', 'freeRaidBuy', 'craftAny', 'banIncome', 'allyAll', 'doubleGold', 'stageUp', 'oathFree', 'lootPlus', 'fetch', 'hand', 'reroll', 'predict', 'shift', 'vasCheap', 'lordCheap', 'savings', 'retireDraw', 'retireGold', 'faithGold', 'faithEase', 'faithAdoptGold', 'freeRenounce', 'twoFaiths', 'infidelTithe', 'faithTithe', 'shield', 'spyWinGold', 'freeSpy', 'plotThird', 'symIncome_trade', 'symIncome_faith', 'symFee_trade', 'symFee_faith', 'regCheap', 'symBuy', 'tradeCheap', 'blueBonus', 'greenBonus', 'winter', 'redBonus', 'raidSticky', 'raidShield', 'redOwn', 'siege', 'defense', 'walls', 'spy', 'guard', 'stealBonus',
-    'warCry', 'startGold', 'tithe', 'buyToll', 'interest', 'symIncome_sci', 'symIncome_war', 'symIncome_int', 'landIncome', 'craftIncome', 'plotIncome', 'redIncome', 'tribute', 'symFee_sci', 'symFee_int', 'symFee_war', 'siegeWinGold',
+    'warCry', 'startGold', 'tithe', 'buyToll', 'interest', 'symIncome_sci', 'symIncome_war', 'symIncome_int', 'landIncome', 'craftIncome', 'plotIncome', 'redIncome', 'tribute', 'symFee_sci', 'symFee_int', 'symFee_war', 'siegeWinGold', 'siegeLoot', 'ruinedGold', 'repairStart',
     'fairPlus', 'freeBasic', 'allyScholar', 'lowRollGold', 'regGold', 'oppRegGold', 'seatSlots', 'seatIncome', 'seatGold', 'seatFromDiscard', 'seatGuard', 'provIncome', 'warmGold', 'holdBonus', 'raidDraw', 'lordIncome', 'landBuyGold',
     'plotSlots', 'plotSpread', 'plotGold', 'timedPlotBonus', 'plotProtect', 'harbor', 'extraTurn', 'captureImmune', 'envyImmune', 'lordUpkeep1', 'marketDiscount', 'landOthers', 'landOwn', 'courtCheap', 'ownCheap', 'greatCheap', 'courtToHand', 'seasonDouble', 'seasonBonus', 'freeCheap', 'seatGuard', 'riteExtra', 'riteGold', 'peekTop', 'darkSpy', 'darkWinGold', 'darkGuard', 'curseSure', 'curseIncome', 'loan', 'defendGold', 'sinFee', 'markGold', 'schemeKeep', 'cycle', 'freePurge', 'siegeLossFee', 'sinGold', 'twoRituals', 'cleanCapture', 'sinDouble', 'marketSwap', 'freeSiege', 'sinTax', 'sinSafe', 'sinNoPen', 'pureDraw', 'pureGold', 'deposit', 'delist'];
   // какой модуль нужен способности, чтобы она работала (остальные работают всегда)
@@ -360,7 +362,7 @@
     spy: 'spy', guard: 'spy|bad', stealBonus: 'spy', plotSlots: 'plots', plotGold: 'plots', plotIncome: 'plots', timedPlotBonus: 'plots', plotProtect: 'plots', plotSpread: 'plots',
     envyImmune: 'balance', greatCheap: 'great', seatSlots: 'seats', lordIncome: 'lords', seatGuard: 'seats', seatIncome: 'seats', seatGold: 'seats', seatFromDiscard: 'seats',
     riteGold: 'faith', riteExtra: 'faith', darkGuard: 'bad', darkSpy: 'bad', darkWinGold: 'bad', defendGold: 'sieges|spy|bad', sinFee: 'sins', markGold: 'faith', schemeKeep: 'bad', freePurge: 'bad', bedaWard: 'bad', bedaPeek: 'bad', bedaGold: 'bad', bedaDraw: 'bad', sinPurge: 'sins', bedaRedirect: 'bad',
-    siegeLossFee: 'sieges', sinGold: 'sins', twoRituals: 'faith', cleanCapture: 'sieges', sinDouble: 'sins', curseSure: 'bad', curseIncome: 'bad', freeSiege: 'sieges', sinTax: 'sins', sinNoPen: 'sins', envyGuard: 'sins', pureDraw: 'sins', pureGold: 'sins', sinSafe: 'faith' };
+    siegeLossFee: 'sieges', sinGold: 'sins', twoRituals: 'faith', cleanCapture: 'sieges', sinDouble: 'sins', curseSure: 'bad', curseIncome: 'bad', freeSiege: 'sieges', siegeLoot: 'sieges', repairStart: 'sieges', ruinedGold: 'sieges', sinTax: 'sins', sinNoPen: 'sins', envyGuard: 'sins', pureDraw: 'sins', pureGold: 'sins', sinSafe: 'faith' };
   // разделить способности на действующие и выключенные модулями: on(k) — включён ли модуль k
   function splitMods(m, on) {
     const act = {}, off = {}, offK = [];
