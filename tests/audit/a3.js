@@ -149,12 +149,12 @@ const PER_SPY = ['whisperhouse']; // шпионаж без карты — дох
   { const S = mk(), [a] = S.players; est(S, a, 'field', 'mine', 'bakery', 'shop', 'barracks', 'wall'); addEst(S, a, 'shipwood', { ruined: true }); addEst(S, a, 'lumbermill', { ruined: true });
     const g = async (list) => { const g0 = a.gold; await fx(S, a, list); return a.gold - g0; };
     eq(await g([['goldPerLand', 1]]), 2, 'goldPerLand 1: 2 целые Земли'); eq(await g([['goldPerLand', 3]]), 6, 'goldPerLand 3');
-    eq(await g([['goldPerCraft', 1]]), 2, 'goldPerCraft 1: 2 целых Ремесла'); eq(await g(D.HOUSES.bull.act.fx), 6, 'Подработка (Бык): +3 за Ремесло');
+    eq(await g([['goldPerCraft', 1]]), 2, 'goldPerCraft 1: 2 целых Ремесла'); eq(await g(D.HOUSES.bull.act.fx), 2 * D.HOUSES.bull.act.fx[0][1], `Подработка (Бык): +${D.HOUSES.bull.act.fx[0][1]} за Ремесло`);
     eq(await g([['goldPerRaid', 1]]), 1, 'goldPerRaid 1'); eq(await g([['goldPerRaid', 2]]), 2, 'goldPerRaid 2');
     eq(await g([['goldPerEstate', 1]]), 6, 'goldPerEstate 1: 6 целых владений (и стена)'); eq(await g(D.COURT.bearhoard.pfx), 2 + 2, 'Медвежий запас, подготовка: +1 за Землю и +2'); }
   { const S = mk(), [a] = S.players; est(S, a, 'shrine'); a.temp.faith = 2; const g0 = a.gold;
     await fx(S, a, D.COURT.reliquary.fx); eq(a.gold - g0, 3, 'Реликварий: +1 за 🕯 (и «до конца хода»)'); await fx(S, a, D.COURT.reliquary.pfx); eq(a.gold - g0, 3 + 6, 'Реликварий, подготовка: +2 за 🕯');
-    await fx(S, a, D.HOUSES.sun.act.fx); eq(a.gold - g0, 9 + 3, 'Паломники (Солнце): +1 за 🕯'); }
+    await fx(S, a, D.HOUSES.sun.act.fx); eq(a.gold - g0, 9 + 3 * D.HOUSES.sun.act.fx[0][2], `Паломники (Солнце): +${D.HOUSES.sun.act.fx[0][2]} за 🕯`); }
   for (const [s, n] of [[5, 2], [1, 0], [4, 2]]) { const S = mk(), [a] = S.players; a.temp.sci = s; await fx(S, a, D.COURT.owl_wisdom.fx); eq(a.hand.length, n, `Мудрость предков: 📜${s} — ${n} карт`); }
   for (const [pl, n] of [[['tax', 'tax', 'scribe', 'tax', 'collector'], 6], [['scribe', 'collector'], 0]]) { const S = mk(), [a] = S.players; a.turn.played = pl; const g0 = a.gold; await fx(S, a, D.COURT.collector.fx); eq(a.gold - g0, n, `Сборщик податей: ${pl.join(',')}`); }
   for (const [pl, n] of [[['scribe', 'archivist', 'tollkeeper', 'tax', 'lion_pride'], 2], [['lion_pride'], 1], [['sappers', 'courtesan', 'almoner', 'scribe', 'lion_pride'], 5]]) { const S = mk(), [a] = S.players; a.turn.played = pl; const g0 = a.gold; await fx(S, a, D.COURT.lion_pride.fx); eq(a.gold - g0, n, `Прайд: роли среди ${pl.join(',')}`); }
@@ -170,15 +170,18 @@ const PER_SPY = ['whisperhouse']; // шпионаж без карты — дох
     eq(a.turn.discount, 0, 'скидка — на одну покупку'); }
   for (const [list, base, price] of [[[['discount', 2]], 5, 3], [[['discount', 2]], 2, 1], [[['discount', 2], ['discount', 2]], 6, 2]]) { const S = mk(), [a] = S.players; await fx(S, a, list); eq(E.marketPrice(S, a, base), price, `discount ${list.length}×2: цена ${base} → ${price} (не меньше 1🪙)`); }
   { const S = mk(), [a] = S.players; a.turn.rolled = true; a.turn.buys = 3; S.courtRow = ['scribe', 'archivist']; await fx(S, a, D.COURT.bull_yoke.fx); const g0 = a.gold; await E.buy(S, a, 'court', 0); eq(g0 - a.gold, D.COURT.scribe.cost === 1 ? 1 : D.COURT.scribe.cost - 2, 'Воловья упряжка: карта двора дешевле (не меньше 1🪙)'); const g1 = a.gold; await E.buy(S, a, 'court', 0); eq(g1 - a.gold, D.COURT.archivist.cost, 'вторая покупка — без скидки'); }
-  // Ярмарка «Королевской милости»: карта двора без действия; купленная — в колоду, и у Льва не в руку
+  // «Ярмарка» с карты (до 11.17 — «Королевская милость»; свойство осталось для конструктора): карта двора без действия; купленная — в колоду, и у Льва не в руку
   { const S = mk(['lion', 'tB']), [a] = S.players; a.turn.rolled = true; a.turn.buysUsed = 1; S.courtRow = ['archivist', 'scribe'];
-    await fx(S, a, D.COURT.lion_grace.fx); const h0 = a.hand.length, d0 = a.deck.length;
-    ok((await E.buy(S, a, 'court', 0)).ok, 'Королевская милость: карта двора без действия');
-    ok(a.deck.length === d0 + 1 && a.deck.includes('archivist') && a.hand.length === h0, 'Королевская милость: купленная — в колоду, не в руку (Лев)');
-    ok(!(await E.buy(S, a, 'court', 0)).ok, 'Королевская милость: одна покупка');
+    await fx(S, a, [['fairCourt', 1]]); const h0 = a.hand.length, d0 = a.deck.length;
+    ok((await E.buy(S, a, 'court', 0)).ok, 'Ярмарка: карта двора без действия');
+    ok(a.deck.length === d0 + 1 && a.deck.includes('archivist') && a.hand.length === h0, 'Ярмарка: купленная — в колоду, не в руку (Лев)');
+    ok(!(await E.buy(S, a, 'court', 0)).ok, 'Ярмарка: одна покупка');
     a.turn.buysUsed = 0; await E.buy(S, a, 'court', 0); ok(a.hand.includes('scribe'), 'Лев: обычная покупка — сразу в руку');
-    ok(/в колоду/.test(D.fxLine(D.COURT.lion_grace.fx[0])) && !/в сброс/.test(D.fxLine(D.COURT.lion_grace.fx[0])), `аудит: текст Королевской милости — «${D.fxLine(D.COURT.lion_grace.fx[0])}»`);
-    ok(/в колоду/.test(CardFX.court(D.COURT.lion_grace).play[0].c), 'аудит: значок Королевской милости — «в колоду»'); }
+    ok(/в колоду/.test(D.fxLine(['fairCourt', 1])) && !/в сброс/.test(D.fxLine(['fairCourt', 1])), `аудит: текст «Ярмарки» — «${D.fxLine(['fairCourt', 1])}»`);
+    ok(/в колоду/.test(CardFX.court({ fx: [['fairCourt', 1]] }).play[0].c), 'аудит: значок «Ярмарки» — «в колоду»'); }
+  // Королевская милость (11.17): карта и +1🪙
+  { const S = mk(['lion', 'tB']), [a] = S.players; a.deck = ['tax', 'tax']; const h0 = a.hand.length, g0 = a.gold; await fx(S, a, D.COURT.lion_grace.fx);
+    ok(a.hand.length === h0 + 1 && a.gold === g0 + 1 && !a.turn.fairCourt, 'Королевская милость (11.17): карта и +1🪙, без «Ярмарки»'); }
   // Королевский сад: свой бросок 1 — карта двора без действия, тоже в колоду
   { const S = mk(['lion', 'tB']), [a] = S.players; est(S, a, 'royalgarden'); await T.resolveRoll(S, a, 1); a.turn.rolled = true; a.turn.buysUsed = 1; S.courtRow = ['archivist'];
     ok((await E.buy(S, a, 'court', 0)).ok && a.deck.includes('archivist') && !a.hand.includes('archivist'), 'Королевский сад: карта двора без действия — в колоду');
@@ -226,7 +229,7 @@ const PER_SPY = ['whisperhouse']; // шпионаж без карты — дох
   { const S = mk(), [a, b] = S.players; big(a, 'int'); b.hand = ['scribe', 'archivist']; ans = pick(1); await fx(S, a, D.COURT.rose_whisper.fx); ans = null; ok(a.hand.length === 1 && b.hand.length === 1 && ['scribe', 'archivist'].includes(a.hand[0]), 'Шёпот розы: карта из его руки — вам в руку'); }
   ok(/из его руки/.test(D.fxLine(D.COURT.rose_whisper.fx[0])), `аудит: текст Шёпота розы — «${D.fxLine(D.COURT.rose_whisper.fx[0])}»`);
   // ---------- прочее ----------
-  { const S = mk(['tA', 'tB', 'tC']), [a, b, c] = S.players; b.gold = 5; c.gold = 9; await fx(S, a, D.COURT.raven_omen.fx); ok(a.gold === 21 && c.gold === 8 && b.gold === 5 && a.hand.length === 1, 'Дурное знамение: 1🪙 у самого богатого и карта'); }
+  { const S = mk(['tA', 'tB', 'tC']), [a, b, c] = S.players; b.gold = 5; c.gold = 9; await fx(S, a, D.COURT.raven_omen.fx); ok(a.gold === 22 && c.gold === 7 && b.gold === 5 && a.hand.length === 1, 'Дурное знамение (11.17): 2🪙 у самого богатого и карта'); }
   { const S = mk(['tA', 'tB', 'tC']), [a, b, c] = S.players; est(S, a, 'barracks', 'den'); b.gold = 10; c.gold = 1; await fx(S, a, D.COURT.serpent_raid.fx); eq(a.gold - 20, 2 + 1, 'Пиратский рейд: по 1🪙 с каждого соперника за каждый Набег (сколько есть)'); }
   { const S = mk(['tA', 'tB', 'tC']), [a, b, c] = S.players; est(S, a, 'barracks', 'den'); b.gold = 10; c.gold = 10; await fx(S, a, D.HOUSES.serpent.act.fx); eq(a.gold - 20, 2 * D.ESTATES.den.inc, 'На абордаж: лучший Набег — у каждого соперника'); }
   { const S = mk(), [a, b] = S.players; est(S, a, 'barracks'); a.estates[0].ruined = true; await fx(S, a, D.COURT.serpent_raid.fx); ok(!a.estates[0].ruined && a.gold === 20, 'Пиратский рейд: Набег в руинах — отстраивается'); }
@@ -237,11 +240,11 @@ const PER_SPY = ['whisperhouse']; // шпионаж без карты — дох
     ok(a.estates[0].id === 'mine' && S.estateRow[0] === 'field' && a.gold === 20 - (D.ESTATES.mine.cost - D.ESTATES.field.cost), 'Меняла: дороже — доплатили разницу, своё — в ряд'); }
   { const S = mk(), [a] = S.players; est(S, a, 'mine'); S.estateRow = ['field']; ans = (q) => (q.type === 'swapEstate' ? { uid: a.estates[0].uid, k: 0 } : undefined); await fx(S, a, D.COURT.deer_swap.fx); ans = null; ok(a.estates[0].id === 'field' && a.gold === 20, 'Меняла: дешевле — без доплаты'); }
   { const S = mk(), [a, b] = S.players; a.hand = ['tax']; b.hand = ['scribe']; await fx(S, a, D.COURT.rose_swap.fx); ok(a.hand[0] === 'scribe' && b.hand[0] === 'tax', 'Подмена: ваша карта — на его'); }
-  // Святое перемирие: стены +2 до вашего следующего хода; аудит — со свитой жрецов («первый эффект ещё раз») +4
-  { const S = mk(), [a] = S.players; await fx(S, a, D.COURT.sun_truce.fx); eq(E.walls(S, a), R0.baseWalls + 2, 'Святое перемирие: 🧱 +2');
-    S.cur = 1; await E.startOfTurn(S, S.players[1]); eq(E.walls(S, a), R0.baseWalls + 2, 'перемирие держится в чужой ход');
+  // Святое перемирие (11.17): стены +1 до вашего следующего хода; аудит — со свитой жрецов («первый эффект ещё раз») +2
+  { const S = mk(), [a] = S.players; await fx(S, a, D.COURT.sun_truce.fx); eq(E.walls(S, a), R0.baseWalls + 1, 'Святое перемирие: 🧱 +1');
+    S.cur = 1; await E.startOfTurn(S, S.players[1]); eq(E.walls(S, a), R0.baseWalls + 1, 'перемирие держится в чужой ход');
     S.cur = 0; a.turn = fresh(); await E.startOfTurn(S, a); eq(E.walls(S, a), R0.baseWalls, 'перемирие кончилось в начале своего хода'); }
-  { const S = mk(), [a] = S.players; a.hand = ['sun_truce']; a.turn.rolled = true; a.turn.roles = { priest: 1 }; await E.play(S, a, 0); eq(E.walls(S, a), R0.baseWalls + 4, 'аудит: Святое перемирие со свитой жрецов — 🧱 +2 и ещё +2'); }
+  { const S = mk(), [a] = S.players; a.hand = ['sun_truce']; a.turn.rolled = true; a.turn.roles = { priest: 1 }; await E.play(S, a, 0); eq(E.walls(S, a), R0.baseWalls + 2, 'аудит: Святое перемирие со свитой жрецов — 🧱 +1 и ещё +1'); }
   { const S = mk(), [a] = S.players; a.hand = ['almoner']; a.turn.rolled = true; a.turn.roles = { priest: 2 }; await E.play(S, a, 0); eq(a.gold, 20 + 2 * 3, 'большая свита жрецов: первый эффект ещё дважды'); }
   // Астролябия: бросок только для вас
   { const S = mk(), [a, b] = S.players; est(S, a, 'fishvillage'); est(S, b, 'fishvillage', 'wolfden'); await T.resolveRoll(S, a, 6, { own: true }); await T.resolveRoll(S, a, 7, { own: true }); ok(a.gold === 22 && b.gold === 20, 'Астролябия: ваши Земли — да, у соперника — ничего (и его Набег)');

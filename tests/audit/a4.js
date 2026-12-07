@@ -263,13 +263,13 @@ const dealt = (mods, seed = 3) => {
     ok((await E.hire(S, a, 'fuller')).ok, `${label}: знамя нанято`); eq(E.banCost(S, a, 'grain').total, D.BAN.grain.cost, `${label}: скидка потрачена на знамя`);
   }
 
-  // A12. «Ярмарка» с карты (Королевская милость, Королевский сад): купленная — в колоду, не в руку (и у Львов)
-  { has(D.fxText(D.COURT.lion_grace.fx), R.gainTo === 'deck' ? '(купленная — в колоду, не в руку)' : '(купленная — в сброс, не в руку)', 'Королевская милость: куда идёт купленная');
+  // A12. «Ярмарка» с карты (свойство карт конструктора; до 11.17 — Королевская милость) и Королевский сад: купленная — в колоду, не в руку (и у Львов)
+  { has(D.fxText([['fairCourt', 1]]), R.gainTo === 'deck' ? '(купленная — в колоду, не в руку)' : '(купленная — в сброс, не в руку)', 'Ярмарка с карты: куда идёт купленная');
     has(D.estateText(D.ESTATES.royalgarden), 'не в руку', 'Королевский сад: купленная — не в руку');
     const S = mk(['lion', 'tB']), [a] = S.players; a.turn.rolled = true; a.gold = 50; const C = Object.keys(D.COURT).filter(id => D.COURT[id].cost > 0 && !D.COURT[id].sin && !D.COURT[id].scheme && !D.COURT[id].sig && !D.COURT[id].off && !D.NEEDS.court[id]);
     S.courtRow = C.slice(0, R.courtRow);
     const c1 = S.courtRow[0]; ok((await E.buy(S, a, 'court', 0)).ok, 'Львы: покупка за действие'); ok(a.hand.includes(c1), 'Львы: купленная карта — сразу в руку');
-    await fx(S, a, D.COURT.lion_grace.fx); const c2 = S.courtRow[0]; ok((await E.buy(S, a, 'court', 0)).ok, 'Львы: покупка с Ярмаркой Королевской милости');
+    await fx(S, a, [['fairCourt', 1]]); const c2 = S.courtRow[0]; ok((await E.buy(S, a, 'court', 0)).ok, 'Львы: покупка с Ярмаркой с карты');
     ok(!a.hand.includes(c2) && (R.gainTo === 'deck' ? a.deck.includes(c2) : a.discard.includes(c2)), 'Ярмарка с карты: купленная — в колоду, не в руку');
   }
 
@@ -323,11 +323,11 @@ const dealt = (mods, seed = 3) => {
     await act('owl', () => {}, (S, a) => eq(a.turn.regDiscount, D.HOUSES.owl.act.fx[0][1], 'Совы, Учёный совет: следующее знамя дешевле'));
     await act('wolf', () => {}, (S, a, b, g) => { eq(a.temp.war, 3, 'Волки, Разведка: +3⚔️ до конца хода'); eq(g - a.gold, C('wolf'), 'Волки: цена'); });
     await act('serpent', (S, a, b) => { est(S, a, 'den'); b.gold = 10; }, (S, a, b, g) => { const v = D.ESTATES.den.inc + D.HOUSES.serpent.mods.redBonus; eq(10 - b.gold, v, 'Змеи, На абордаж: Набег у соперника (+1🪙 Змеев)'); eq(a.gold - g, v - C('serpent'), 'Змеи: добыча минус цена'); });
-    await act('bear', (S, a) => est(S, a, 'field', 'pasture', 'bakery'), (S, a, b, g) => eq(a.gold - g, 2 - C('bear'), 'Медведи, Медвежья сила: +1🪙 за каждую Землю'));
+    await act('bear', (S, a) => est(S, a, 'field', 'pasture', 'bakery'), (S, a, b, g) => eq(a.gold - g, 2 * D.HOUSES.bear.act.fx[0][1] - C('bear'), `Медведи, Медвежья сила: +${D.HOUSES.bear.act.fx[0][1]}🪙 за каждую Землю`));
     await act('lion', () => {}, (S, a) => eq(E.marketPrice(S, a, 5), 3, 'Львы, Приём: следующая покупка на 2🪙 дешевле'));
     await act('rose', (S, a) => { a.deck = ['tax', 'tax']; }, (S, a, b, g) => { eq(a.hand.length, 1, 'Розы, Записка: карта'); eq(g - a.gold, C('rose'), 'Розы: цена'); });
-    await act('sun', () => {}, (S, a, b, g) => eq(a.gold - g, E.sym(S, a, 'faith') - C('sun'), 'Солнце, Паломники: +1🪙 за каждый 🕯'));
-    await act('bull', (S, a) => est(S, a, 'bakery', 'shop', 'field'), (S, a, b, g) => eq(a.gold - g, 6 - C('bull'), 'Быки, Подработка: +3🪙 за каждое Ремесло'));
+    await act('sun', () => {}, (S, a, b, g) => eq(a.gold - g, E.sym(S, a, 'faith') * D.HOUSES.sun.act.fx[0][2] - C('sun'), `Солнце, Паломники: +${D.HOUSES.sun.act.fx[0][2]}🪙 за каждый 🕯`));
+    await act('bull', (S, a) => est(S, a, 'bakery', 'shop', 'field'), (S, a, b, g) => eq(a.gold - g, 2 * D.HOUSES.bull.act.fx[0][1] - C('bull'), `Быки, Подработка: +${D.HOUSES.bull.act.fx[0][1]}🪙 за каждое Ремесло`));
     { const lands = Object.keys(D.ESTATES).filter(id => D.ESTATES[id].t === 'land' && !D.ESTATES[id].house && !D.ESTATES[id].bad).sort((x, y) => D.ESTATES[x].cost - D.ESTATES[y].cost);
       await act('raven', (S, a, b) => est(S, b, lands[0], lands[lands.length - 1]), (S, a, b, g) => { ok(b.estates[1].ruined && !b.estates[0].ruined, 'Вороны, Чёрный мор: самая дорогая Земля соперника — в руинах'); eq(g - a.gold, C('raven'), 'Вороны: цена'); }); }
     const S = mk(['raven', 'tB'], FULL.filter(k => k !== 'bad')); ok(!!E.houseActBlock(S, S.players[0]), 'Чёрный мор — только с «Бедами»');
@@ -339,7 +339,7 @@ const dealt = (mods, seed = 3) => {
     eq(num(A('serpent'), /\+(\d+)🪙/), Mo('serpent').redBonus, 'Змеи: Набеги'); eq(num(A('bear'), /\+(\d+)🪙/), Mo('bear').blueBonus, 'Медведи: Земли'); eq(num(A('bear'), /слабее на (\d+)⚔️/), Mo('bear').defense, 'Медведи: защита');
     eq(num(A('lion'), /слабее на (\d+)/), Mo('lion').guard, 'Львы: стража'); eq(num(A('bull'), /\+(\d+)🪙/), Mo('bull').greenBonus, 'Быки: Ремёсла');
     eq(num(A('raven'), /вам \+(\d+)🪙/), Mo('raven').bedaGold, 'Вороны: золото за беду'); eq(num(A('raven'), /на (\d+)🪙 меньше/), Mo('raven').raidShield, 'Вороны: защита от Набегов');
-    eq(num(A('raven'), /сильнее на (\d+)/), -Mo('raven').guard, 'Вороны: шпионы сильнее'); eq(num(A('raven'), /слабее на (\d+)⚔️/), Mo('raven').defense, 'Вороны: защита от нападений');
+    eq(/сильнее на/.test(A('raven')) || Mo('raven').guard !== undefined, false, 'Вороны: без «шпионы сильнее» (11.17)'); eq(num(A('owl'), /слабее на (\d+)/), Mo('owl').guard, 'Совы: шпионы слабее'); eq(num(A('raven'), /слабее на (\d+)⚔️/), Mo('raven').defense, 'Вороны: защита от нападений');
     // и в движке
     { const S = mk(['deer', 'tB']), [a] = S.players; est(S, a, 'field', 'bakery', 'shop', 'pasture'); eq(await dawn(S, a), 2, 'Олени: 4 владения — +2🪙 в начале хода'); }
     { const S = mk(['wolf', 'tB']), [a, b] = S.players; await E.startOfTurn(S, a); eq(a.temp.war, Mo('wolf').warCry, 'Волки: боевой клич в начале хода');
@@ -349,7 +349,7 @@ const dealt = (mods, seed = 3) => {
     { const S = mk(['bull', 'tB']), [a] = S.players; est(S, a, 'bakery'); eq((await gains(S, a, D.ESTATES.bakery.n[0]))[0], D.ESTATES.bakery.inc + 1, 'Быки: Ремесло +1🪙'); }
     for (const h of ['bear', 'raven']) { const S = mk(['tB', h]), [a, b] = S.players; eq(E.siegeOdds(S, a, b, 0).D, E.sym(S, b, 'war') + E.walls(S, b) + Mo(h).defense, `${D.HOUSES[h].name}: нападения слабее`); }
     { const S0 = mk(['tB', 'tA']), g0 = E.guardOf(S0, S0.players[1]);
-      for (const h of ['lion', 'raven']) { const S = mk(['tB', h]); eq(E.guardOf(S, S.players[1]), g0 + Mo(h).guard, `${D.HOUSES[h].name}: стража против шпиона`); } }
+      for (const h of ['lion', 'raven', 'owl']) { const S = mk(['tB', h]); eq(E.guardOf(S, S.players[1]), g0 + (Mo(h).guard || 0), `${D.HOUSES[h].name}: стража против шпиона`); } }
     { const S = mk(['sun', 'tB']), [a] = S.players; await E.startOfTurn(S, a); eq(a.hand.length, 1, 'Солнце: без греха — карта в начале хода'); }
     { const S = mk(['owl', 'tB']), [a] = S.players; eq(E.mods(S, a).reroll, 1, 'Совы: переброс'); let rq = null; ans = (q) => (q.type === 'adjust' ? ((rq = rq || q), null) : null); await E.roll(S, a, 2); ans = null; eq(rq && rq.rerolls, 1, 'Совы: переброс предложен'); }
     { const S = mk(['tB', 'raven']), [a, b] = S.players; a.turn.rolled = true; a.gold = 50; est(S, a, 'field'); S.estateDeck = S.estateDeck.filter(id => id !== 'blight'); S.estateRow[0] = 'bakery'; S.estateDeck.push('blight');

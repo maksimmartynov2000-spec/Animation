@@ -69,7 +69,7 @@ const SCOPE = IDS.filter(id => !FAITH_ONLY.includes(id));
     morena: b => [`+${b.mods.bedaGold}🪙`], lucrezia: b => [`+${b.mods.bedaRedirect}🪙`],
     theodor: b => [`+${b.mods.provBonus_E}🪙`], hagen: b => [`+${b.mods.provBonus_N}🪙`], rowena: b => [`+${b.mods.provBonus_W}🪙`], sebastian: b => [`+${b.mods.provBonus_S}🪙`],
     heir_owl: () => ['по 1🪙'], heir_wolf: b => [`+${b.mods.siegeLoot}🪙`], heir_serpent: b => [`+${b.mods.redIncome}🪙`], heir_bear: b => [`+${b.mods.landIncome}🪙 за каждые 2`],
-    heir_rose: b => [`до +${b.mods.spyGrow}🔗`], heir_sun: b => [`+${b.mods.pureGold}🪙`], heir_bull: b => [`+${b.mods.craftIncome}🪙 за каждые 2`], heir_raven: b => [`+${b.mods.bedaRedirect}🪙`],
+    heir_rose: b => [b.mods.spyGrow > 1 ? `до +${b.mods.spyGrow}🔗` : 'Первый удачный шпионаж', `на 1🔗`], heir_sun: b => [`+${b.mods.pureGold}🪙`], heir_bull: b => [`+${b.mods.craftIncome}🪙 за каждые 2`], heir_raven: b => [`+${b.mods.bedaRedirect}🪙`],
   };
   for (const id in TX) for (const s of TX[id](D.BAN[id])) ok(D.BAN[id].text.includes(s), `${D.BAN[id].name}: в тексте «${s}» — как в данных`);
   // аудит: Ансельм — «можно и сыгранную в этот ход» (решение 11.4.2), как у Святого Аврелия
@@ -337,9 +337,9 @@ const SCOPE = IDS.filter(id => !FAITH_ONLY.includes(id));
   { // Леонора: свита у всех карт двора — даже у первой за ход
     const S = mk(), [a] = S.players; myTurn(S, a); a.hand = ['seneschal']; let g = a.gold; await E.play(S, a, 0); const plain = a.gold - g;
     const S2 = mk(), [c] = S2.players; c.lords = ['heir_lion']; myTurn(S2, c); c.hand = ['seneschal']; g = c.gold; await E.play(S2, c, 0); eq(c.gold - g, plain + 2, 'Леонора: первый Купец за ход — со свитой (+2🪙)'); }
-  { // Вивьен: удачный шпионаж — следующие сильнее на 1🔗, до +3
+  { // Вивьен (11.17): первый удачный шпионаж — следующие сильнее на 1🔗, до конца партии (было до +3)
     const S = mk(), [a, b] = S.players; a.lords = ['heir_rose']; const A0 = E.spyInfo(S, a, b, 0).A; big(a, 'int');
-    for (let k = 1; k <= 4; k++) { myTurn(S, a); big(a, 'int'); ans = atk(1); await T.doSpy(S, a, 1, 'draw', 1, {}); ans = null; a.temp.int = 0; eq(E.spyInfo(S, a, b, 0).A - A0, Math.min(k, 3), `Вивьен: после ${k} удач — +${Math.min(k, 3)}🔗`); } }
+    for (let k = 1; k <= 4; k++) { myTurn(S, a); big(a, 'int'); ans = atk(1); await T.doSpy(S, a, 1, 'draw', 1, {}); ans = null; a.temp.int = 0; eq(E.spyInfo(S, a, b, 0).A - A0, Math.min(k, D.BAN.heir_rose.mods.spyGrow), `Вивьен: после ${k} удач — +${Math.min(k, D.BAN.heir_rose.mods.spyGrow)}🔗`); } }
   { // Элиан: пока нет греха — +2🪙
     const S = mk(), [a] = S.players; a.lords = ['heir_sun']; eq(dawnOf(S, a, 'heir_sun'), 2, 'Элиан: без греха — +2'); a.discard = [SIN('sloth')]; eq(dawnOf(S, a, 'heir_sun'), 0, 'Элиан: с грехом — 0'); }
   { // Гуннар: +2🪙 за каждые 2 Ремесла
