@@ -1,5 +1,5 @@
 // Очередь 16: сравнить замер правки с базой по парам Домов вдвоём.
-// node tests/bal/q16cmp.js base.json [over=v1.json,v2.json] [cmp] [lo=35 hi=65] [houses=lion,rose]
+// node tests/bal/q16cmp.js base.json [over=v1.json,v2.json] [add] [cmp] [list] [lo=35 hi=65] [houses=lion,rose]
 // Дом — среднее по его парам (каждая пара с весом 1, а не по числу партий: у правки, замеренной на парах одного Дома
 // (pairs2.js only=lion:*), партий в этих парах меньше, и взвешенное среднее остальных Домов съезжает без причины).
 // Пары — по всем наборам, где встречаются оба Дома. over= — пары из замера правки заменяют пары базы.
@@ -17,7 +17,20 @@ function pairsOf(T) {
 }
 const base = load(args[0]);
 const after = JSON.parse(JSON.stringify(base));
-for (const f of kv('over', '').split(',').filter(Boolean)) { const X = load(f); for (const k in X) { if (!after[k]) continue; for (const a in X[k].h) for (const b in X[k].h[a].vs) after[k].h[a].vs[b] = X[k].h[a].vs[b]; } }
+// add — прогноз пакета: правки разных Домов складываются по парам (база + Δ1 + Δ2); без add — пары правки заменяют базу
+const ADD = args.includes('add');
+for (const f of kv('over', '').split(',').filter(Boolean)) {
+  const X = load(f);
+  for (const k in X) {
+    if (!after[k]) continue;
+    for (const a in X[k].h) for (const b in X[k].h[a].vs) {
+      const v = X[k].h[a].vs[b], b0 = base[k].h[a] && base[k].h[a].vs[b], cur = after[k].h[a].vs[b];
+      if (!ADD || !b0 || !b0[0] || !cur || !cur[0] || !v[0]) { after[k].h[a].vs[b] = v; continue; }
+      const fr = Math.min(1, Math.max(0, cur[1] / cur[0] + v[1] / v[0] - b0[1] / b0[0])), n = Math.min(cur[0], v[0]);
+      after[k].h[a].vs[b] = [n, fr * n];
+    }
+  }
+}
 const P0 = pairsOf(base), P1 = pairsOf(after);
 const pc = (x) => (x.n ? (100 * x.w) / x.n : null), se = (x) => { const p = x.w / x.n; return 100 * Math.sqrt((p * (1 - p)) / x.n); };
 const mean = (P, a) => { const v = HS.filter(b => b !== a && P[a][b].n).map(b => pc(P[a][b])); return v.reduce((s, x) => s + x, 0) / v.length; };
