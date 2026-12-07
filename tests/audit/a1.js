@@ -322,6 +322,11 @@ const startGain = async (S, p) => { const g0 = p.gold; p.turn = fresh(); S.cur =
     a.vassals = []; a.lords = []; S.anom = null; a.vasFree = true; eq(E.upkeepOf(a), 11, 'льготы вассалов («Верные вассалы») странников не касаются');
     a.vasFree = false; a.gold = 9; const d0 = S.wDeck.length; ans = only({ upkeep: () => ['w_cartographer', 'w_knight'] }); await T.payUpkeep(S, a); ans = null;
     ok(a.wand.join() === 'w_cartographer,w_knight' && a.gold === 1 && S.wDeck.length === d0 + 2 && S.wDeck.includes('w_monk'), 'не хватило на содержание — ушли в колоду странников'); }
+  { // предел — 4 странника (11.16); пятого не нанять, четвёртого — можно
+    const S = mk(), [a] = S.players; S.cur = 0; a.turn.rolled = true; a.turn.buys = 5; a.gold = 500; S.wRow = ['w_scribe', 'w_monk', 'w_jester'];
+    eq(R.wandMax, 4, 'странников у игрока — не больше 4 (правило)'); a.wand = ['w_fortune', 'w_oracle', 'w_alchemist'];
+    ok(!E.hireBlock(S, a, 'w_scribe') && (await E.hire(S, a, 'w_scribe')).ok, 'четвёртый странник — можно');
+    ok(!!E.hireBlock(S, a, 'w_monk') && !(await E.hire(S, a, 'w_monk')).ok && a.wand.length === 4, 'пятый странник — нельзя'); }
   { // ряд странников обновляется, если за круг из него никого не наняли
     const S = mk(), [a, b] = S.players; S.wRow = ['w_monk', 'w_scribe', 'w_jester']; S.rowHired = {}; S.refreshDue = ['w']; const out = S.wRow[0]; await T.refreshRows(S);
     ok(!S.wRow.includes(out) && S.wRow.length === 3 && S.wDeck.includes(out), 'ряд странников: крайний ушёл в колоду, ряд полный'); }
