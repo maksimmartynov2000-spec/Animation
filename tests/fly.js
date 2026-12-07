@@ -25,7 +25,8 @@ const dev = process.argv[2] || 'i15';
     if (await clickIf('[data-act="coin-all"]') || await clickIf('[data-act="step-ok"]') || await clickIf('[data-act="adj-ok"]') || await clickIf('[data-act="next"]')) { await p.waitForTimeout(250); continue; }
     if (!s.my || s.busy) { await p.waitForTimeout(120); continue; }
     if (!s.rolled) { if (!(await clickIf('.abar [data-act="play-all"]'))) await clickIf('.abar [data-act="roll"][data-n="2"]') || await clickIf('.abar [data-act="roll"]'); await p.waitForTimeout(500); if (!(await stt()).rolled) { await clickIf('.abar [data-act="roll"][data-n="2"]') || await clickIf('.abar [data-act="roll"]'); await p.waitForTimeout(900); } continue; }
-    // после броска: открыть рынок (телефон) и купить
+    // после броска: открыть рынок (телефон) и купить. 11.16: цены знамён ×3 — денег на знамя часто нет, а тест — о полёте карты, не об экономике
+    await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME]; if (me.gold < 400) { me.gold = 400; V.redraw(); } }); await p.waitForTimeout(120);
     const big = await p.evaluate(() => window.__VD.layout && window.__VD.layout.big);
     const want = shots === 1 ? 'regalia' : 'market';
     if (!big && !(await p.evaluate(() => window.__VD.drawer))) { await clickIf(`.abar [data-act="drawer"][data-d="${want}"]`); await p.waitForTimeout(450); }
