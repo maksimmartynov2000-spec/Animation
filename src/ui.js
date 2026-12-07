@@ -1777,7 +1777,7 @@
     const ts = E.targetsOf(S, p);
     if (!ts.length) return null;
     const m = E.mods(S, p);
-    const loot = (t) => op[0] === 'siege' ? E.capturable(S, t, p, R.siegeLoot + (m.lootPlus || 0)).length : op[0] === 'raze' ? E.destroyable(S, t, op[2] >= 99 ? 99 : op[2], op[3]).length : E.capturable(S, t, p, op[3]).length;
+    const loot = (t) => op[0] === 'siege' ? E.capturable(S, t, p, R.siegeLoot + (m.lootPlus || 0)).length : op[0] === 'raze' ? E.destroyable(S, t, op[2] >= 99 ? 99 : op[2], op[3]).length : (E.takeable || E.capturable)(S, t, p, op[3]).length; // аудит: Вымогатель — владение с пределом цены
     if (ts.some(t => loot(t) > 0)) return null;
     const why = ts.map(t => immuneTxt(t, op[0] === 'raze' ? 'разрушить' : op[0] === 'siege' ? 'захватить' : 'отнять')).filter(Boolean);
     return why.length ? `${why.join('; ')} — нападение ничего не даст.` : `Сейчас ${op[0] === 'raze' ? 'разрушать' : 'забирать'} нечего — нападение ничего не даст.`;
