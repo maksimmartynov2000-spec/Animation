@@ -3371,6 +3371,8 @@ const Engine = (() => {
     // 11.16: пошлины соперников (Розалинда, Гильом, Оттон — за наём; Белладонна, Изольда, Привратник — за покупку) платит сам игрок
     toll(S, p, k) { return opps(S, p).reduce((t, o) => t + (mods(S, o)[k] || 0), 0); },
     hireNet(S, p, o) { return o.cost.total + this.toll(S, p, 'oppRegGold') - (mods(S, p).regGold || 0); },
+    // 11.17 (аудит): грех не покупают, а берут — пошлину за покупку (Белладонна, Мытня) за него не платят
+    paysToll(b) { return !!b && (b.estate || !(D.COURT[b.id] && D.COURT[b.id].sin)); },
     // 11.16 (аудит ботов): сколько золота соперники заберут у p в свои ходы — до его следующего содержания:
     // «Набеги прямо сейчас» (способность Дома Змея, «Пиратский рейд»), осады и орудия, шпионаж (кража, Смута, поджог),
     // поборы, «Абордаж», десятина, дань, налог на грехи, Твердыни. sure — каждый ход наверняка; mean и sd — ожидание
@@ -4381,7 +4383,7 @@ const Engine = (() => {
         { const pe = this.purgePick(S, p); if (pe && (freePurgeOn(S, p) || p.gold - (R.purgeCost || 2) >= Math.max(2, this.upkeepReserve(S, p)))) { const r = await purgeBad(S, p, pe.uid); await pause(S, 'buy'); if (S.winner !== null) return; if (r.ok) continue; } }
         const best = this.bestPurchase(S, p);
         if (!best) break;
-        if (!this.okToSpend(S, p, best.price)) break;
+        if (!this.okToSpend(S, p, best.price, this.paysToll(best))) break;
         const r = await buy(S, p, best.src, best.key);
         if (!r.ok) break;
         await pause(S, 'buy');
@@ -4415,7 +4417,7 @@ const Engine = (() => {
         }
         if (!did && !p.turn.extraBought && p.gold >= X + (R.extraMarketOnly ? 6 : 14)) {
           const best = this.bestPurchase(S, p, p.gold - X);
-          if (best && best.score > X + 2 && this.okToSpend(S, p, best.price + X)) { const r0 = buyAction(S, p); if (r0.ok) { const r = await buy(S, p, best.src, best.key); if (r.ok) await pause(S, 'buy'); } }
+          if (best && best.score > X + 2 && this.okToSpend(S, p, best.price + X, this.paysToll(best))) { const r0 = buyAction(S, p); if (r0.ok) { const r = await buy(S, p, best.src, best.key); if (r.ok) await pause(S, 'buy'); } }
         }
       }
       if ((mods(S, p).freeBasic || 0) && !p.turn.basicUsed) {
@@ -4426,12 +4428,12 @@ const Engine = (() => {
       const fm = fairLimit(S, p);
       if (fm && !p.turn.cheapUsed) {
         const cb = this.bestPurchase(S, p, fm);
-        if (cb && this.okToSpend(S, p, cb.price)) { const r = await buy(S, p, cb.src, cb.key); if (r.ok) await pause(S, 'buy'); }
+        if (cb && this.okToSpend(S, p, cb.price, this.paysToll(cb))) { const r = await buy(S, p, cb.src, cb.key); if (r.ok) await pause(S, 'buy'); }
       }
       // «Ярмарка» с карт двора: купить карту двора, не тратя действие (пока есть такие покупки в этот ход)
       for (let g3 = 0; g3 < 4 && (p.turn.fairCourt || 0) > 0 && S.winner === null; g3++) {
         const cb = this.bestPurchase(S, p, Infinity, 'court');
-        if (!cb || !this.okToSpend(S, p, cb.price)) break;
+        if (!cb || !this.okToSpend(S, p, cb.price, this.paysToll(cb))) break;
         const r = await buy(S, p, cb.src, cb.key); if (!r.ok) break; await pause(S, 'buy');
       }
       // 11.15: действие Старшины гильдии — только на покупку владения
@@ -4444,7 +4446,7 @@ const Engine = (() => {
       for (const [flag, used, isEst] of [['freeCourtBuy', 'freeCourtUsed', false], ['freeLandBuy', 'freeLandUsed', 'land'], ['freeRaidBuy', 'freeRaidUsed', 'raid'], ['freeEstateBuy', 'freeEstUsed', true]]) {
         if (!(mods(S, p)[flag] > 0) || p.turn[used] || S.winner !== null) continue;
         const cb = this.bestPurchase(S, p, Infinity, typeof isEst === 'string' ? isEst : isEst ? 'estate' : 'court');
-        if (cb && this.okToSpend(S, p, cb.price)) { const r = await buy(S, p, cb.src, cb.key); if (r.ok) await pause(S, 'buy'); }
+        if (cb && this.okToSpend(S, p, cb.price, this.paysToll(cb))) { const r = await buy(S, p, cb.src, cb.key); if (r.ok) await pause(S, 'buy'); }
       }
       if (R.freeCourt || (R.courtPair && p.turn.courtPaid)) {
         let g2 = 0;

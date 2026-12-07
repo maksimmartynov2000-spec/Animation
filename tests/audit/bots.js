@@ -68,6 +68,11 @@ const est = (S, p, ...ids) => { p.estates = ids.map(id => ({ uid: S.uid++, id })
   // кэш оценки угроз: обновляется после найма (Смута — за каждое знамя)
   { const S = mk(['tA', 'tB'], ['lords']), [a] = S.players; a.vassals = VAS.slice(0, 2); const r1 = B.takeRisk(S, a); a.vassals = VAS.slice(0, 3); const r2 = B.takeRisk(S, a); ok(r1 !== r2, 'оценка угроз пересчитывается, когда знамён стало больше'); }
 
+  // 11.17 (аудит): грех берут, а не покупают — пошлину за него бот в запас не закладывает
+  ok(B.paysToll({ estate: false, id: 'tax' }) === true, 'карта двора — с пошлиной за покупку');
+  ok(B.paysToll({ estate: true, id: Object.keys(D.ESTATES)[0] }) === true, 'владение — с пошлиной за покупку');
+  ok(B.paysToll({ estate: false, id: 'sin_pride' }) === false, 'грех — без пошлины');
+
   console.log(`ИТОГ: ${passes} проверок прошли, ${fails} не прошли`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e.stack); process.exit(1); });
