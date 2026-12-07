@@ -518,7 +518,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     { const [S, a, b] = setup2(F, F - 1); a.turn.rolled = true; E.endTurn(S, a); b.turn.rolled = true; E.endTurn(S, b); S.vRow = []; S.vDeck = [];
       await T.startOfTurn(S, b); ok(!b.turn.catchupHire, 'вассалов в ряду нет — догоняющего найма нет (и надписи о нём)'); }
     { const [S, a, b] = setup2(F, F - 1); a.turn.rolled = true; E.endTurn(S, a); b.turn.rolled = true; E.endTurn(S, b); await T.startOfTurn(S, b);
-      S.cur = 1; b.turn.rolled = true; b.gold = 80; b.vassals = b.vassals.slice(0, 4); b.lords = [];
+      S.cur = 1; b.turn.rolled = true; b.gold = 400; b.vassals = b.vassals.slice(0, 4); b.lords = [];
       const free = (ids, own) => ids.filter(id => !own.includes(id) && !(D.BAN[id].mods || {}).buys && E.cardOn(S, 'ban', id));
       S.vRow = free(V, a.vassals.concat(b.vassals)).slice(0, 4); S.lRow = free(L, a.lords).slice(0, 3);
       const left0 = E.buysLeft(S, b); eq(left0, 1, 'в начале хода одно действие');
@@ -647,9 +647,10 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     for (const ms of sets) for (const ls of lens) {
       const mods = ms.concat(ls), S = E.newGame({ seed: 5, modules: mods, players: ['deer', 'owl', 'bear', 'lion'].map(h => ({ house: h })), first: 0 }), P = S.players.length;
       const v = S.vDeck.length + S.vRow.length, l = S.lDeck.length + S.lRow.length, g = S.gDeck.length + S.gRow.length, tag = `[${mods.join(',') || 'без модулей'}]`;
-      ok(v >= R0.needV * P, `${tag} вассалов ${v}: хватит ${P} игрокам по ${R0.needV}`);
+      const P2 = 2; // 11.16: цель 8/4/4 — запас проверяем на двоих (вчетвером герцогов может не хватить всем; партия всё равно кончается)
+      ok(v >= R0.needV * P2, `${tag} вассалов ${v}: хватит ${P2} игрокам по ${R0.needV}`); ok(v >= R0.needV + 3 * (R0.needV - 1) - 4, `${tag} вассалов ${v}: вчетвером кто-то соберёт ${R0.needV}`);
       if (ls.includes('lords')) ok(l >= R0.needL * (P - 1) + R0.needL - 1, `${tag} лордов ${l}: хватит, даже если трое взяли по ${R0.needL} из ряда`);
-      if (ls.includes('great')) ok(g >= R0.needG * P, `${tag} великих ${g}: хватит ${P} игрокам по ${R0.needG}`);
+      if (ls.includes('great')) ok(g >= R0.needG * P2, `${tag} великих ${g}: хватит ${P2} игрокам по ${R0.needG}`);
     } }
   { const S = mk(), [a] = S.players; const p0 = E.marketPrice(S, a, 5, true); a.vassals = ['ferran']; eq(p0 - E.marketPrice(S, a, 5, true), 2, 'Ферран: карты двора на 2 дешевле'); eq(E.marketPrice(S, a, 5, false), 5, 'Ферран: владения — без скидки'); }
   { const S = mk(), [a] = S.players; a.vassals = ['frida']; est(S, a, 'bakery', 'shop', 'field'); eq(await startGain(S, a), 1 - D.RULES.vassalUpkeep, 'Фрида: 2 Ремесла — +1 (и −1🪙 её содержание)'); est(S, a, 'bakery', 'shop', 'bakery', 'harvesttemple'); eq(await startGain(S, a), 2 - D.RULES.vassalUpkeep, 'Фрида: 4 Ремесла — +2 (и −1🪙 содержание)'); }
@@ -684,7 +685,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     for (const id of ['chamberlain', 'revels', 'augur', 'gatekeeper', 'huntsman', 'cupbearer', 'confessor', 'gossip']) eq(all.filter(x => x === id).length, 1, `«${D.COURT[id].name}» — 1 копия в колоде двора`);
     ok(!E.on(S, 'seats') && !E.on(S, 'holds'), 'модулей «Придворные» и «Твердыни» нет'); }
   // v9.1: правки баланса по «Совету»
-  { const R = D.RULES; eq(R.baseWalls, 8, 'стены замка 🧱8'); eq(D.COURT.guildmaster.cost, 7, 'Старшина гильдии — 7🪙'); eq(D.BAN.heir_deer.cost, 54, 'Элинор — 54🪙 (11.2: 27; 11.15: цены знамён ×2)'); eq(D.BAN.oberon.mods.blueBonus, 2, 'Оберон: Земли +2 (11.2)');
+  { const R = D.RULES; eq(R.baseWalls, 8, 'стены замка 🧱8'); eq(D.COURT.guildmaster.cost, 7, 'Старшина гильдии — 7🪙'); eq(D.BAN.heir_deer.cost, 81, 'Элинор — 81🪙 (11.2: 27; 11.16: цены знамён ×3)'); eq(D.BAN.oberon.mods.blueBonus, 2, 'Оберон: Земли +2 (11.2)');
     eq(R.startGold + D.HOUSES.lion.gold, 3, 'Львы: 3🪙 на старте (11.9)'); eq(R.startGold + D.HOUSES.bear.gold, 10, 'Медведи: 10🪙 (11.11)'); eq(R.startGold + D.HOUSES.owl.gold, 4, 'Совы: 4🪙'); eq(R.startGold + D.HOUSES.serpent.gold, 10, 'Змеи: 10🪙');
     eq(D.COURT.bookman.seat.mods.lordIncome, 3, 'Книжник (v10.27): +3🪙 за каждого лорда и великого'); eq(D.COURT.steward.seat.mods.startGold, 4, 'Гофмейстер (v10.27): +4🪙'); ok(!D.COURT.seneschal.seat.mods.courtCheap && D.COURT.seneschal.seat.mods.startGold === 1, 'Сенешаль: +1🪙 вместо скидки'); }
   { const S = mk(), [a] = S.players; eq(E.walls(S, a), 8, 'у каждого от замка 🧱8'); }
@@ -763,7 +764,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const r1 = await E.buy(S, a, 'estate', 0); const r2 = await E.buy(S, a, 'estate', 0); const r3 = await E.buy(S, a, 'estate', 0);
     ok(r1.ok && r2.ok && !r3.ok, 'Золотой век: две покупки за ход, третья — нет'); eq(E.banCost(S, a, 'gunnar').total, Math.max(0, c0 - 3), 'Золотой век: знамя на 3🪙 дешевле'); }
   { // «Небесный стяг»: цель — на одно знамя меньше
-    const S = mk(['tA', 'tB'], ['faith', 'lords']), [a] = S.players; a.vassals = ['ida', 'gunnar', 'sabina', 'emmerich', 'fuller', 'brand']; a.lords = ['magnus', 'tobias', 'orvin'];
+    const S = mk(['tA', 'tB'], ['faith', 'lords']), [a] = S.players; a.vassals = ['ida', 'gunnar', 'sabina', 'emmerich', 'fuller', 'brand', ...Object.keys(D.BAN).filter(id => D.BAN[id].tier === 'v' && !D.BAN[id].off && !['ida', 'gunnar', 'sabina', 'emmerich', 'fuller', 'brand'].includes(id)).slice(0, D.RULES.needV - 6)]; a.lords = ['magnus', 'tobias', 'orvin'];
     ok(!E.meetsGoal(S, a), 'без чуда: 3 лорда из 4 — не цель'); miracle(S, a, 'cathedral'); ok(E.meetsGoal(S, a), 'Небесный стяг: 3 лорда из 4 — цель'); }
   { // «Королевский двор»: свита у первой же карты; +1 карта в руку
     const S = mk(), [a] = S.players; const hs = E.handSize(S, a); miracle(S, a, 'order'); eq(E.handSize(S, a), hs + 1, 'Королевский двор: +1 карта в руку');
@@ -1256,12 +1257,13 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // Странники: ряд из 3, наём за действие и по цене на карте, не больше 2, не в счёт цели; содержание — каждый своё
     const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.turn.buys = 5; b.lords = ['guillaume'];
     ok(Array.isArray(S.wRow) && S.wDeck.length > 0, 'странники: колода и ряд есть'); S.wRow = ['w_scribe', 'w_monk', 'w_jester'];
-    a.temp.trade = 10; a.temp.faith = 10; a.gold = 100; const ga = a.gold, gb = b.gold, r0 = E.regCount(a), u0 = a.turn.buysUsed;
+    a.temp.trade = 10; a.temp.faith = 10; a.gold = 400; const ga = a.gold, gb = b.gold, r0 = E.regCount(a), u0 = a.turn.buysUsed;
     ok((await E.hire(S, a, 'w_scribe')).ok, 'странник: наём'); eq(ga - a.gold, D.BAN.w_scribe.cost, 'странник: цена — напечатанная, без скидок'); eq(b.gold, gb, 'странник: Гильом за него не берёт');
     eq(E.regCount(a), r0, 'странник: не в счёт цели'); eq(a.turn.buysUsed - u0, 1, 'странник: тратит действие'); ok(a.wand.includes('w_scribe') && S.wRow.length === 3 && !S.wRow.includes('w_scribe'), 'странник: ряд пополнился');
-    ok((await E.hire(S, a, 'w_monk')).ok, 'второй странник'); const why = E.hireBlock(S, a, 'w_jester'); ok(/больше нельзя/.test(why || ''), 'третьего странника — нельзя');
+    ok((await E.hire(S, a, 'w_monk')).ok, 'второй странник'); ok((await E.hire(S, a, 'w_jester')).ok, 'третий странник (11.16: до 4)'); ok((await E.hire(S, a, S.wRow[0])).ok, 'четвёртый странник'); eq(D.RULES.wandMax, 4, 'странников — не больше 4');
+    const why = E.hireBlock(S, a, S.wRow[0]); ok(/больше нельзя/.test(why || ''), 'пятого странника — нельзя');
     a.gold = 1; const d0 = S.wDeck.length; ans = (q) => (q.type === 'upkeep' ? [] : null); await T.payUpkeep(S, a); ans = null;
-    ok(!a.wand.length && S.wDeck.length === d0 + 2, 'странники: нет денег на содержание — уходят в колоду странников'); eq(a.gold, 1, 'странники: ничего не заплачено');
+    ok(!a.wand.length && S.wDeck.length === d0 + 4, 'странники: нет денег на содержание — уходят в колоду странников'); eq(a.gold, 1, 'странники: ничего не заплачено');
     const S2 = mk(['tA', 'tB'], FULL.filter(k => k !== 'wand')); ok(!S2.wRow && !E.cardOn(S2, 'ban', 'w_scribe'), 'без модуля странников нет');
     const S3 = mk(); delete S3.wDeck; ok(!E.cardOn(S3, 'ban', 'w_scribe'), 'старая партия без колоды странников — странников нет'); }
   { // убранные и отложенные знамёна в игру не идут

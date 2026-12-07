@@ -17,7 +17,7 @@ const dev = process.argv[2] || 'i15';
   await p.click('[data-act="setup"]'); await p.waitForTimeout(400); await p.click('[data-act="start"]');
   ok('мой ход', await waitMy()); await p.waitForTimeout(500);
   const big = await p.evaluate(() => window.__VD.layout.big);
-  const st0 = await p.evaluate(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; a.gold = 40; a.turn.rolled = true; a.turn.buys = 3; V.redraw(); return { on: !!S.mod.wand, row: (S.wRow || []).slice(), deck: (S.wDeck || []).length }; });
+  const st0 = await p.evaluate(() => { const V = window.__VD, S = V.S, a = S.players[V.ME]; a.gold = 200; /* 11.16: цены ×3 */ a.turn.rolled = true; a.turn.buys = 3; V.redraw(); return { on: !!S.mod.wand, row: (S.wRow || []).slice(), deck: (S.wDeck || []).length }; });
   ok('модуль включён: ряд из 3 и колода', st0.on && st0.row.length === 3 && st0.deck > 0, JSON.stringify(st0));
   await p.waitForTimeout(300);
   if (!big) { await p.click('.abar [data-act="drawer"][data-d="regalia"]'); await p.waitForTimeout(500); }
@@ -33,21 +33,21 @@ const dev = process.argv[2] || 'i15';
   await p.click(`[data-act="hire"][data-id="${id}"]`); await p.waitForTimeout(900);
   for (let g = 0; g < 3; g++) { const any = await p.evaluate(() => { const sc = [...document.querySelectorAll('.scrim:not(.out)')].pop(); const bt = sc && sc.querySelector('[data-ok], .optlist [data-v]'); if (bt) { bt.click(); return true; } return false; }); if (!any) break; await p.waitForTimeout(400); }
   const st1 = await p.evaluate(() => { const V = window.__VD, a = V.S.players[V.ME]; return { wand: (a.wand || []).slice(), gold: a.gold, reg: 0 }; });
-  ok('наняли странника: у меня, цена по карте', st1.wand.includes(id) && st1.gold === 40 - cost, JSON.stringify(st1) + ' цена ' + cost);
+  ok('наняли странника: у меня, цена по карте', st1.wand.includes(id) && st1.gold === 200 - cost, JSON.stringify(st1) + ' цена ' + cost);
   await shot('2-hired');
   // панель игрока: раздел «Странники»
   await p.evaluate(() => { for (const s of document.querySelectorAll('.scrim')) if (s.close) s.close(); const c = document.querySelector('.drawer [data-act="drawer-close"]'); if (c) c.click(); }); await p.waitForTimeout(400);
   await p.evaluate(() => window.__VD.S.players[window.__VD.ME].wand.length && null);
   const myb = await p.$('.myb'); if (myb) { await myb.click(); await p.waitForTimeout(700); }
   const pan = await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return s ? s.innerText.replace(/\s+/g, ' ') : ''; });
-  ok('панель игрока: раздел «Странники 1/2»', /Странники 1\/2/.test(pan), pan.slice(0, 200));
+  ok('панель игрока: раздел «Странники 1/4»', /Странники 1\/4/.test(pan), pan.slice(0, 200));
   await shot('3-panel');
   // соперник нанял странника — всплывашка «Наняли странника · 🥾»
   await p.evaluate(() => { for (const s of document.querySelectorAll('.scrim')) if (s.close) s.close(); }); await p.waitForTimeout(300);
   // 11.9: в «турбо» всплывашка на столе ~0,1 с — ловим её появление (MutationObserver), а не опрашиваем стол раз в 0,1 с:
   // под нагрузкой опрос её пропускал
   const pop = await p.evaluate(async () => { const V = window.__VD, S = V.S, o = S.players.find(q => q.i !== V.ME); const id = S.wRow[0]; const seen = []; const mo = new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('cpop')) seen.push(n.textContent); }); mo.observe(document.body, { childList: true, subtree: true }); o.wand = o.wand || []; o.wand.push(id); S.wRow.splice(0, 1); V.ev('regalia', { p: o.i, id, tier: 'w', cost: 10 }); let t = ''; for (let k = 0; k < 50 && !/Наняли странника/.test(t); k++) { await new Promise(r => setTimeout(r, 100)); t = seen.concat([...document.querySelectorAll('.cpop')].map(e => e.textContent)).join(' ').replace(/\s+/g, ' '); } mo.disconnect(); return (t.match(/Наняли странника.{0,60}?\d\/\d/) || [''])[0] || ('нет всплывашки: ' + t.slice(0, 120)); });
-  ok('соперник нанял странника — подпись без счёта знамён', /Наняли странника.*1\/2$/.test(pop), pop);
+  ok('соперник нанял странника — подпись без счёта знамён', /Наняли странника.*1\/4$/.test(pop), pop);
   await shot('4-opp');
   // 11.4.1: новый круг — из ряда странников ничего не взяли, первая карта уходит в колоду. Подсказка и карта посреди стола
   // принимали странника за владение — ошибка обрывала ход, и партия вставала (замечание владельца)
