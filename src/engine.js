@@ -1700,7 +1700,7 @@ const Engine = (() => {
       for (const e of o.estates) {
         const d = ES(e);
         if (d.t !== 'raid' || e.ruined || !d.n || !hitsRoll(d, r, dbl)) continue;
-        const amt = a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) + provB(m, d) - (mods(S, a).raidShield || 0)), a.gold);
+        const amt = a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) - (mods(S, a).raidShield || 0)), a.gold); // аудит 11.16: надбавка знамён провинций — тоже бонус провинции, его даёт итоговый бросок
         if (amt > 0) { a.gold -= amt; o.gold += amt; o.stats.raidInc += amt; ev.push({ to: o.i, from: a.i, amt, src: `${d.name} · до переброса`, id: e.id, uid: e.uid, t: 'raid' }); }
       }
     }
@@ -1726,7 +1726,7 @@ const Engine = (() => {
           if (e.ruined) { repair(S, p, e, ev); continue; }
           // очередь 14 (замеры): boardPierce — способность «На абордаж» не слабеет от защиты от Набегов; boardRich — +N🪙, если у соперника золота больше
           const shieldV = src && m.boardPierce ? 0 : (mods(S, o).raidShield || 0), rich = src && m.boardRich && o.gold > p.gold ? m.boardRich : 0;
-          const amt = o.shield > 0 ? 0 : Math.min(flat != null ? flat : Math.max(0, d.inc + (m.redBonus || 0) + provB(m, d) + rich - shieldV), o.gold);
+          const amt = o.shield > 0 ? 0 : Math.min(flat != null ? flat : Math.max(0, d.inc + (m.redBonus || 0) + rich - shieldV), o.gold); // аудит 11.16: надбавка знамён провинций — в provRaid, из банка
           if (amt > 0) { o.gold -= amt; p.gold += amt; p.stats.raidInc += amt; ev.push({ to: p.i, from: o.i, amt, src: d.name, id: e.id, uid: e.uid, t: 'raid', parts: raidParts(S, p, d, 'redBonus', o, amt) }); }
           else ev.push({ to: p.i, from: o.i, amt: 0, src: d.name, id: e.id, uid: e.uid, t: 'raid', zero: true });
         }
@@ -2012,17 +2012,20 @@ const Engine = (() => {
     return parts;
   }
   // 11.6: Набег сработал в чужой ход — бонус провинции владельцу из банка, отдельной строкой (у жертвы его не берут)
+  // аудит 11.16 (решение 11.6, ответы 1А и 5А): надбавка знамён провинций («Бонус провинции Севера у вас +2🪙 — даже при одном владении»)
+  // — часть бонуса провинции: тоже из банка, в той же строке. Раньше её брали у бросившего: Эдуард и Олаф её урезали, а с пустого кошелька — ничего
   function provRaid(S, o, d, e, src, ev) {
-    const pb = provSyn(o, d, e); if (!(pb > 0)) return;
+    const ps = provSyn(o, d, e), pb = ps + provB(mods(S, o), d); if (!(pb > 0)) return;
     o.gold += pb; o.stats.raidInc += pb;
-    ev.push({ to: o.i, amt: pb, src: `${src} · провинция`, id: e.id, uid: e.uid, t: 'raid', prov: true, parts: [{ v: pb, l: provLab(o, d, e), prov: 1 }] });
+    const bs = d.p ? modParts(S, o, 'provBonus_' + d.p).map(x => ({ v: x.v, l: x.name })) : [];
+    ev.push({ to: o.i, amt: pb, src: `${src} · провинция`, id: e.id, uid: e.uid, t: 'raid', prov: true, parts: [...(ps > 0 ? [{ v: ps, l: provLab(o, d, e), prov: 1 }] : []), ...bs] });
   }
   // Набег / Твердыня: из чего сложилось, сколько взяли (bonusKey — redBonus / holdBonus; shieldOf — у кого берут)
   function raidParts(S, o, d, bonusKey, victim, amt, e) {
     const parts = [{ v: d.inc, l: '' }];
     if (e) { const pb = provSyn(o, d, e); if (pb) parts.push({ v: pb, l: provLab(o, d, e), prov: 1 }); } // свой Набег (Змеи): бонус провинции — в той же сумме
     for (const x of modParts(S, o, bonusKey)) parts.push({ v: x.v, l: x.name });
-    if (d.p) for (const x of modParts(S, o, 'provBonus_' + d.p)) parts.push({ v: x.v, l: x.name });
+    if (d.p && !(victim && bonusKey === 'redBonus')) for (const x of modParts(S, o, 'provBonus_' + d.p)) parts.push({ v: x.v, l: x.name }); // аудит 11.16: чужой Набег — надбавка знамён провинций из банка (provRaid)
     if (victim) for (const x of modParts(S, victim, 'raidShield')) parts.push({ v: -x.v, l: x.name });
     const tot = parts.reduce((a, x) => a + x.v, 0);
     if (amt != null && amt < tot) parts.push({ v: amt - tot, l: amt === 0 ? 'брать нечего' : 'больше у них нет' });
@@ -2064,7 +2067,7 @@ const Engine = (() => {
         for (let x = 0; x < base + wr; x++) {
           const src = !x ? d.name : x < base ? `${d.name} · ещё раз` : `${d.name} · Гнев`;
           if (e.ruined) { repair(S, o, e, ev); continue; }
-          const amt = a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) + provB(m, d) - (mods(S, a).raidShield || 0)), a.gold);
+          const amt = a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) - (mods(S, a).raidShield || 0)), a.gold); // аудит 11.16: надбавка знамён провинций — в provRaid, из банка
           if (amt > 0) { const parts = raidParts(S, o, d, 'redBonus', a, amt); a.gold -= amt; o.gold += amt; o.stats.raidInc += amt; ev.push({ to: o.i, from: a.i, amt, src, id: e.id, uid: e.uid, t: 'raid', parts }); }
           else ev.push({ to: o.i, from: a.i, amt: 0, src, id: e.id, uid: e.uid, t: 'raid', zero: true });
           provRaid(S, o, d, e, src, ev); // 11.6: бонус провинции — из банка
@@ -2172,8 +2175,8 @@ const Engine = (() => {
         if (d.t !== 'raid' || !d.n.includes(r)) continue;
         for (let x = 0; x < (m.raidDouble ? 2 : 1) + (sinned(a, 'wrath') ? sinMul(S) : 0); x++) { // «Двойная добыча» и Гнев грешника (с Морвеной — вдвое)
           if (fix(e)) continue;
-          move(a.i, o.i, a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) + provB(m, d) - (mods(S, a).raidShield || 0)), gold[a.i]));
-          move(null, o.i, provSyn(o, d, e)); // 11.6: бонус провинции — из банка
+          move(a.i, o.i, a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) - (mods(S, a).raidShield || 0)), gold[a.i]));
+          move(null, o.i, provSyn(o, d, e) + provB(m, d)); // 11.6: бонус провинции — из банка (аудит 11.16: и надбавка знамён провинций)
         }
       }
     }
@@ -3180,7 +3183,7 @@ const Engine = (() => {
       for (const o of opps(S, p)) {
         const mo = mods(S, o);
         if (!mo.raidSticky || cursed(o, 'bandits') || (R.raidNeighbor && prevOf(S, o) !== p)) continue;
-        for (const e of o.estates) { const d = ES(e); if (d.t === 'raid' && !e.ruined && d.n && !d.dbl && d.n.includes(r)) { const x = Math.min(Math.max(0, d.inc + (mo.redBonus || 0) + provB(mo, d) - sh), g); v += x; g -= x; } }
+        for (const e of o.estates) { const d = ES(e); if (d.t === 'raid' && !e.ruined && d.n && !d.dbl && d.n.includes(r)) { const x = Math.min(Math.max(0, d.inc + (mo.redBonus || 0) - sh), g); v += x; g -= x; } } // аудит 11.16: как stickyRaids — надбавка знамён провинций не с бросившего
       }
       return v;
     },
