@@ -3079,7 +3079,7 @@ const Engine = (() => {
       if (c && c.t === S.turnNo) return c.v;
       let mn = Infinity;
       for (const t of TIERS) { if (tierList(p, t).length >= needOf(S, t)) continue; for (const id of rowOf(S, t) || []) mn = Math.min(mn, banCost(S, p, id).total); }
-      const v = mn <= p.gold + 3 ? 4 : 1;
+      const v = mn <= p.gold + 3 ? 4 * this.px() : 1; // 11.16: потерянный найм — в долях цены знамени
       p._stake = { t: S.turnNo, v };
       return v;
     },
@@ -3322,7 +3322,93 @@ const Engine = (() => {
       return best;
     },
     // 11.2: запас на содержание — в начале следующего хода, до дохода; extra — содержание того, кого нанимаем
-    upkeepReserve(S, p, extra = 0) { return p.skill === 'novice' ? 0 : Math.max(0, upkeepOf(p) + extra + (S.players.length > 2 ? 2 : 1)); }, // + на чужие набеги и пошлины до своего хода
+    // 11.16 (аудит ботов): + то, что соперники почти наверняка заберут до содержания (takeRisk: ожидание + 2 разброса);
+    // прежний запас (содержание + 1🪙) при ценах ×3 не спасал: за 1–2🪙 недостачи уходил вассал за 24–48🪙
+    upkeepReserve(S, p, extra = 0) {
+      if (p.skill === 'novice') return 0;
+      const r = this.takeRisk(S, p);
+      return Math.max(0, upkeepOf(p) + extra + (S.players.length > 2 ? 2 : 1) + Math.ceil(r.sure + r.mean + 2 * r.sd));
+    },
+    // 11.2: знамя цели заменить дороже, чем странника; в счёт — и цена замены
+    keepValue(S, p, id) { return this.banWorth(S, p, id) + D.BAN[id].cost * (D.BAN[id].tier === 'w' ? 0.4 : 0.9); },
+    // 11.16: во что обойдётся нехватка на содержание, если к началу своего хода останется g🪙: уйдут знамёна (кого — как в решении 'upkeep');
+    // знамя цели придётся нанять заново — его цена (и свойства), странника — как в keepValue
+    shortPen(S, p, g) {
+      const list = upkeepList(p); if (!list.length) return 0;
+      const ex = p.upkeepExtra || 0;
+      if (g >= upkeepOf(p) + ex) return 0;
+      let left = g - ex, pen = 0;
+      for (const id of list.slice().sort((x, y) => this.keepValue(S, p, y) - this.keepValue(S, p, x))) {
+        const u = upkeepCost(p, id); if (u <= left) { left -= u; continue; }
+        pen += D.BAN[id].tier === 'w' ? Math.max(0, this.keepValue(S, p, id)) : D.BAN[id].cost + Math.max(0, this.banWorth(S, p, id));
+      }
+      return pen;
+    },
+    // 11.16: пошлины соперников (Розалинда, Гильом, Оттон — за наём; Белладонна, Изольда, Привратник — за покупку) платит сам игрок
+    toll(S, p, k) { return opps(S, p).reduce((t, o) => t + (mods(S, o)[k] || 0), 0); },
+    hireNet(S, p, o) { return o.cost.total + this.toll(S, p, 'oppRegGold') - (mods(S, p).regGold || 0); },
+    // 11.16 (аудит ботов): сколько золота соперники заберут у p в свои ходы — до его следующего содержания:
+    // «Набеги прямо сейчас» (способность Дома Змея, «Пиратский рейд»), осады и орудия, шпионаж (кража, Смута, поджог),
+    // поборы, «Абордаж», десятина, дань, налог на грехи, Твердыни. sure — каждый ход наверняка; mean и sd — ожидание
+    // и разброс остального (карта придёт в руку — по составу колоды соперника, руку не подсматриваем; нападение удастся)
+    takeRisk(S, p) {
+      const c = p._risk;
+      if (c && c.t === S.turnNo && c.r === regCount(p) && c.e === p.estates.length) return c.v;
+      const mp = mods(S, p), v = { sure: 0, mean: 0, sd: 0 };
+      let vr = 0;
+      for (const o of opps(S, p)) {
+        const mo = mods(S, o), canHit = targetsOf(S, o).includes(p), A = houseActOf(o);
+        const actOn = A && (!A.needs || on(S, A.needs));
+        const tempOf = (s) => (actOn ? A.fx.filter(op => op[0] === 'temp' && op[1] === s).reduce((t, op) => t + op[2], 0) : 0); // «Разведка» Волков — до карт
+        const raids = o.estates.filter(e => ES(e).t === 'raid' && !ES(e).bad && !e.ruined);
+        const siegeG = (R.siegeGold || 0) + (mo.siegeLoot || 0);
+        // что заберёт эффект, если сработает, и шанс, что нападение удастся
+        const fxTake = (fx) => {
+          let t = 0, pr = 0;
+          for (const [k, a, b, cc] of fx || []) {
+            if (k === 'raidNow') {
+              if (!raids.length || p.shield > 0 || cursed(o, 'bandits')) continue;
+              const xs = raids.map(e => (a != null ? a : Math.max(0, ES(e).inc + (mo.redBonus || 0) + provB(mo, ES(e)) - (mp.raidShield || 0))));
+              t += (b ? Math.max(...xs) : xs.reduce((s, x) => s + x, 0)) * (mo.raidDouble ? 2 : 1); pr = 1;
+            } else if (k === 'levy' || k === 'board') { t += a; pr = 1; }
+            else if ((k === 'siege' || (k === 'raze' && R.siegeRuin)) && on(S, 'sieges') && canHit && !faithBan(S, o, 'attack')) { t += siegeG; pr = Math.max(pr, siegeOdds(S, o, p, a + (mo.warCry || 0) + tempOf('war')).p); }
+            else if (k === 'spy' && spyOn(S) && canHit && !faithBan(S, o, 'spy')) {
+              const g = b === 'steal' ? cc + (mo.stealBonus || 0) : b === 'tax' ? regCount(p) * cc : (b === 'arson' || b === 'feast') ? cc : b === 'riot' && p.greats.length ? cc : 0;
+              t += g + (mo.spyWinGold || 0); pr = Math.max(pr, spyInfo(S, o, p, a + tempOf('int')).p);
+            }
+          }
+          return { t, pr };
+        };
+        // t — сколько заберёт, q — шанс (карта в руке × удача)
+        const add = (t, q) => { if (!(t > 0) || !(q > 0)) return; if (q >= 1) { v.sure += t; return; } v.mean += t * q; vr += t * t * q * (1 - q); };
+        if (actOn) { const x = fxTake(A.fx); add(x.t, x.pr); }
+        const all = this.allCards(o), n = Math.max(1, all.length), hs = handSize(S, o) + 1, cnt = {}; // рука и Отставка
+        for (const id of all) cnt[id] = (cnt[id] || 0) + 1;
+        for (const id in cnt) { const cd = D.COURT[id]; if (!cd || cd.bad) continue; const x = fxTake(cd.fx); add(x.t, x.pr * Math.min(1, cnt[id] * hs / n)); }
+        // свита: вторая за ход карта роли добавляет к каждому следующему удачному шпионажу (осаде) 1🪙, третья и дальше — по 2🪙;
+        // k карт роли в руке — до (k−1)²🪙 сверху. Число карт роли в руке — биномиальное по составу колоды
+        const ret = (role, isAct, odds) => {
+          if (!(odds > 0)) return;
+          let r = 0, act = 0;
+          for (const id of all) { const cd = D.COURT[id]; if (!cd || cd.role !== role) continue; r++; if (cd.fx.some(isAct)) act++; }
+          if (r < 2 || !act) return;
+          const f = Math.min(1, r / n), sh = act / r; let m1 = 0, m2 = 0, cmb = 1;
+          for (let k = 1; k <= hs; k++) { cmb = cmb * (hs - k + 1) / k; if (k < 2) continue; const pk = cmb * f ** k * (1 - f) ** (hs - k), x = (k - 1) * (k - 1) * sh * odds; m1 += pk * x; m2 += pk * x * x; }
+          v.mean += m1; vr += Math.max(0, m2 - m1 * m1);
+        };
+        if (spyOn(S) && canHit && !faithBan(S, o, 'spy')) ret('spy', op => op[0] === 'spy', spyInfo(S, o, p, 3 + tempOf('int')).p); // обычный шпионаж с карты: +2…+5🔗
+        if (on(S, 'sieges') && canHit && !faithBan(S, o, 'attack')) ret('knight', op => op[0] === 'siege' || (op[0] === 'raze' && R.siegeRuin), siegeOdds(S, o, p, 2 + (mo.warCry || 0) + tempOf('war')).p); // осада с карты: +2…+3⚔️
+        if (mo.freeSpy && on(S, 'spy') && canHit && !faithBan(S, o, 'spy')) add(2 + (mo.stealBonus || 0) + (mo.spyWinGold || 0), spyInfo(S, o, p, 1 + tempOf('int')).p);
+        if (mo.freeSiege && on(S, 'sieges') && canHit && !faithBan(S, o, 'attack')) add(siegeG, siegeOdds(S, o, p, mo.freeSiege + (mo.warCry || 0) + tempOf('war')).p);
+        if (mo.tithe) add(mo.tithe, 1);
+        if (mo.tribute && prod(S, p).war < prod(S, o).war) add(mo.tribute, 1);
+        if (mo.sinTax && sinsOf(p).length) add(mo.sinTax * sinsOf(p).length, 1);
+        for (const e of o.estates) { const d = ES(e); if (d.t === 'hold' && !e.ruined) add(d.inc + (mo.holdBonus || 0), Math.min(1, d.n.reduce((s, r) => s + this.pNum(S, o, r), 0))); }
+      }
+      v.sd = Math.sqrt(vr);
+      p._risk = { t: S.turnNo, r: regCount(p), e: p.estates.length, v };
+      return v;
+    },
     target(S, p) {
       const os = this.banOptions(S, p);
       if (!os.length) return null;
@@ -3926,8 +4012,8 @@ const Engine = (() => {
       }
       return best;
     },
-    okToSpend(S, p, price) {
-      if (p.gold - price < this.upkeepReserve(S, p)) return false; // 11.2: не тратить запас на содержание
+    okToSpend(S, p, price, market = true) {
+      if (p.gold - price - (market ? this.toll(S, p, 'buyToll') : 0) < this.upkeepReserve(S, p)) return false; // 11.2: не тратить запас на содержание (11.16: и пошлину за покупку)
       const t = this.target(S, p);
       if (!t) return true;
       const need = t.cost.total;
@@ -4087,7 +4173,8 @@ const Engine = (() => {
       if (freePurgeOn(S, p)) { const pe = this.purgePick(S, p) || p.estates.find(e => ES(e).bad); if (pe && !purgeBlock(S, p, pe)) { const r = await purgeBad(S, p, pe.uid); if (r.ok) await pause(S, 'buy'); if (S.winner !== null) return; } }
       if (!loanBlock(S, p) && buysLeft(S, p) > 0) {
         const g = R.loanGold || 3, all = this.regOptions(S, p);
-        const now = all.filter(o => o.cost.total <= p.gold), more = all.filter(o => o.cost.total <= p.gold + g);
+        const ok = (o, gold) => this.hireNet(S, p, o) <= gold - this.upkeepReserve(S, p, upkeepCost(p, o.id)) || (regCount(p) + 1 >= goal(S) && o.cost.total <= gold); // 11.16: как при найме — с запасом на содержание
+        const now = all.filter(o => ok(o, p.gold)), more = all.filter(o => ok(o, p.gold + g));
         if (more.length > now.length && this.wantRecruit(S, p, more)) takeLoan(S, p);
       }
     },
@@ -4132,7 +4219,7 @@ const Engine = (() => {
       if (p.skill === 'novice' && rnd(S) < 0.4) return;
       const net = this.actWorth(S, p);
       if (net < 0.4) return;
-      if (net < 2 && !this.okToSpend(S, p, A.cost)) return; // не окупается сразу — не тратить отложенное на знамя
+      if (net < 2 && !this.okToSpend(S, p, A.cost, false)) return; // не окупается сразу — не тратить отложенное на знамя
       const r = await houseAct(S, p);
       if (r.ok) await pause(S, 'play');
     },
@@ -4253,11 +4340,11 @@ const Engine = (() => {
         guard = 99;
       }
       if (R.splitActions && hireFree(S, p) && S.winner === null) {
-        const aff = this.regOptions(S, p).filter(o => o.cost.total <= p.gold - this.upkeepReserve(S, p, upkeepCost(p, o.id)) || (regCount(p) + 1 >= goal(S) && o.cost.total <= p.gold));
+        const aff = this.regOptions(S, p).filter(o => this.hireNet(S, p, o) <= p.gold - this.upkeepReserve(S, p, upkeepCost(p, o.id)) || (regCount(p) + 1 >= goal(S) && o.cost.total <= p.gold));
         if (aff.length && this.wantRecruit(S, p, aff)) { const pick = this.pickBuild(S, p, aff); const r = await hire(S, p, pick.id); await pause(S, 'build'); if (S.winner !== null) return; }
       }
       while (buysLeft(S, p) > 0 && guard++ < 4) {
-        const aff = this.regOptions(S, p).filter(o => o.cost.total <= p.gold - this.upkeepReserve(S, p, upkeepCost(p, o.id)) || (regCount(p) + 1 >= goal(S) && o.cost.total <= p.gold)); // 11.2: запас на содержание (последнее знамя — без запаса)
+        const aff = this.regOptions(S, p).filter(o => this.hireNet(S, p, o) <= p.gold - this.upkeepReserve(S, p, upkeepCost(p, o.id)) || (regCount(p) + 1 >= goal(S) && o.cost.total <= p.gold)); // 11.2: запас на содержание (последнее знамя — без запаса)
         if (aff.length && this.wantRecruit(S, p, aff)) {
           const pick = this.pickBuild(S, p, aff);
           const r = await hire(S, p, pick.id);
@@ -4266,8 +4353,8 @@ const Engine = (() => {
           if (r.ok) continue;
         }
         { const w = this.wandPick(S, p); const bp = w && this.bestPurchase(S, p); // 11.2: странник — если выгоднее лучшей покупки
-          if (w && (!bp || w.score >= Math.max(4, 0.5 * bp.score)) && (!this.target(S, p) || this.okToSpend(S, p, w.cost.total))) { const r = await hire(S, p, w.id); await pause(S, 'build'); if (S.winner !== null) return; if (r.ok) continue; } }
-        { const pe = this.purgePick(S, p); if (pe && p.gold >= (R.purgeCost || 2) + 2) { const r = await purgeBad(S, p, pe.uid); await pause(S, 'buy'); if (S.winner !== null) return; if (r.ok) continue; } }
+          if (w && (!bp || w.score >= Math.max(4, 0.5 * bp.score)) && (!this.target(S, p) || this.okToSpend(S, p, w.cost.total, false))) { const r = await hire(S, p, w.id); await pause(S, 'build'); if (S.winner !== null) return; if (r.ok) continue; } }
+        { const pe = this.purgePick(S, p); if (pe && (freePurgeOn(S, p) || p.gold - (R.purgeCost || 2) >= Math.max(2, this.upkeepReserve(S, p)))) { const r = await purgeBad(S, p, pe.uid); await pause(S, 'buy'); if (S.winner !== null) return; if (r.ok) continue; } }
         const best = this.bestPurchase(S, p);
         if (!best) break;
         if (!this.okToSpend(S, p, best.price)) break;
@@ -4288,16 +4375,16 @@ const Engine = (() => {
         }
       }
       if ((p.turn.catchupHire || 0) > 0 && buysLeft(S, p) <= 0 && S.winner === null) {
-        const aff = this.regOptions(S, p).filter(o => o.cost.total <= p.gold - this.upkeepReserve(S, p, upkeepCost(p, o.id)) && (!R.catchupTier || D.BAN[o.id].tier === R.catchupTier));
+        const aff = this.regOptions(S, p).filter(o => this.hireNet(S, p, o) <= p.gold - this.upkeepReserve(S, p, upkeepCost(p, o.id)) && (!R.catchupTier || D.BAN[o.id].tier === R.catchupTier));
         if (aff.length) { const pick = this.pickBuild(S, p, aff); const r = await hire(S, p, pick.id); await pause(S, 'build'); if (S.winner !== null) return; }
       }
       if (extraOn(S, p) && S.winner === null && buysLeft(S, p) <= 0 && canBuyAction(S, p) && p.skill !== 'novice') {
         const X = extraCost(S, p);
-        const aff = R.extraMarketOnly ? [] : this.regOptions(S, p).filter(o => o.cost.total + X <= p.gold - this.upkeepReserve(S, p, upkeepCost(p, o.id)) || (regCount(p) + 1 >= goal(S) && o.cost.total + X <= p.gold)); // 11.2: и тут запас на содержание
+        const aff = R.extraMarketOnly ? [] : this.regOptions(S, p).filter(o => this.hireNet(S, p, o) + X <= p.gold - this.upkeepReserve(S, p, upkeepCost(p, o.id)) || (regCount(p) + 1 >= goal(S) && o.cost.total + X <= p.gold)); // 11.2: и тут запас на содержание
         let did = false;
         if (aff.length) {
           const pick = this.pickBuild(S, p, aff);
-          if (pick && (p.gold - X - pick.cost.total >= 0) && (regCount(p) >= 2 || p.gold - X - pick.cost.total >= 4)) {
+          if (pick && (p.gold - X - pick.cost.total >= 0) && (regCount(p) >= 2 || p.gold - X - pick.cost.total >= 4) && this.wantRecruit(S, p, aff)) { // 11.16: как и в основное действие — раз выгоднее вложиться, не нанимать и за 10🪙
             const r0 = buyAction(S, p);
             if (r0.ok) { const r = await hire(S, p, pick.id); await pause(S, 'build'); did = r.ok; if (S.winner !== null) return; }
           }
@@ -4431,14 +4518,19 @@ const Engine = (() => {
       const P = this.P(p);
       if (P.recruit === 'eager') return true;
       // золота с запасом: узкое место — действия, а не деньги; копить дальше бессмысленно
-      if (p.gold - pick.cost.total >= 6 + 2 * regCount(p)) return true;
+      // 11.16 (аудит ботов): «запас» и «слабый доход» — в долях цены знамени (px). С прежними порогами при ценах ×3
+      // бот нанимал всё, что по карману, и почти не вкладывался в доход — проигрывал такому же боту с порогами ×3 в 2 партиях из 3
+      const k = this.px(), r = regCount(p);
+      if (p.gold - pick.cost.total >= (6 + 2 * r) * k) return true;
       const best = this.bestPurchase(S, p);
       if (!best) return true;
       const inc = this.incomeEst(S, p);
-      if (P.recruit === 'fast') return !(best.score > 9 + regCount(p) && inc < 3 + regCount(p));
-      if (P.recruit === 'patient') return !(best.score > 3 + regCount(p) && inc < 8 + 1.2 * regCount(p));
-      return !(best.score > 6 + regCount(p) && inc < 5 + regCount(p));
+      if (P.recruit === 'fast') return !(best.score > 9 + r && inc < (3 + r) * k);
+      if (P.recruit === 'patient') return !(best.score > 3 + r && inc < (8 + 1.2 * r) * k);
+      return !(best.score > 6 + r && inc < (5 + r) * k);
     },
+    // 11.16: уровень цен знамён — 1 при ценах 11.14 (вассал в среднем 10🪙): под них подобраны пороги в золоте; с 11.15 — 3
+    px() { const vs = Object.values(D.BAN).filter(b => b.tier === 'v'); return vs.length ? Math.max(1, vs.reduce((t, b) => t + b.cost, 0) / vs.length / 10) : 1; },
     plotNums(S, p, count, exclude) {
       const w = [];
       for (let k = 1; k <= 12; k++) { if (exclude && exclude.includes(k)) continue; let s = 0; for (const q of S.players) s += this.pNum(S, q, k); w.push({ k, s: s + rnd(S) * 0.01 }); }
@@ -4447,7 +4539,7 @@ const Engine = (() => {
     },
     // кого бить: того, кто ближе к победе (знамёна + запас золота); за столом из 3–4 — особенно лидера
     leaderBias(S, p, o) {
-      const sc = (q) => regCount(q) + q.gold / 12;
+      const sc = (q) => regCount(q) + q.gold / (12 * this.px()); // 11.16: золото — в долях цены знамени
       let b = 1 + 0.25 * (sc(o) - sc(p));
       if (S.players.length > 2 && R.leaderFocus !== false) { const top = Math.max(...opps(S, p).map(sc)); if (sc(o) >= top) b += (R.leaderFocusW != null ? R.leaderFocusW : 0.35); }
       return clamp(b, 0.6, 2.2);
@@ -4486,8 +4578,10 @@ const Engine = (() => {
       switch (kind) {
         case 'grab': return t.discard.length ? 1.5 + 1.2 * k : 0;
         case 'burn': return t.discard.length ? Math.min(n, t.discard.length) * 1.1 * k : 0;
-        case 'poach': { const pr = (id) => (R.poachHalf ? Math.ceil(D.BAN[id].cost / 2) : D.BAN[id].cost); const ok = a.vassals.length < needOf(S, 'v') && t.vassals.some(id => pr(id) <= a.gold); return ok ? (R.poachHalf ? 10 * k + 6 : 8 * k + 4) : 0; }
-        case 'lock': { const cheap = Math.min(...[...rowOf(S, 'v'), ...rowOf(S, 'l')].map(id => banCost(S, t, id).total), 99); return t.gold + 4 >= cheap ? 5 * k + 1 : 1.5 * k; }
+        // 11.16 (аудит ботов): вассал и потерянный ход найма — в долях цены знамени (px): при ценах ×3 откуп от Куртизанки
+        // за 15🪙 казался дороже потери (6), и бот с 200🪙 ходами не мог нанять
+        case 'poach': { const pr = (id) => (R.poachHalf ? Math.ceil(D.BAN[id].cost / 2) : D.BAN[id].cost); const ok = a.vassals.length < needOf(S, 'v') && t.vassals.some(id => pr(id) <= a.gold); return ok ? (R.poachHalf ? 10 * k + 6 : 8 * k + 4) * this.px() : 0; }
+        case 'lock': { const ids = TIERS.filter(tr => tierList(t, tr).length < needOf(S, tr)).flatMap(tr => rowOf(S, tr) || []); const cheap = Math.min(...ids.map(id => banCost(S, t, id).total), Infinity); return t.gold + 4 >= cheap ? (5 * k + 1) * this.px() : 1.5 * k; }
         case 'tax': return Math.min(t.gold, regCount(t) * n) * k * 1.1;
         case 'distract': return t.lords.length ? 4 * k : 0;
         case 'riot': return upkeepList(t).length ? n * k * 1.4 : 0;
@@ -4598,7 +4692,15 @@ const Engine = (() => {
           else if (q.effect === 'estate') loss = this.lootSwing(S, a, p, q.param, false).v;
           else if (q.effect === 'steal') loss = Math.min(q.param || 2, p.gold);
           else loss = this.spyLoot(S, a, p, q.effect, q.param);
-          return (q.odds || 0) * loss > q.cost * 1.05 && p.gold - q.cost >= 2;
+          // 11.16: удачный шпионаж забирает и золото свиты шпионов (оно уже набрано в этот ход — видно по сыгранным картам)
+          // и Морены; и чем обернётся нехватка на содержание в начале своего хода (уйдёт знамя) — если откупиться и если нет.
+          // Раньше откуп платили, лишь бы осталось 2🪙, — и теряли за это вассала
+          const ma = mods(S, a), e = q.effect, n = q.param || 0, odds = q.odds || 0;
+          const ag = Math.min(((a.turn && a.turn.spyGold) || 0) + (ma.spyWinGold || 0), p.gold);
+          loss += ag;
+          const gl = ag + (q.plantEstate || e === 'estate' ? 0 : e === 'steal' ? (n || 2) + (ma.stealBonus || 0) : e === 'tax' ? regCount(p) * n : e === 'arson' || e === 'feast' ? n : e === 'riot' && p.greats.length ? n : 0);
+          const pay = q.cost + this.shortPen(S, p, p.gold - q.cost), not = odds * (loss + this.shortPen(S, p, p.gold - gl)) + (1 - odds) * this.shortPen(S, p, p.gold);
+          return not > pay * 1.05 && p.gold - q.cost >= 0;
         }
         case 'burn': { const t = S.players[q.from], avg = this.avgPower(S, t); return q.options.filter(id => !D.COURT[id].bad).sort((x, y) => this.power(S, t, y, avg) - this.power(S, t, x, avg)).slice(0, q.max); }
         case 'poach': { let b = q.options[0], bv = -Infinity; for (const id of q.options) { const v = this.banWorth(S, p, id) - D.BAN[id].cost * 0.5; if (v > bv) { bv = v; b = id; } } return b; }
@@ -4668,7 +4770,7 @@ const Engine = (() => {
         case 'upkeep': {
           // оставить самых ценных, на кого хватает золота
           // 11.2: знамя цели заменить дороже, чем странника; в счёт — и цена замены
-          const keepV = (id) => this.banWorth(S, p, id) + D.BAN[id].cost * (D.BAN[id].tier === 'w' ? 0.4 : 0.9);
+          const keepV = (id) => this.keepValue(S, p, id);
           const ord = q.options.slice().sort((x, y) => keepV(y) - keepV(x));
           const keep = []; let left = q.gold - (q.extra || 0);
           for (const id of ord) { const u = q.costs && q.costs[id] != null ? q.costs[id] : (D.BAN[id].upkeep || 0); if (u <= left) { keep.push(id); left -= u; } }
