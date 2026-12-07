@@ -145,7 +145,7 @@ const startGain = async (S, p) => { const g0 = p.gold; p.turn = fresh(); S.cur =
     const S3 = mk(), [e, f] = S3.players; est(S3, e, 'barracks', 'wolfden'); e.vassals = ['vigo']; f.gold = 20; await RR(S3, f, 4); eq(e.hand.length, 2, 'Вигго: два Набега (Казармы и Логово, оба Север) — две карты');
     const S4 = mk(), [h, k] = S4.players; est(S4, h, 'barracks'); h.vassals = ['vigo']; await RR(S4, h, 4); eq(h.hand.length, 0, 'Вигго: свой бросок — Набег не срабатывает');
     // Набег сработал, но у бросившего пусто: без бонуса провинции дохода нет — карты нет; с бонусом (банк) — одна карта
-    const S5 = mk(), [m5, n5] = S5.players; est(S5, m5, 'barracks'); m5.vassals = ['vigo']; n5.gold = 0; await RR(S5, n5, 4); eq(m5.hand.length, 0, 'Вигго: у бросившего пусто, бонуса нет — карты нет (как до аудита)');
+    const S5 = mk(), [m5, n5] = S5.players; est(S5, m5, 'barracks'); m5.vassals = ['vigo']; n5.gold = 0; await RR(S5, n5, 4); eq(m5.hand.length, 1, 'Вигго: у бросившего пусто, бонуса нет — Набег всё равно сработал, карта (аудит 11.17)');
     const S6 = mk(), [m6, n6] = S6.players; est(S6, m6, 'barracks', 'pasture'); m6.vassals = ['vigo']; n6.gold = 0; await RR(S6, n6, 4); eq(m6.hand.length, 1, 'Вигго: у бросившего пусто, бонус провинции из банка — одна карта');
     // «Двойная добыча» (raidDouble): два срабатывания — две карты, и бонус провинции их не удваивает
     const S7 = mk(), [m7, n7] = S7.players; est(S7, m7, 'barracks', 'pasture'); m7.vassals = ['vigo']; n7.gold = 20;

@@ -1719,7 +1719,7 @@ const Engine = (() => {
     if (one && raids.length) raids = [raids.reduce((x, y) => (ES(y).inc > ES(x).inc ? y : x))];
     if (!raids.length) { log(S, `   ${RN}: Набегов нет`, p.i, 'quiet'); return; }
     if (cursed(p, 'bandits')) { log(S, `   ${RN}: Разбойничий стан — Набеги молчат`, p.i, 'quiet'); return; }
-    const ev = [], hitN = new Map(); // hitN — сколько раз Набег сработал с доходом (Вигго: карта за срабатывание)
+    const ev = [], hitN = new Map(); // hitN — сколько раз Набег сработал (Вигго: карта за срабатывание, и без добычи)
     for (const o of opps(S, p)) {
       const wr = sinned(o, 'wrath') ? sinMul(S) : 0; // Гнев: ещё раз (с Морвеной — ещё два)
       for (const e of raids) {
@@ -1731,7 +1731,7 @@ const Engine = (() => {
           // аудит 11.16: надбавка знамён провинции — часть бонуса провинции, она из банка (provRaid), а не у соперника
           const amt = o.shield > 0 ? 0 : Math.min(flat != null ? flat : Math.max(0, d.inc + (m.redBonus || 0) + rich - shieldV), o.gold);
           if (amt > 0) { o.gold -= amt; p.gold += amt; p.stats.raidInc += amt; hitN.set(e, (hitN.get(e) || 0) + 1); ev.push({ to: p.i, from: o.i, amt, src: d.name, id: e.id, uid: e.uid, t: 'raid', parts: raidParts(S, p, d, 'redBonus', o, amt) }); }
-          else ev.push({ to: p.i, from: o.i, amt: 0, src: d.name, id: e.id, uid: e.uid, t: 'raid', zero: true });
+          else { ev.push({ to: p.i, from: o.i, amt: 0, src: d.name, id: e.id, uid: e.uid, t: 'raid', zero: true }); hitN.set(e, (hitN.get(e) || 0) + 1); } // аудит 11.17: сработал и без добычи — карта Вигго всё равно
         }
       }
     }
@@ -2060,7 +2060,7 @@ const Engine = (() => {
   // ro.dbl — на кубиках дубль (Сад ядов); ro.own — бросок только для бросившего (Астролябия): чужие владения и замыслы молчат
   async function resolveRoll(S, a, r, ro = {}) {
     const N = S.players.length;
-    const ev = [], after = [], hitN = {}; // hitN — сколько раз сработали с доходом Набеги игрока (Вигго: карта за срабатывание)
+    const ev = [], after = [], hitN = {}; // hitN — сколько раз сработали Набеги игрока (Вигго: карта за срабатывание, и без добычи)
     const hit = (q) => { hitN[q.i] = (hitN[q.i] || 0) + 1; };
     freezeRuins(S); // 11.6: бонус провинции считает руины на начало броска (дальше до сводки — без await)
     const wr = sinned(a, 'wrath') ? sinMul(S) : 0; // грех Гнев (v10.18): чужие Набеги срабатывают на грешнике ещё раз (с Морвеной — ещё два)
@@ -2080,7 +2080,7 @@ const Engine = (() => {
           const amt = a.shield > 0 ? 0 : Math.min(Math.max(0, d.inc + (m.redBonus || 0) - (mods(S, a).raidShield || 0)), a.gold);
           if (amt > 0) { const parts = raidParts(S, o, d, 'redBonus', a, amt); a.gold -= amt; o.gold += amt; o.stats.raidInc += amt; ev.push({ to: o.i, from: a.i, amt, src, id: e.id, uid: e.uid, t: 'raid', parts }); }
           else ev.push({ to: o.i, from: a.i, amt: 0, src, id: e.id, uid: e.uid, t: 'raid', zero: true });
-          if (provRaid(S, o, d, e, src, ev) > 0 || amt > 0) hit(o); // 11.6: бонус провинции — из банка
+          provRaid(S, o, d, e, src, ev); hit(o); // 11.6: бонус провинции — из банка; аудит 11.17: Набег сработал (выпало число, не в руинах) — Вигго даёт карту, даже если у бросившего пусто
         }
       }
     }
