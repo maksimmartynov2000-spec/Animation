@@ -156,6 +156,11 @@ const startGain = async (S, p) => { const g0 = p.gold; p.turn = fresh(); S.cur =
     const S2 = mk(['serpent', 'tB']), [c, d] = S2.players; S2.cur = 0; est(S2, c, 'barracks', 'wolfden'); c.vassals = ['vigo']; d.gold = 10;
     await fx(S2, c, D.COURT.serpent_raid.fx); eq(10 - d.gold, 2, '«Пиратский рейд»: два Набега — по 1🪙'); eq(c.hand.length, 0, 'Вигго + «Пиратский рейд»: «забирает», а не «срабатывает» — карт нет');
     const S3 = mk(['serpent', 'tB']), [e, f] = S3.players; S3.cur = 0; e.turn.rolled = true; est(S3, e, 'barracks'); e.gold = 10; f.gold = 10; await E.houseAct(S3, e); eq(e.hand.length, 0, '«На абордаж» без Вигго — карт нет'); }
+  { // аудит 11.17: «Пиратский рейд» («каждый Набег забирает по 1🪙») слабеет от защиты от Набегов — «чужие Набеги забирают у вас на 1🪙 меньше» (Волк, Ворон)
+    const S = mk(['serpent', 'wolf']), [c, d] = S.players; S.cur = 0; est(S, c, 'barracks', 'wolfden'); d.gold = 10;
+    await fx(S, c, D.COURT.serpent_raid.fx); eq(d.gold, 10, '«Пиратский рейд» против Волка (−1🪙 к Набегам): по 1🪙 − 1 — ничего');
+    const S2 = mk(['serpent', 'tB']), [g, h] = S2.players; S2.cur = 0; est(S2, g, 'barracks', 'wolfden'); h.gold = 10;
+    await fx(S2, g, D.COURT.serpent_raid.fx); eq(h.gold, 8, '«Пиратский рейд» без защиты: два Набега по 1🪙'); }
   { // Хельга Дозорная: отбили нападение или шпионаж — +3🪙
     const S = mk(), [a, b] = S.players; b.vassals = ['helga']; b.temp.war = 60; est(S, b, 'shop'); ans = only({ target: () => 1, capture: (q) => q.options[0] });
     let g = b.gold; await fx(S, a, [['siege', 0]]); eq(b.gold - g, 3, 'Хельга: отбили осаду — +3');

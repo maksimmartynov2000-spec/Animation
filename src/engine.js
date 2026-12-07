@@ -1735,7 +1735,7 @@ const Engine = (() => {
           // очередь 14 (замеры): boardPierce — способность «На абордаж» не слабеет от защиты от Набегов; boardRich — +N🪙, если у соперника золота больше
           const shieldV = src && m.boardPierce ? 0 : (mods(S, o).raidShield || 0), rich = src && m.boardRich && o.gold > p.gold ? m.boardRich : 0;
           // аудит 11.16: надбавка знамён провинции — часть бонуса провинции, она из банка (provRaid), а не у соперника
-          const amt = o.shield > 0 ? 0 : Math.min(flat != null ? flat : Math.max(0, d.inc + (m.redBonus || 0) + rich - shieldV), o.gold);
+          const amt = o.shield > 0 ? 0 : Math.min(flat != null ? Math.max(0, flat - shieldV) : Math.max(0, d.inc + (m.redBonus || 0) + rich - shieldV), o.gold); // аудит 11.17: «Пиратский рейд» тоже слабеет от защиты от Набегов (Волк, Ворон, Олаф, Эдуард: «чужие Набеги забирают у вас меньше»)
           if (amt > 0) { o.gold -= amt; p.gold += amt; p.stats.raidInc += amt; hitN.set(e, (hitN.get(e) || 0) + 1); ev.push({ to: p.i, from: o.i, amt, src: d.name, id: e.id, uid: e.uid, t: 'raid', parts: raidParts(S, p, d, 'redBonus', o, amt) }); }
           else { ev.push({ to: p.i, from: o.i, amt: 0, src: d.name, id: e.id, uid: e.uid, t: 'raid', zero: true }); hitN.set(e, (hitN.get(e) || 0) + 1); } // аудит 11.17: сработал и без добычи — карта Вигго всё равно
         }
@@ -3454,7 +3454,7 @@ const Engine = (() => {
           case 'raidNow': { // a — «по 1🪙» (v10.22); b — только лучший Набег (11.5, Дом Змея)
             const m = mods(S, p); let rs = p.estates.filter(e => ES(e).t === 'raid' && !e.ruined);
             if (b && rs.length) rs = [rs.reduce((x, y) => (ES(y).inc > ES(x).inc ? y : x))];
-            v += opps(S, p).reduce((t, o) => t + rs.reduce((u, e) => u + Math.min(a != null ? a : ES(e).inc + (m.redBonus || 0), Math.max(1, o.gold)), 0), 0) * this.zs(S); break;
+            v += opps(S, p).reduce((t, o) => t + rs.reduce((u, e) => u + Math.min(Math.max(0, (a != null ? a : ES(e).inc + (m.redBonus || 0)) - (b && m.boardPierce ? 0 : (mods(S, o).raidShield || 0))), Math.max(1, o.gold)), 0), 0) * this.zs(S); break; // аудит 11.17: с защитой от Набегов
           }
           case 'landUp': v += p.estates.some(e => ES(e).t === 'land') ? 0.6 * this.horizon(S) * 0.45 : 0; break;
           case 'sleep': v += p.turn && p.turn.rolled ? 0 : Math.max(0, a * p.estates.filter(e => !e.ruined && ES(e).t === 'land' && !ES(e).bad).length - this.rollEV(S, p, this.diceCount(S, p))); break;
