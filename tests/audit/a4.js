@@ -42,6 +42,7 @@ const dawn = async (S, p) => { const g = p.gold; await E.startOfTurn(S, p); retu
 const page = (k, on = () => true) => txt(M.page(D, k, on).html);
 // сид, при котором два следующих кубика — дубль (кубики берутся из S.seed, как в движке)
 const dblSeed = (from = 1) => { for (let s = from; ; s++) { const Q = { seed: s }; const x = 1 + Math.floor(E.rnd(Q) * 6), y = 1 + Math.floor(E.rnd(Q) * 6); if (x === y) return s; } };
+const noDblSeed = (from = 1) => { for (let s = from; ; s++) { const Q = { seed: s }; const x = 1 + Math.floor(E.rnd(Q) * 6), y = 1 + Math.floor(E.rnd(Q) * 6); if (x !== y) return s; } }; // 11.18
 // что разложено в партии (колоды, ряды, очередь бед и ушедшие беды) — для счёта проклятий, козней и чёрных знамён
 const dealt = (mods, seed = 3) => {
   const S = E.newGame({ seed, modules: mods, players: [{ house: 'deer' }, { house: 'owl' }], first: 0 });
@@ -71,18 +72,21 @@ const dealt = (mods, seed = 3) => {
   }
   eq(CardFX.mods({ freeSpy: 1 })[0].v, '+1', 'значок freeSpy на карте — «+1» 🔗');
 
-  // A2. «Колесо фортуны» и «Астрономия»: дубль — ещё один ход, но не два подряд (S.extraTaken)
+  // A2. «Колесо фортуны» и «Астрономия»: дубль — ещё один ход, и в лишнем ходе тоже (11.18)
   for (const [label, set, text] of [['Колесо фортуны', (S) => { S.anom = 'fortune'; }, D.ANOM.fortune.text], ['Астрономия', (S, a) => { a.disc = ['astro']; }, D.DISC.astro.text]]) {
-    has(text, '(но не два подряд)', `${label}: в тексте`);
+    ok(!/подряд/.test(text) && /ещё один ход/.test(text), `${label}: в тексте — ещё один ход, без «не два подряд»`);
     const S = mk(), [a] = S.players; set(S, a);
     await E.startOfTurn(S, a); S.seed = dblSeed(1); await E.roll(S, a, 2);
     ok(S.lastRoll.dbl && a.turn.extraTurn, `${label}: дубль — ещё один ход`);
     E.endTurn(S, a); eq(S.cur, 0, `${label}: ход снова у бросившего`);
     await E.startOfTurn(S, a); S.seed = dblSeed(S.seed + 1); await E.roll(S, a, 2);
-    ok(S.lastRoll.dbl && !a.turn.extraTurn, `${label}: дубль в добавочном ходе — ещё одного хода нет`);
-    E.endTurn(S, a); eq(S.cur, 1, `${label}: после добавочного хода — ход соперника`);
+    ok(S.lastRoll.dbl && a.turn.extraTurn, `${label}: дубль в добавочном ходе — снова ещё один ход`);
+    E.endTurn(S, a); eq(S.cur, 0, `${label}: и третий ход подряд — у бросившего`);
+    await E.startOfTurn(S, a); S.seed = noDblSeed(S.seed + 1); await E.roll(S, a, 2);
+    ok(!S.lastRoll.dbl && !a.turn.extraTurn, `${label}: без дубля — лишнего хода нет`);
+    E.endTurn(S, a); eq(S.cur, 1, `${label}: после хода без дубля — ход соперника`);
   }
-  has(CardFX.mods({ extraTurn: 1 })[0].c, 'но не два подряд', 'значок extraTurn — «но не два подряд»');
+  ok(!/подряд/.test(CardFX.mods({ extraTurn: 1 })[0].c), 'значок extraTurn — без «не два подряд»');
 
   // A3. Описания модулей (выбор модулей, «Правила»): числа — как разложено в партии
   { const m = D.MODULES.bad.desc.match(/^(\d+) проклятий в колоде владений \(с «Осадами» — (\d+)\) и (\d+) козни/);

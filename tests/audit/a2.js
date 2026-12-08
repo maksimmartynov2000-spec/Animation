@@ -162,13 +162,13 @@ const SCOPE = IDS.filter(id => !FAITH_ONLY.includes(id));
   { // Казимир: ваш бросок, оба чётные — +1 действие в этот ход
     const S = mk(), [a, b] = S.players; a.lords = ['kasimir']; myTurn(S, a); await rollEv(S, a, [2, 4]); eq(E.buysLeft(S, a), 2, 'Казимир: 2 и 4 — +1 действие');
     await rollEv(S, b, [6, 6]); eq(E.buysLeft(S, a), 2, 'Казимир: бросок соперника — нет'); await rollEv(S, a, [1, 3]); eq(E.buysLeft(S, a), 2, 'Казимир: нечётные — нет'); }
-  { // Альдо: +1 карта в руку; ваш дубль — ещё ход (не два подряд — правило в «Правилах»)
+  { // Альдо: +1 карта в руку; ваш дубль — ещё ход, и в лишнем ходе тоже (11.18)
     const S0 = mk(), [z] = S0.players; const h0 = E.handSize(S0, z); z.greats = ['aldo']; eq(E.handSize(S0, z), h0 + 1, 'Альдо: +1 карта в руку');
     const seen = { d: 0, n: 0 };
     for (let sd = 1; sd < 200 && !(seen.d && seen.n); sd++) { const S = mk(), [a] = S.players; S.seed = sd; a.greats = ['aldo']; S.cur = 0; a.turn = fresh(); ans = (q) => (q.type === 'adjust' ? null : undefined); await E.roll(S, a, 2); ans = null;
       const d = S.lastRoll.dbl; seen[d ? 'd' : 'n']++; eq(a.turn.extraTurn, d, `Альдо: ${S.lastRoll.vals.join('+')} — ещё ход ${d ? 'да' : 'нет'}`);
-      if (d) { const S2 = mk(), [c] = S2.players; S2.seed = sd; c.greats = ['aldo']; S2.cur = 0; c.turn = fresh(); S2.extraTaken = true; ans = (q) => (q.type === 'adjust' ? null : undefined); await E.roll(S2, c, 2); ans = null; ok(!c.turn.extraTurn, 'Альдо: в лишнем ходу дубль ещё хода не даёт'); } }
-    ok(seen.d && seen.n, 'Альдо: встретились и дубль, и не дубль'); ok(/не два подряд/.test(CardFX.mods({ extraTurn: 1 })[0].c), 'Альдо: на значке — «не два подряд»'); }
+      if (d) { const S2 = mk(), [c] = S2.players; S2.seed = sd; c.greats = ['aldo']; S2.cur = 0; c.turn = fresh(); S2.extraTaken = true; ans = (q) => (q.type === 'adjust' ? null : undefined); await E.roll(S2, c, 2); ans = null; ok(c.turn.extraTurn, 'Альдо: в лишнем ходе дубль снова даёт ход (11.18)'); } }
+    ok(seen.d && seen.n, 'Альдо: встретились и дубль, и не дубль'); ok(!/подряд/.test(CardFX.mods({ extraTurn: 1 })[0].c) && !/подряд/.test(D.BAN.aldo.text), 'Альдо: на значке и карте — без «не два подряд»'); }
   { // Корвин: +1 карта в руку; соседние числа у любого — карта
     const S = mk(), [a, b] = S.players; const h0 = E.handSize(S, a); a.greats = ['corvin']; eq(E.handSize(S, a), h0 + 1, 'Корвин: +1 карта в руку');
     await rollEv(S, b, [3, 4]); eq(a.hand.length, 1, 'Корвин: 3 и 4 у соперника — карта'); await rollEv(S, a, [6, 5]); eq(a.hand.length, 2, 'Корвин: свой бросок 6 и 5 — карта'); await rollEv(S, b, [2, 4]); eq(a.hand.length, 2, 'Корвин: 2 и 4 — нет'); }
