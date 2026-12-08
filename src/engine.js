@@ -1921,7 +1921,7 @@ const Engine = (() => {
     S.lastRoll = { p: p.i, vals, n, total, adj: delta, dbl };
     (p.turn.did = p.turn.did || {}).twoDice = n === 2;
     if (dbl)
-    if (m.extraTurn && dbl && !S.extraTaken) p.turn.extraTurn = true;
+    if (m.extraTurn && dbl) p.turn.extraTurn = true; // 11.18: и в лишнем ходе — дубль снова даёт ход (было: не два подряд)
     if (m.doubleGold && dbl) { p.gold += m.doubleGold; log(S, `${nm(p)}: дубль — +${m.doubleGold}🪙`, p.i, 'gold'); }
     const lowRoll = m.lowRollGold && vals.includes(1) ? m.lowRollGold : 0;
     const vs = (n === 2 ? `${vals[0]}+${vals[1]} = ${sum(vals)}` : `${vals[0]}`) + (delta ? ` → ${total} (сдвиг ${delta > 0 ? '+1' : '−1'} за ${shCost}🪙: ${modSources(S, p, 'shift').join(', ') || 'Гадатель'})` : '');
@@ -2933,9 +2933,9 @@ const Engine = (() => {
     p.inPlay = [];
     for (const q of S.players) q.temp = emptySyms(); // v10.22: значки «до конца хода» гаснут у всех — Земли дают их и в чужой ход
     drawCards(S, p, handSize(S, p) + (p.turn.idleDraw || 0)); // + Пилигрим
-    const extra = p.turn.extraTurn && !S.extraTaken;
+    const extra = p.turn.extraTurn; // 11.18: без ограничения «не два подряд»
     if (extra) {
-      S.extraTaken = true;
+      S.extraTaken = true; // идёт лишний ход: конец круга ждёт его
       log(S, `${nm(p)} выбросили дубль — ещё один ход`, p.i, 'extra');
     } else if ((p.slothNext || 0) > 0) { // грех Лень: полный ход сразу; дубль в нём снова даёт ещё ход
       p.slothNext--; S.extraTaken = false; p.slothBonus = true; // 11.3: в ходе Лени +1 действие
@@ -3211,7 +3211,7 @@ const Engine = (() => {
     // ценность выпавших кубиков: доход с числа + дубль (ещё ход, карты, золото)
     rollScore(S, p, vals, n, d = 0) {
       let v = this.rollValue(S, p, sum(vals) + d);
-      if (n === 2 && vals.length === 2 && vals[0] === vals[1]) { const m = mods(S, p); v += (m.extraTurn && !S.extraTaken ? 6 : 0) + (m.doubleDraw || 0) * 1.2 + (m.doubleGold || 0); }
+      if (n === 2 && vals.length === 2 && vals[0] === vals[1]) { const m = mods(S, p); v += (m.extraTurn ? 6 : 0) + (m.doubleDraw || 0) * 1.2 + (m.doubleGold || 0); }
       return v;
     },
     // Гадатель (сдвиг ±1): после броска берут лучшее из трёх соседних сумм
