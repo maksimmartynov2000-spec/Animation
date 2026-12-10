@@ -53,6 +53,7 @@ const hash = (...xs) => { let h = 2166136261 >>> 0; for (const x of xs) for (con
       close();
       if (S.winner === null) { T.unfinished++; continue; }
       T.games++; T.rounds += S.round;
+      { const F = T.first0 = T.first0 || [0, 0]; F[0]++; F[1] += S.winner === 0 ? 1 : 0; } // победы того, кто ходит первым (first: 0)
       { const X = T.set[key] = T.set[key] || { games: 0, rounds: 0, win: {} }; X.games++; X.rounds += S.round; S.players.forEach((p, i) => { const W = X.win[p.house] = X.win[p.house] || [0, 0]; W[0]++; W[1] += S.winner === i ? 1 : 0; }); }
       S.players.forEach((p, i) => { const W = T.win[p.house] = T.win[p.house] || [0, 0]; W[0]++; W[1] += S.winner === i ? 1 : 0; const V = T.vs[p.house + ':' + S.players[1 - i].house] = T.vs[p.house + ':' + S.players[1 - i].house] || [0, 0]; V[0]++; V[1] += S.winner === i ? 1 : 0; });
       if (ex[0] + ex[1]) T.gamesWith++;
@@ -69,6 +70,7 @@ const hash = (...xs) => { let h = 2166136261 >>> 0; for (const x of xs) for (con
   console.log(`цепочки (лишних ходов подряд у одного игрока): ${Object.entries(T.chain).map(([n, c]) => `${n} — ${c}`).join(', ')}; самая длинная — ${T.maxChain}`);
   console.log(`новых по 11.18 (второй и дальше в цепочке): ${extraNew} — ${f(100 * extraNew / Math.max(1, T.extra))}% лишних ходов; партий с 3+ ходами подряд — ${f(100 * T.gamesChain3 / T.games, 2)}%`);
   console.log(`у кого больше лишних ходов — тот выиграл: ${f(100 * T.more[1] / Math.max(1, T.more[0]))}% (из ${T.more[0]} партий, где их было не поровну)`);
+  console.log(`первый игрок выигрывает: ${f(100 * (T.first0 || [0, 0])[1] / Math.max(1, (T.first0 || [0, 0])[0]))}%`);
   console.log('источники:', Object.entries(T.src).sort((x, y) => y[1] - x[1]).map(([k, v]) => `${k} ${v}`).join(' · '));
   console.log('Дома, % побед:', Object.entries(T.win).sort((x, y) => y[1][1] / y[1][0] - x[1][1] / x[1][0]).map(([h, [n, w]]) => `${D.HOUSES[h].short} ${f(100 * w / n)}`).join(' · '));
   if (ARGS.out) require('fs').writeFileSync(ARGS.out, JSON.stringify(T));
