@@ -1796,6 +1796,15 @@
   const pcName = (kind, id) => kind === 'ritual' ? D.RITUALS[id].name : kind === 'estate' ? D.ESTATES[id].name : kind === 'court' ? D.COURT[id].name : kind === 'module' ? (D.MODULES[id] ? D.MODULES[id].name : 'Наборы правил') : kind === 'house' ? D.HOUSES[id].name
     : kind === 'ban' ? D.BAN[id].name : kind === 'faith' ? D.FAITHS[id].name : kind === 'rule' ? ({ envy: 'Зависть', support: 'Народная поддержка', alms: 'Подаяния', lore: 'Знания', trade: 'Торг' })[id] || '' : kind === 'anom' ? D.ANOM[id].name : kind === 'disc' ? D.DISC[id].name : D.PROV[id].name;
   const BAN_BACK = { v: 'vassals', l: 'lords', g: 'foreign' };
+  // 11.19: срок аномалии партии — «ещё N кругов» (с текущим) или «срок вышел»; null — аномалия на всю партию
+  const anomStat = () => {
+    const a = S && S.anom && D.ANOM[S.anom]; if (!a || !a.to) return null;
+    const n = E.anomLeft(S);
+    return n > 0 ? { n, txt: n === 1 ? 'последний круг' : `ещё ${n} ${D.plural(n, 'круг', 'круга', 'кругов')}`, note: `Действует ещё ${n === 1 ? '1 круг — этот' : `${n} ${D.plural(n, 'круг', 'круга', 'кругов')}, считая этот`}.` }
+      : { n: 0, off: true, txt: 'срок вышел', note: `Срок вышел: ${a.to} ${D.plural(a.to, 'круг', 'круга', 'кругов')} позади — больше не действует.` };
+  };
+  // карта аномалии партии: со сроком — плашка «ещё N кругов», после срока — бледная
+  const anomCard = (o = {}) => { const st = anomStat(); return pcard('anom', S.anom, st ? Object.assign({}, o, { cls: st.off ? 'dim' : '', badge: `<span class="pcb tag">${st.off ? 'срок вышел' : '🌀 ' + st.txt}</span>` }) : o); };
   // карта на столе: o.cls — состояние (hit / built / dim / stack), o.badge — плашка поверх, o.o — чей стол, o.st — состояние знамени,
   // o.big — крупная карта в листе подробностей (без нажатия)
   function pcard(kind, id, o = {}) {
@@ -1968,7 +1977,7 @@
     ['faith', (p, my) => my && modOn('faith') && !p.faiths.length && (S.faithRow || []).some(f => !E.canAdopt(S, p, f)) && { title: 'Можно принять веру', text: 'Значков хватает: ряд «Вера» — в «Знамёнах». Вера бесплатна: даёт благо и запрет.', focus: 'tab-regalia' }],
     ['done', (p, my) => my && S.tut.turns >= 3 && !p.turn.rolled && { title: 'Основы вы знаете', text: `Дальше подсказки — только при новых событиях. Выключить их можно в меню ☰.${MODK.some(k => !modOn(k)) ? ' Освоитесь — попробуйте партию с модулями.' : ''}` }],
     // 11.6: бонус провинции — после пошаговых ходов, когда у игрока уже есть провинция с бонусом
-    ['anom', (p, my) => { const a = my && S.anom && D.ANOM[S.anom] && S.tut.turns >= 2 && D.ANOM[S.anom]; return a && { title: `Аномалия: ${a.icon} ${a.name}`, text: `Правило для всех: ${a.text.replace(/^./, x => x.toLowerCase())} Его карта — у значка 🌀 рядом с номером круга.` }; }], // 11.7
+    ['anom', (p, my) => { const a = my && S.anom && D.ANOM[S.anom] && S.tut.turns >= 2 && D.ANOM[S.anom]; return a && { title: `Аномалия: ${a.icon} ${a.name}`, text: `Правило для всех: ${a.text.replace(/^./, x => x.toLowerCase())} Его карта — у значка 🌀 рядом с номером круга${a.to ? '; число у значка — сколько кругов оно ещё действует' : ''}.` }; }], // 11.7; 11.19: срок
     ['prov', (p, my) => { const g = my && R.provCap && S.tut.turns >= 3 && p.turn.rolled && provGroups(p).filter(x => x.b).sort((a, b) => b.b - a.b)[0]; return g && { title: 'Бонус провинции', text: `У вас ${D.PROV[g.k].icon} ${D.PROV[g.k].name} ×${g.n}: сработав, каждое из этих владений приносит ещё +${g.b}🪙 — по +${R.provPer}🪙 за другое владение той же провинции, до +${R.provCap}🪙. Счёт — в полоске над вашим рядом.` }; }],
   ];
   function stepHint(p, my) {
@@ -2890,7 +2899,7 @@
     const ti = turnInfo(p);
     const coach = hint && coachMin === hint.id ? `<button class="coachchip" data-act="coach-max">${gico('magister')}${hint.step ? `шаг ${hint.step}` : 'подсказка'}</button>` : '';
     const exr = exInRow() && !ti.warn ? exChips(p, true) : ''; // v10.17: лёжа «Ещё можно» — в строке хода вместо подсказки
-    const row = `<div class="turnrow"><button class="rnd" data-act="log" aria-label="Круг ${S.round}: журнал партии">Круг ${S.round}</button>${S.anom && D.ANOM[S.anom] ? `<button class="anchip" data-act="anom" aria-label="Аномалия партии: «${esc(D.ANOM[S.anom].name)}»">🌀</button>` : ''}<b class="whose${ti.me ? ' mine' : ''}">${ti.whose}</b>${coach}${exr ? `<span class="exr"><span class="exlab">ещё:</span>${exr}</span>` : ti.text && (hintOn || ti.warn) ? `<span class="hint${ti.warn ? ' warn' : ''}">${ti.text}</span>` : ''}</div>`;
+    const row = `<div class="turnrow"><button class="rnd" data-act="log" aria-label="Круг ${S.round}: журнал партии">Круг ${S.round}</button>${S.anom && D.ANOM[S.anom] ? ((st) => `<button class="anchip${st && st.off ? ' off' : ''}" data-act="anom" aria-label="Аномалия партии: «${esc(D.ANOM[S.anom].name)}»${st ? ', ' + st.txt : ''}">🌀${st && !st.off ? `<span class="anl">${st.n}</span>` : ''}</button>`)(anomStat()) : ''}<b class="whose${ti.me ? ' mine' : ''}">${ti.whose}</b>${coach}${exr ? `<span class="exr"><span class="exlab">ещё:</span>${exr}</span>` : ti.text && (hintOn || ti.warn) ? `<span class="hint${ti.warn ? ' warn' : ''}">${ti.text}</span>` : ''}</div>`;
     // ↻ обновление ряда: уходящая карта лежит посреди стола
     if (stepReq && stepReq.d.kind === 'refresh') {
       const d = stepReq.d, isBan = ['v', 'l', 'g', 'w'].includes(d.row); // 11.4.1: странники — тоже знамёна
@@ -3415,7 +3424,7 @@
     let h = '';
     const ds = E.discOf(q), nt = discNote(q);
     if (S.disc && q.disc) h += `<div class="sec-h"><h3>💡 Открытия</h3><span>${nt || 'свойства до конца партии'}</span></div>${ds.length ? `<div class="pgrid mini">${ds.map(id => pslot(pcard('disc', id, { full: true }))).join('')}</div>` : ''}`;
-    if (S.anom && D.ANOM[S.anom]) h += `<div class="sec-h"><h3>🌀 Аномалия партии</h3><span>для всех игроков</span></div><div class="pgrid mini">${pslot(pcard('anom', S.anom, { full: true }))}</div>`;
+    if (S.anom && D.ANOM[S.anom]) { const st = anomStat(); h += `<div class="sec-h"><h3>🌀 Аномалия партии</h3><span>для всех игроков${st ? ' · ' + st.txt : ''}</span></div><div class="pgrid mini">${pslot(anomCard({ full: true }))}</div>`; } // 11.19: срок
     return h;
   }
   function showMy() {
@@ -3866,7 +3875,7 @@
     if (d.act === 'info-court') { const c = D.COURT[d.id]; if (!c) return null; return { title: esc(c.name), body: `<div class="ex-pc">${pcard('court', d.id, { big: true })}</div>${exHtml(courtRows(d.id))}` }; }
     // v10.10: у знамени всё напечатано на карте (значок, свойство, «При найме», содержание); причину «нанять нельзя» показывает планка покупки
     if (d.act === 'info-ban') { const b = D.BAN[d.key]; if (!b) return null; return { title: esc(b.name), body: `<div class="ex-pc">${pcard('ban', d.key, { big: true })}</div>${offNote(b.mods)}` }; }
-    if (d.act === 'zoom') { const m = d.kind === 'house' ? D.HOUSES[d.id].mods : d.kind === 'faith' ? D.FAITHS[d.id].mods : null; return { title: esc(pcName(d.kind, d.id)), body: `<div class="ex-pc">${pcard(d.kind, d.id, { big: true })}</div>${d.kind === 'faith' && D.FAITHS[d.id] ? riteBtn(d.id) : ''}${m ? offNote(m) : ''}${d.kind === 'faith' && D.FAITHS[d.id] ? faithCardsHtml(d.id) + faithRitualsHtml(d.id) : ''}${d.kind === 'ritual' ? ritBtn(d.id) + ritualRows(d.id) : ''}` }; }
+    if (d.act === 'zoom') { const m = d.kind === 'house' ? D.HOUSES[d.id].mods : d.kind === 'faith' ? D.FAITHS[d.id].mods : null; const ast = d.kind === 'anom' && S && S.anom === d.id ? anomStat() : null; return { title: esc(pcName(d.kind, d.id)), body: `<div class="ex-pc">${ast ? anomCard({ big: true }) : pcard(d.kind, d.id, { big: true })}</div>${ast ? `<p class="note">${ast.note}</p>` : ''}${d.kind === 'faith' && D.FAITHS[d.id] ? riteBtn(d.id) : ''}${m ? offNote(m) : ''}${d.kind === 'faith' && D.FAITHS[d.id] ? faithCardsHtml(d.id) + faithRitualsHtml(d.id) : ''}${d.kind === 'ritual' ? ritBtn(d.id) + ritualRows(d.id) : ''}` }; }
     return null;
   }
   // ---------- листать открытую карту влево-вправо: соседние карты того же экрана, в том порядке, как они лежат; по кругу ----------
@@ -3921,7 +3930,7 @@
     return list.length > 1 && i >= 0 ? { list, i } : null;
   }
   // крупная карта для соседей в ленте листания — та же, что в листе подробностей
-  const bigCard = (d) => d.act === 'info-ban' ? pcard('ban', d.key, { big: true }) : d.act === 'zoom' ? pcard(d.kind, d.id, { big: true }) : pcard(d.act === 'info-estate' ? 'estate' : 'court', d.id, { big: true });
+  const bigCard = (d) => d.act === 'info-ban' ? pcard('ban', d.key, { big: true }) : d.act === 'zoom' && d.kind === 'anom' && S && S.anom === d.id ? anomCard({ big: true }) : d.act === 'zoom' ? pcard(d.kind, d.id, { big: true }) : pcard(d.act === 'info-estate' ? 'estate' : 'court', d.id, { big: true });
   function showInfo(d, nav) {
     const parts = infoParts(d);
     if (!parts) return;

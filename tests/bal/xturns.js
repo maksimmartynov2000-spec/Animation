@@ -6,7 +6,7 @@
 // (например, D.ANOM.walls.mods = { walls: 1 }).
 // В out= ещё и разбивка по наборам (set: партии, % побед Домов) и сколько партий не доиграно (unfinished) — для замера аномалий.
 // Партии ботов вдвоём (как pairs2.js: каждое сочетание Домов, оба порядка, reps раз). Лишний ход — запись журнала
-// «… выбросили дубль — ещё один ход». Цепочка — лишние ходы одного игрока подряд; второй и дальше в цепочке
+// «… выбросили дубль — ещё один ход» (11.19: и «…: колесо фортуны — ещё один ход»). Цепочка — лишние ходы одного игрока подряд; второй и дальше в цепочке
 // до 11.18 не давались («не два подряд»). Источник — кто дал свойство extraTurn (Альдо, «Колесо фортуны», «Астрономия» …).
 const path = require('path');
 const SRC = path.resolve(__dirname, '../../src') + '/';
@@ -42,7 +42,7 @@ const hash = (...xs) => { let h = 2166136261 >>> 0; for (const x of xs) for (con
         T.turns++;
         const fresh = []; for (let i = S.log.length - 1; i >= 0 && S.log[i] !== last; i--) fresh.push(S.log[i]);
         last = S.log[S.log.length - 1];
-        const got = fresh.some(x => x.k === 'extra' && /дубль — ещё один ход/.test(x.t) && x.p === who);
+        const got = fresh.some(x => x.k === 'extra' && /(дубль|колесо фортуны) — ещё один ход/.test(x.t) && x.p === who); // 11.19: и колесо
         if (got) {
           const p = S.players[who]; ex[who]++; T.extra++;
           for (const s of E.modSources(S, p, 'extraTurn')) T.src[s] = (T.src[s] || 0) + 1;
