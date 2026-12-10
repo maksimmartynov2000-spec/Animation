@@ -1,5 +1,6 @@
 // 11.18: лишние ходы за дубль без «не два подряд» — как часто, у кого, какие цепочки.
-// node tests/bal/xturns.js [sets=all|list:anom,disc] [reps=N] [anom=fortune] [nofx=1] [salt=0] [out=file.json]
+// node tests/bal/xturns.js [sets=all|list:anom,disc] [reps=N] [r0=0] [anom=fortune] [nofx=1] [salt=0] [out=file.json]
+// r0 — с какого повтора начать: досчитать те же наборы новыми партиями (сиды r0…r0+reps−1), не повторяя прежние.
 // nofx=1 — у аномалии anom= убрать свойства (та же карта на столе, но без лишних ходов): сравнение на тех же партиях.
 // В out= ещё и разбивка по наборам (set: партии, % побед Домов) и сколько партий не доиграно (unfinished) — для замера аномалий.
 // Партии ботов вдвоём (как pairs2.js: каждое сочетание Домов, оба порядка, reps раз). Лишний ход — запись журнала
@@ -20,13 +21,13 @@ function sets(spec) {
 }
 const hash = (...xs) => { let h = 2166136261 >>> 0; for (const x of xs) for (const ch of String(x) + '|') { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h | 0; };
 (async () => {
-  const SETS = sets(ARGS.sets || 'all'), reps = +(ARGS.reps || 2);
+  const SETS = sets(ARGS.sets || 'all'), reps = +(ARGS.reps || 2), r0 = +(ARGS.r0 || 0);
   const T = { games: 0, rounds: 0, turns: 0, extra: 0, chain: {}, gamesWith: 0, gamesChain3: 0, src: {}, house: {}, more: [0, 0], maxChain: 0, win: {}, vs: {}, set: {}, unfinished: 0 };
   const t0 = Date.now();
   for (const mods of SETS) {
     const m = { mod: Object.fromEntries(D.MODULE_KEYS.map(k => [k, mods.includes(k)])) };
     const pool = Object.keys(D.HOUSES).filter(h => E.cardOn(m, 'house', h));
-    for (const a of pool) for (const b of pool) if (a !== b) for (let r = 0; r < reps; r++) {
+    for (const a of pool) for (const b of pool) if (a !== b) for (let r = r0; r < r0 + reps; r++) {
       const key = mods.slice(1).join('+') || 'basic';
       const players = [a, b].map(h => ({ house: h, isBot: true, skill: 'normal', persona: E.NATURAL[h] || 'base' }));
       const S = E.newGame({ seed: hash('xt', key, a, b, r, ARGS.salt || 0) & 0x7fffffff, modules: mods, players, first: 0, anom: ARGS.anom });
