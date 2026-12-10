@@ -1,7 +1,9 @@
 // 11.18: лишние ходы за дубль без «не два подряд» — как часто, у кого, какие цепочки.
-// node tests/bal/xturns.js [sets=all|list:anom,disc] [reps=N] [r0=0] [anom=fortune] [nofx=1] [salt=0] [out=file.json]
+// node tests/bal/xturns.js [sets=all|list:anom,disc] [reps=N] [r0=0] [anom=fortune] [nofx=1] [patch=file.js] [salt=0] [out=file.json]
 // r0 — с какого повтора начать: досчитать те же наборы новыми партиями (сиды r0…r0+reps−1), не повторяя прежние.
 // nofx=1 — у аномалии anom= убрать свойства (та же карта на столе, но без лишних ходов): сравнение на тех же партиях.
+// patch=file.js — вариант для пробы: модуль `module.exports = (D, E) => { … }` правит данные перед замером
+// (например, D.ANOM.walls.mods = { walls: 1 }).
 // В out= ещё и разбивка по наборам (set: партии, % побед Домов) и сколько партий не доиграно (unfinished) — для замера аномалий.
 // Партии ботов вдвоём (как pairs2.js: каждое сочетание Домов, оба порядка, reps раз). Лишний ход — запись журнала
 // «… выбросили дубль — ещё один ход». Цепочка — лишние ходы одного игрока подряд; второй и дальше в цепочке
@@ -12,6 +14,7 @@ const ARGS = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.ind
 const D = require(SRC + 'data.js'); global.DATA = D;
 const E = require(SRC + 'engine.js');
 if (ARGS.nofx && ARGS.anom && D.ANOM[ARGS.anom]) D.ANOM[ARGS.anom].mods = {};
+if (ARGS.patch) require(path.resolve(ARGS.patch))(D, E); // вариант для пробы
 const PICK = ['sins', 'sieges', 'spy', 'bad', 'plots', 'wand', 'anom', 'disc'];
 function sets(spec) {
   const out = [], add = (m) => out.push(['lords', ...m]);
