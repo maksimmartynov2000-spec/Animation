@@ -13,7 +13,7 @@ const SRC = path.resolve(__dirname, '../../src') + '/';
 const ARGS = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.indexOf('='); return i < 0 ? [a, '1'] : [a.slice(0, i), a.slice(i + 1)]; }));
 const D = require(SRC + 'data.js'); global.DATA = D;
 const E = require(SRC + 'engine.js');
-if (ARGS.nofx && ARGS.anom && D.ANOM[ARGS.anom]) D.ANOM[ARGS.anom].mods = {};
+if (ARGS.nofx && ARGS.anom && D.ANOM[ARGS.anom]) { const a = D.ANOM[ARGS.anom]; a.mods = {}; delete a.rule; delete a.trig; } // 11.19: и правило (колесо), и срабатывания
 if (ARGS.patch) require(path.resolve(ARGS.patch))(D, E); // вариант для пробы
 const PICK = ['sins', 'sieges', 'spy', 'bad', 'plots', 'wand', 'anom', 'disc'];
 function sets(spec) {

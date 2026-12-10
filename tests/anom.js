@@ -38,6 +38,11 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
       ok(`${nm}: «Время крепостей», ${r}-й круг — карта: ${want ? 'плашка срока' : 'бледная, «Срок вышел»'}`, z && (want ? z.badge.includes(want === 1 ? 'последний круг' : `ещё ${want}`) && !z.dim && /Действует ещё/.test(z.t) : z.dim && /срок вышел/.test(z.badge) && /Срок вышел/.test(z.t)), z && (z.badge + ' | ' + z.t.slice(0, 160)));
       await close(p);
     }
+    // срок вышел — всплывает подсказка (запись в журнале с концом срока)
+    await p.evaluate(() => { const V = window.__VD; V.S.anom = 'walls'; V.S.round = 9; Engine._t.log(V.S, '🌀 Аномалия «Время крепостей» отработала 8 кругов и больше не действует', null, 'anom'); });
+    await p.waitForTimeout(500);
+    const tst = await p.evaluate(() => (document.getElementById('toasts') || document.body).innerText.replace(/\s+/g, ' '));
+    ok(`${nm}: срок вышел — подсказка «Срок аномалии вышел»`, /Срок аномалии вышел: «Время крепостей» больше не действует/.test(tst), tst.slice(0, 160));
     await p.evaluate((id) => { const V = window.__VD; V.S.anom = id; V.S.round = 1; V.redraw(); }, an.id); await p.waitForTimeout(300); // вернуть аномалию партии
     // открытие: 6-й круг — окно выбора из четырёх
     const pick = p.evaluate(async () => { const V = window.__VD, S = V.S, me = S.players[V.ME]; S.round = 6; await Engine.discPick(S, me); V.redraw(); return me.disc.slice(); });
