@@ -3,7 +3,8 @@
 // База — те же наборы и сиды с «пустой» аномалией (anom=fortune nofx=1): % побед Дома без свойства аномалии.
 // Для каждой аномалии и Дома: % побед, сдвиг против базы на тех же наборах, погрешность сдвига (без учёта парности —
 // с запасом) и z = сдвиг / погрешность. Перекос — |z| ≥ z= (по умолчанию 3). Файлы <имя>.json, где имя — id аномалии
-// (или id-suffix: несколько прогонов одной аномалии с разными salt складываются).
+// (или id-suffix: несколько прогонов одной аномалии с разными salt складываются; id.вариант — пробный вариант аномалии,
+// своей строкой).
 const fs = require('fs'), path = require('path');
 const ARGS = Object.fromEntries(process.argv.slice(2).map(a => { const i = a.indexOf('='); return i < 0 ? [a, '1'] : [a.slice(0, i), a.slice(i + 1)]; }));
 const D = require(path.resolve(__dirname, '../../src/data.js'));
@@ -14,15 +15,16 @@ const add = (acc, T) => { for (const [k, X] of Object.entries(T.set || {})) { co
 const base = {}; for (const b of BASE) add(base, load(b + '.json'));
 const runs = {};
 for (const f of fs.readdirSync(DIR).filter(f => f.endsWith('.json'))) {
-  const id = f.replace(/\.json$/, '').split('-')[0];
+  const key = f.replace(/\.json$/, '').split('-')[0], id = key.split('.')[0];
   if (BASE.includes(f.replace(/\.json$/, '')) || !D.ANOM[id]) continue;
-  add(runs[id] = runs[id] || {}, load(f));
+  add(runs[key] = runs[key] || {}, load(f));
 }
 const pct = (w, n) => (n ? 100 * w / n : NaN);
 const f1 = (x) => (isFinite(x) ? x.toFixed(1).replace('.', ',') : '—');
 const sgn = (x) => (x > 0 ? '+' : x < 0 ? '−' : '±') + f1(Math.abs(x));
 const rows = [];
-for (const [id, R] of Object.entries(runs)) {
+for (const [key, R] of Object.entries(runs)) {
+  const id = key.split('.')[0], vr = key.slice(id.length + 1);
   const sets = Object.keys(R).filter(k => k !== '_unf');
   // по наборам: база взвешивается так же, как партии прогона (у досчётов повторов в наборах может быть разное число)
   const H = {};
@@ -41,7 +43,7 @@ for (const [id, R] of Object.entries(runs)) {
   const bRounds = bRoundsW / games;
   const flag = hs.filter(x => Math.abs(x.z) >= ZCUT);
   const spread = Math.max(...hs.map(x => x.p)) - Math.min(...hs.map(x => x.p));
-  rows.push({ id, name: D.ANOM[id].name, sets, games, unf: R._unf || 0, rounds: rounds / games, bRounds, hs, flag, spread, maxZ: Math.max(...hs.map(x => Math.abs(x.z))) });
+  rows.push({ id: key, name: D.ANOM[id].name + (vr ? ` · ${vr}` : ''), sets, games, unf: R._unf || 0, rounds: rounds / games, bRounds, hs, flag, spread, maxZ: Math.max(...hs.map(x => Math.abs(x.z))) });
 }
 rows.sort((a, b) => b.maxZ - a.maxZ);
 const nm = (h) => D.HOUSES[h].short;
