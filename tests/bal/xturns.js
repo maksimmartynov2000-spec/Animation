@@ -1,6 +1,7 @@
 // 11.18: лишние ходы за дубль без «не два подряд» — как часто, у кого, какие цепочки.
 // node tests/bal/xturns.js [sets=all|list:anom,disc] [reps=N] [anom=fortune] [nofx=1] [salt=0] [out=file.json]
 // nofx=1 — у аномалии anom= убрать свойства (та же карта на столе, но без лишних ходов): сравнение на тех же партиях.
+// В out= ещё и разбивка по наборам (set: партии, % побед Домов) и сколько партий не доиграно (unfinished) — для замера аномалий.
 // Партии ботов вдвоём (как pairs2.js: каждое сочетание Домов, оба порядка, reps раз). Лишний ход — запись журнала
 // «… выбросили дубль — ещё один ход». Цепочка — лишние ходы одного игрока подряд; второй и дальше в цепочке
 // до 11.18 не давались («не два подряд»). Источник — кто дал свойство extraTurn (Альдо, «Колесо фортуны», «Астрономия» …).
@@ -20,7 +21,7 @@ function sets(spec) {
 const hash = (...xs) => { let h = 2166136261 >>> 0; for (const x of xs) for (const ch of String(x) + '|') { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h | 0; };
 (async () => {
   const SETS = sets(ARGS.sets || 'all'), reps = +(ARGS.reps || 2);
-  const T = { games: 0, rounds: 0, turns: 0, extra: 0, chain: {}, gamesWith: 0, gamesChain3: 0, src: {}, house: {}, more: [0, 0], maxChain: 0, win: {}, vs: {} };
+  const T = { games: 0, rounds: 0, turns: 0, extra: 0, chain: {}, gamesWith: 0, gamesChain3: 0, src: {}, house: {}, more: [0, 0], maxChain: 0, win: {}, vs: {}, set: {}, unfinished: 0 };
   const t0 = Date.now();
   for (const mods of SETS) {
     const m = { mod: Object.fromEntries(D.MODULE_KEYS.map(k => [k, mods.includes(k)])) };
@@ -46,8 +47,9 @@ const hash = (...xs) => { let h = 2166136261 >>> 0; for (const x of xs) for (con
         } else close();
       }
       close();
-      if (S.winner === null) continue;
+      if (S.winner === null) { T.unfinished++; continue; }
       T.games++; T.rounds += S.round;
+      { const X = T.set[key] = T.set[key] || { games: 0, rounds: 0, win: {} }; X.games++; X.rounds += S.round; S.players.forEach((p, i) => { const W = X.win[p.house] = X.win[p.house] || [0, 0]; W[0]++; W[1] += S.winner === i ? 1 : 0; }); }
       S.players.forEach((p, i) => { const W = T.win[p.house] = T.win[p.house] || [0, 0]; W[0]++; W[1] += S.winner === i ? 1 : 0; const V = T.vs[p.house + ':' + S.players[1 - i].house] = T.vs[p.house + ':' + S.players[1 - i].house] || [0, 0]; V[0]++; V[1] += S.winner === i ? 1 : 0; });
       if (ex[0] + ex[1]) T.gamesWith++;
       if (c3) T.gamesChain3++;

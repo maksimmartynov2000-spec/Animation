@@ -1920,7 +1920,6 @@ const Engine = (() => {
     const dbl = n === 2 && vals[0] === vals[1] && turned < 0; // дубль от «Перста судьбы» не считается
     S.lastRoll = { p: p.i, vals, n, total, adj: delta, dbl };
     (p.turn.did = p.turn.did || {}).twoDice = n === 2;
-    if (dbl)
     if (m.extraTurn && dbl) p.turn.extraTurn = true; // 11.18: и в лишнем ходе — дубль снова даёт ход (было: не два подряд)
     if (m.doubleGold && dbl) { p.gold += m.doubleGold; log(S, `${nm(p)}: дубль — +${m.doubleGold}🪙`, p.i, 'gold'); }
     const lowRoll = m.lowRollGold && vals.includes(1) ? m.lowRollGold : 0;
