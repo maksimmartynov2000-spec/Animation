@@ -25,8 +25,25 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
     ok(`${nm}: аномалия выпала, значок 🌀 у номера круга`, an.id && an.chip && an.inRow, an.name);
     await p.evaluate(() => document.querySelector('.turnrow .anchip').click()); await p.waitForTimeout(600);
     const sh = await top(p);
-    ok(`${nm}: нажали 🌀 — карта аномалии`, sh.includes(an.name) && /Аномалия/i.test(sh) && /всю партию/.test(sh), sh.slice(0, 260));
+    ok(`${nm}: нажали 🌀 — карта аномалии`, sh.includes(an.name) && /Аномалия/i.test(sh) && /всю партию|после срока гаснет/.test(sh), sh.slice(0, 260));
     await close(p);
+    // 11.19: аномалия со сроком — у 🌀 число оставшихся кругов, на карте плашка; после срока значок и карта бледные
+    for (const [r, want] of [[1, 8], [8, 1], [9, 0]]) {
+      await p.evaluate((rr) => { const V = window.__VD; V.S.anom = 'walls'; V.S.round = rr; V.redraw(); }, r);
+      await p.waitForTimeout(350);
+      const st = await p.evaluate(() => { const c = document.querySelector('.turnrow .anchip'), n = c && c.querySelector('.anl'), row = c && c.closest('.turnrow'); const cr = c.getBoundingClientRect(), rr = row.getBoundingClientRect(); return { n: n ? +n.textContent : 0, off: c.classList.contains('off'), aria: c.getAttribute('aria-label'), fit: cr.right <= rr.right + 0.5 && row.scrollWidth <= row.clientWidth + 1 }; });
+      ok(`${nm}: «Время крепостей», ${r}-й круг — у 🌀 ${want ? want : 'бледно, без числа'}`, st.n === want && st.off === !want && st.fit && (want ? /ещё|последний/.test(st.aria) : /срок вышел/.test(st.aria)), JSON.stringify(st));
+      await p.evaluate(() => document.querySelector('.turnrow .anchip').click()); await p.waitForTimeout(600);
+      const z = await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return s ? { t: s.innerText.replace(/\s+/g, ' '), dim: !!s.querySelector('.pcw.dim'), badge: (s.querySelector('.pcb.tag') || {}).textContent || '' } : null; });
+      ok(`${nm}: «Время крепостей», ${r}-й круг — карта: ${want ? 'плашка срока' : 'бледная, «Срок вышел»'}`, z && (want ? z.badge.includes(want === 1 ? 'последний круг' : `ещё ${want}`) && !z.dim && /Действует ещё/.test(z.t) : z.dim && /срок вышел/.test(z.badge) && /Срок вышел/.test(z.t)), z && (z.badge + ' | ' + z.t.slice(0, 160)));
+      await close(p);
+    }
+    // срок вышел — всплывает подсказка (запись в журнале с концом срока)
+    await p.evaluate(() => { const V = window.__VD; V.S.anom = 'walls'; V.S.round = 9; Engine._t.log(V.S, '🌀 Аномалия «Время крепостей» отработала 8 кругов и больше не действует', null, 'anom'); });
+    await p.waitForTimeout(500);
+    const tst = await p.evaluate(() => (document.getElementById('toasts') || document.body).innerText.replace(/\s+/g, ' '));
+    ok(`${nm}: срок вышел — подсказка «Срок аномалии вышел»`, /Срок аномалии вышел: «Время крепостей» больше не действует/.test(tst), tst.slice(0, 160));
+    await p.evaluate((id) => { const V = window.__VD; V.S.anom = id; V.S.round = 1; V.redraw(); }, an.id); await p.waitForTimeout(300); // вернуть аномалию партии
     // открытие: 6-й круг — окно выбора из четырёх
     const pick = p.evaluate(async () => { const V = window.__VD, S = V.S, me = S.players[V.ME]; S.round = 6; await Engine.discPick(S, me); V.redraw(); return me.disc.slice(); });
     await p.waitForTimeout(700);

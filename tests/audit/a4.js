@@ -72,8 +72,8 @@ const dealt = (mods, seed = 3) => {
   }
   eq(CardFX.mods({ freeSpy: 1 })[0].v, '+1', 'значок freeSpy на карте — «+1» 🔗');
 
-  // A2. «Колесо фортуны» и «Астрономия»: дубль — ещё один ход, и в лишнем ходе тоже (11.18)
-  for (const [label, set, text] of [['Колесо фортуны', (S) => { S.anom = 'fortune'; }, D.ANOM.fortune.text], ['Астрономия', (S, a) => { a.disc = ['astro']; }, D.DISC.astro.text]]) {
+  // A2. «Астрономия»: дубль — ещё один ход, и в лишнем ходе тоже (11.18). «Колесо фортуны» с 11.19 — без дубля, см. A2б
+  for (const [label, set, text] of [['Астрономия', (S, a) => { a.disc = ['astro']; }, D.DISC.astro.text]]) {
     ok(!/подряд/.test(text) && /ещё один ход/.test(text), `${label}: в тексте — ещё один ход, без «не два подряд»`);
     const S = mk(), [a] = S.players; set(S, a);
     await E.startOfTurn(S, a); S.seed = dblSeed(1); await E.roll(S, a, 2);
@@ -87,6 +87,42 @@ const dealt = (mods, seed = 3) => {
     E.endTurn(S, a); eq(S.cur, 1, `${label}: после хода без дубля — ход соперника`);
   }
   ok(!/подряд/.test(CardFX.mods({ extraTurn: 1 })[0].c), 'значок extraTurn — без «не два подряд»');
+  // A2б. «Колесо фортуны» (11.19): в конце каждого хода шанс 1 из 6 на ещё один ход — кубики ни при чём; с дублем не складывается
+  { const W = D.ANOM.fortune, wheelLog = (S, L) => S.log.slice(L).some(x => /колесо фортуны — ещё один ход/.test(x.t));
+    eq(num(W.text, /1 из (\d+)/), W.rule.wheel, 'Колесо фортуны: «1 из N» на карте = правило движка');
+    eq(W.rule.wheel, 6, 'Колесо фортуны: шанс 1 из 6');
+    ok(!/дубл/.test(W.text) && !W.mods, 'Колесо фортуны: без дубля и без свойства «дубль — ход»');
+    let n = 0, hit = 0, bad = 0, n2 = 0, hit2 = 0;
+    for (let s = 1; s <= 1500; s++) {
+      const S = mk(), [a] = S.players; S.anom = 'fortune';
+      await E.startOfTurn(S, a); S.seed = noDblSeed(s * 13); await E.roll(S, a, 2);
+      let L = S.log.length; E.endTurn(S, a); n++;
+      const w = wheelLog(S, L); if (w) hit++;
+      if (w !== (S.cur === 0)) bad++; // выпало колесо — ход снова у бросившего; нет — у соперника
+      if (w) { // в самом лишнем ходе колесо крутится снова
+        await E.startOfTurn(S, a); S.seed = noDblSeed(S.seed + 1); await E.roll(S, a, 2);
+        L = S.log.length; E.endTurn(S, a); n2++; if (wheelLog(S, L)) hit2++;
+      }
+    }
+    eq(bad, 0, 'Колесо фортуны: лишний ход — ровно когда выпало колесо');
+    ok(Math.abs(hit / n - 1 / 6) < 0.03, `Колесо фортуны: в ${(100 * hit / n).toFixed(1)}% ходов — около 1 из 6 (${hit} из ${n})`);
+    ok(n2 > 100 && hit2 > 0 && hit2 / n2 < 0.3, `Колесо фортуны: в лишнем ходе колесо крутится снова (${hit2} из ${n2})`);
+    // с дублем не складывается: дубль (Астрономия) уже дал ход — колесо не крутится, лишний ход один, случайность не тратится
+    let same = 0, m = 0;
+    for (let s = 1; s <= 40; s++) {
+      const seeds = [];
+      for (const fortune of [true, false]) {
+        const S = mk(), [a] = S.players; a.disc = ['astro']; if (fortune) S.anom = 'fortune';
+        await E.startOfTurn(S, a); S.seed = dblSeed(s * 17); await E.roll(S, a, 2);
+        const L = S.log.length; E.endTurn(S, a);
+        if (fortune) { m++; ok(a.turn.extraTurn && !wheelLog(S, L) && S.log.slice(L).some(x => /выбросили дубль — ещё один ход/.test(x.t)) && S.cur === 0, `Колесо фортуны + дубль (сид ${s}): один лишний ход — за дубль`); }
+        seeds.push(S.seed);
+      }
+      if (seeds[0] === seeds[1]) same++;
+    }
+    eq(same, m, 'Колесо фортуны: при лишнем ходе за дубль колесо не крутится (случайность не тронута)');
+    { const S = mk(), [a] = S.players; S.anom = 'fortune'; S.winner = 0; S.seed = 5; const s0 = S.seed; E.endTurn(S, a); ok(!a.turn.wheel, 'Колесо фортуны: после победы не крутится'); }
+  }
 
   // A3. Описания модулей (выбор модулей, «Правила»): числа — как разложено в партии
   { const m = D.MODULES.bad.desc.match(/^(\d+) проклятий в колоде владений \(с «Осадами» — (\d+)\) и (\d+) козни/);
@@ -367,7 +403,13 @@ const dealt = (mods, seed = 3) => {
   { const soft = Object.keys(D.ANOM).filter(id => live(D.ANOM[id]) && D.ANOM[id].kind === 'soft'), rule = Object.keys(D.ANOM).filter(id => live(D.ANOM[id]) && D.ANOM[id].kind === 'rule');
     ok(soft.length + rule.length === Object.keys(D.ANOM).filter(id => live(D.ANOM[id])).length, 'аномалии: каждая — «числа» или «правило»');
     has(page('anom'), `${soft.length} меняют числа, ${rule.length} — правила`, 'Аномалии: счёт видов на странице');
-    for (const id of soft) { const a = D.ANOM[id], ks = Object.keys(a.mods || {}); if (ks.length === 1) eq(num(a.text, /(\d+)/), a.mods[ks[0]], `аномалия «${a.name}»: число на карте`); }
+    for (const id of soft) { const a = D.ANOM[id], ks = Object.keys(a.mods || {}); if (ks.length === 1) eq(num(a.text.replace(/^Первые \d+ круг\S*\s*/, ''), /(\d+)/), a.mods[ks[0]], `аномалия «${a.name}»: число на карте`); }
+    // 11.19: срок — «Первые N кругов» на карте ровно у тех, у кого to, и N = to
+    for (const id of Object.keys(D.ANOM)) { const a = D.ANOM[id]; eq(num(a.text, /^Первые (\d+) круг/) || null, a.to || null, `аномалия «${a.name}»: срок на карте = срок в движке`); }
+    { const S = mk(['tA', 'tB'], VIS, 'walls'); eq(E.anomLeft(S), 8, 'срок: на 1-м круге — ещё 8'); S.round = 8; eq(E.anomLeft(S), 1, 'срок: на 8-м — последний'); ok(E.anomOn(S), 'срок: на 8-м действует'); S.round = 9; eq(E.anomLeft(S), 0, 'срок: на 9-м — вышел'); ok(!E.anomOn(S), 'срок: на 9-м не действует');
+      const S2 = mk(['tA', 'tB'], VIS, 'fair'); eq(E.anomLeft(S2), null, 'без срока — anomLeft null'); S2.round = 40; ok(E.anomOn(S2), 'без срока — действует и на 40-м круге'); }
+    { const S = mk(['tA', 'tB'], VIS, 'walls'), [a, b] = S.players; S.round = 8; S.cur = 1; const L = S.log.length; E.endTurn(S, b);
+      eq(S.round, 9, 'срок: круг сменился'); ok(S.log.slice(L).some(x => /Аномалия «Время крепостей» отработала 8 кругов и больше не действует/.test(x.t)), 'срок: в журнале — «отработала 8 кругов»'); }
     const run = async (id, f) => { const S = mk(['tA', 'tB'], VIS, id); eq(S.anom, id, `аномалия «${D.ANOM[id].name}» в партии`); await f(S, ...S.players); };
     await run('harvest', async (S, a, b) => { est(S, b, 'field'); eq((await gains(S, a, D.ESTATES.field.n[0]))[1], D.ESTATES.field.inc + 1, 'Урожайный год: Земля соперника +1🪙'); });
     await run('crafts', async (S, a) => { est(S, a, 'bakery'); eq((await gains(S, a, D.ESTATES.bakery.n[0]))[0], D.ESTATES.bakery.inc + 1, 'Время ремёсел: Ремесло +1🪙'); });
@@ -375,22 +417,26 @@ const dealt = (mods, seed = 3) => {
     await run('bounty', async (S, a) => eq(await dawn(S, a), 1, 'Щедрость: +1🪙 в начале хода'));
     await run('fair', async (S, a) => eq(E.marketPrice(S, a, 5), 4, 'Ярмарочный год: рынок на 1🪙 дешевле'));
     await run('heralds', async (S, a) => eq(E.banCost(S, a, 'fuller').total, D.BAN.fuller.cost - 1, 'Герольды: знамя на 1🪙 дешевле'));
-    await run('books', async (S, a) => eq(E.handSize(S, a), R.hand + 1, 'Книжный век: +1 карта в руку'));
-    await run('walls', async (S, a) => eq(E.walls(S, a), R.baseWalls + 2, 'Время крепостей: 🧱 +2'));
-    await run('intrigue', async (S, a, b) => eq(E.spyInfo(S, a, b, 0).A, E.sym(S, a, 'int') + 2, 'Время интриг: шпионаж +2🔗'));
-    await run('warfare', async (S, a, b) => eq(E.siegeOdds(S, a, b, 0).A, E.sym(S, a, 'war') + 2, 'Время войны: нападение +2⚔️'));
+    await run('books', async (S, a, b) => { eq(E.handSize(S, a), R.hand, 'Век книг: поровну — без прибавки'); b.vassals = ['fuller']; eq(E.handSize(S, a), R.hand + 1, 'Век книг: отстаёте от лидера — +1 карта в руку'); eq(E.handSize(S, b), R.hand, 'Век книг: лидер — без прибавки');
+      a.vassals = ['grain']; eq(E.handSize(S, a), R.hand, 'Век книг: догнали — без прибавки');
+      a.vassals = []; a.deck = Array(12).fill('tax'); a.hand = []; S.cur = 0; a.turn = fresh(); E.endTurn(S, a); eq(a.hand.length, R.hand + 1, 'Век книг: в конце хода отстающий добирает на карту больше'); });
+    await run('walls', async (S, a) => { eq(E.walls(S, a), R.baseWalls + 2, 'Время крепостей: 🧱 +2'); S.round = 8; eq(E.walls(S, a), R.baseWalls + 2, 'Время крепостей: на 8-м круге ещё +2'); S.round = 9; eq(E.walls(S, a), R.baseWalls, 'Время крепостей: с 9-го — как обычно'); });
+    await run('intrigue', async (S, a, b) => { eq(E.spyInfo(S, a, b, 0).A, E.sym(S, a, 'int') + 2, 'Время интриг: шпионаж +2🔗'); S.round = 9; eq(E.spyInfo(S, a, b, 0).A, E.sym(S, a, 'int'), 'Время интриг: с 9-го круга — без прибавки'); });
+    await run('warfare', async (S, a, b) => { eq(E.siegeOdds(S, a, b, 0).A, E.sym(S, a, 'war') + 2, 'Время войны: нападение +2⚔️'); S.round = 9; eq(E.siegeOdds(S, a, b, 0).A, E.sym(S, a, 'war'), 'Время войны: с 9-го круга — без прибавки'); });
     await run('dice', async (S, a) => { let rq = null; ans = (q) => (q.type === 'adjust' ? ((rq = rq || q), null) : null); await E.roll(S, a, 2); ans = null; eq(rq && rq.rerolls, 1, 'Вещие кости: переброс раз в ход'); });
-    await run('hands', async (S, a) => eq(E.buysLeft(S, a), 2, 'Горячая пора: +1 действие'));
+    await run('hands', async (S, a) => { eq(E.buysLeft(S, a), 2, 'Горячая пора: +1 действие'); S.round = 4; eq(E.buysLeft(S, a), 2, 'Горячая пора: на 4-м круге ещё +1'); S.round = 5; eq(E.buysLeft(S, a), 1, 'Горячая пора: с 5-го круга — одно действие'); });
     await run('short', async (S) => eq(E.needOf(S, 'v'), R.needV - 1, 'Короткая партия: вассалов на 1 меньше'));
     await run('loyal', async (S, a) => { a.vassals = ['fuller']; a.lords = [Object.keys(D.BAN).find(id => D.BAN[id].tier === 'l' && !D.BAN[id].heir && !D.BAN[id].off)]; eq(E.upkeepOf(a), R.lordUpkeep, 'Верность: вассал без содержания, барон платит'); });
     await run('craftany', async (S, a, b) => { est(S, b, 'bakery'); eq((await gains(S, a, D.ESTATES.bakery.n[0]))[1], D.ESTATES.bakery.inc, 'Ремёсла в чужой ход'); });
-    await run('raidown', async (S, a, b) => { est(S, a, 'den'); const g = await gains(S, a, D.ESTATES.den.n[0]); eq(g[0], D.ESTATES.den.inc, 'свой Набег на своём броске'); eq(g[1], 0, '…платит банк'); });
+    await run('raidown', async (S, a, b) => { est(S, a, 'den'); const g = await gains(S, a, D.ESTATES.den.n[0]); eq(g[0], D.ESTATES.den.inc, 'свой Набег на своём броске'); eq(g[1], 0, '…платит банк');
+      S.round = 9; const g9 = await gains(S, a, D.ESTATES.den.n[0]); eq(g9[0], 0, 'Лихие люди: с 9-го круга свой Набег на своём броске молчит'); });
     await run('luxtax', async (S, a) => { a.gold = D.ANOM.luxtax.rule.luxFrom; eq(await dawn(S, a), -D.ANOM.luxtax.rule.luxTax, 'Налог на роскошь: 12🪙 — −2🪙'); a.gold = 11; S.cur = 0; eq(await dawn(S, a), 0, 'Налог на роскошь: 11🪙 — без налога'); });
     await run('mercy', async (S, a, b) => { b.vassals = ['fuller', 'grain']; eq(await dawn(S, a), 3, 'Народная милость: отстаёте на 2 — +3🪙'); b.vassals = ['fuller']; eq(await dawn(S, a), 0, 'Народная милость: на 1 — ничего'); });
-    await run('retire', async (S, a) => { a.hand = ['tax']; a.deck = Array(6).fill('tax'); ok(await E.retire(S, a, 0), 'отставка'); eq(a.hand.length, 3, 'Отставка: взять 3 вместо 2'); });
+    await run('retire', async (S, a) => { const t = D.ANOM.retire.text; a.hand = ['tax']; a.deck = Array(6).fill('tax'); const g = a.gold; ok(await E.retire(S, a, 0), 'отставка');
+      eq(a.hand.length, num(t, /возьмите (\d+)/), 'Великая отставка: карт — как на карте'); eq(a.hand.length, R.retireDraw, 'Великая отставка: 2 карты, как обычно'); eq(a.gold - g, num(t, /\+(\d+)🪙/), 'Великая отставка: +1🪙, как на карте'); });
     await run('earlydisc', async (S) => eq(E.discRounds(S).join(), '4,7', 'Время открытий: 4-й и 7-й круг'));
-    await run('truce', async (S, a) => { S.round = D.ANOM.truce.rule.truceTo; eq(E.targetsOf(S, a).length, 0, 'Королевский мир: на 5-м круге целей нет'); S.round++; ok(E.targetsOf(S, a).length > 0, 'Королевский мир: с 6-го — есть'); });
-    eq(num(D.ANOM.truce.text, /Первые (\d+) кругов/), D.ANOM.truce.rule.truceTo, 'Королевский мир: число кругов на карте');
+    await run('truce', async (S, a) => { const to = D.ANOM.truce.to; S.round = to; eq(E.targetsOf(S, a).length, 0, `Королевский мир: на ${to}-м круге целей нет`); S.round++; ok(E.targetsOf(S, a).length > 0, `Королевский мир: с ${to + 1}-го — есть`); });
+    eq(num(D.ANOM.truce.text, /Первые (\d+) круг/), D.ANOM.truce.to, 'Королевский мир: число кругов на карте'); eq(D.ANOM.truce.to, 3, 'Королевский мир: 3 круга (11.19)');
     { const S = E.newGame({ seed: 7, modules: VIS, players: [{ house: 'deer' }, { house: 'owl' }], first: 0, anom: 'inherit' }); ok(S.players.every(p => p.gold === R.startGold + D.HOUSES[p.house].gold + num(D.ANOM.inherit.text, /\+(\d+)🪙/)), 'Наследство: +6🪙 на старте'); }
     { const S = E.newGame({ seed: 7, modules: VIS, players: [{ house: 'deer' }, { house: 'owl' }], first: 0, anom: 'nobles' }); ok(S.players.every(p => p.vassals.length === 1), 'Знатные семьи: по вассалу'); }
     { const S = E.newGame({ seed: 7, modules: VIS, players: [{ house: 'deer' }, { house: 'owl' }], first: 0, anom: 'landgrant' }); ok(S.players.every(p => p.estates.length === 4 && D.ESTATES[p.estates[3].id].cost <= num(D.ANOM.landgrant.text, /до (\d+)🪙/)), 'Пожалование: владение до 4🪙'); }

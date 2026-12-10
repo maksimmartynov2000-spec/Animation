@@ -858,29 +858,29 @@ const DATA = (() => {
     inherit: { name: 'Богатое наследство', icon: '💎', kind: 'soft', art: 'g_crown', text: 'В начале партии каждому +6🪙.', setup: 'gold', setupGold: 6 },
     fair: { name: 'Великая ярмарка', icon: '🎪', kind: 'soft', art: 'merchants', text: 'Всё на рынке всем на 1🪙 дешевле.', mods: { marketDiscount: 1 } },
     heralds: { name: 'Зов знамён', icon: '🚩', kind: 'soft', art: 'g_crown', text: 'Все знамёна на 1🪙 дешевле.', mods: { regCheap: 1 } },
-    books: { name: 'Век книг', icon: '📚', kind: 'soft', art: 'feast', text: 'У каждого +1 карта в руку.', mods: { hand: 1 } },
-    walls: { name: 'Время крепостей', icon: '🧱', kind: 'soft', art: 'm_conflict', needs: 'sieges|spy', text: 'У всех 🧱 Стены +2.', mods: { walls: 2 } },
-    intrigue: { name: 'Время интриг', icon: '🕸', kind: 'soft', art: 'v_masks', needs: 'spy', text: 'Каждый шпионаж +2🔗.', mods: { spy: 2 } },
+    books: { name: 'Век книг', icon: '📚', kind: 'soft', art: 'feast', text: 'Отстаёте от лидера по знамёнам — +1 карта в руку.', mods: { handBehind: 1 } }, // 11.19: было «у каждого +1 карта» (Лев +17, Сова −14)
+    walls: { name: 'Время крепостей', icon: '🧱', kind: 'soft', art: 'm_conflict', needs: 'sieges|spy', text: 'Первые 8 кругов у всех 🧱 Стены +2.', mods: { walls: 2 }, to: 8 }, // 11.19: было всю партию (Волк −27, Роза −19)
+    intrigue: { name: 'Время интриг', icon: '🕸', kind: 'soft', art: 'v_masks', needs: 'spy', text: 'Первые 8 кругов каждый шпионаж +2🔗.', mods: { spy: 2 }, to: 8 }, // 11.19: было всю партию (Роза +21)
     piety: { name: 'Благочестивый век', icon: '🕯', kind: 'soft', art: 'choir', needs: 'faith', text: 'Каждый обряд — ещё +1🪙.', mods: { riteGold: 1 } },
-    warfare: { name: 'Время войны', icon: '⚔️', kind: 'soft', art: 'm_conflict', needs: 'sieges', text: 'Каждое нападение +2⚔️.', mods: { siege: 2 } },
-    fortune: { name: 'Колесо фортуны', icon: '🎡', kind: 'rule', art: 'dream', text: 'Выпал дубль на двух кубиках — бросивший делает ещё один ход.', mods: { extraTurn: 1 } }, // 11.18: без «не два подряд»
+    warfare: { name: 'Время войны', icon: '⚔️', kind: 'soft', art: 'm_conflict', needs: 'sieges', text: 'Первые 8 кругов каждое нападение +2⚔️.', mods: { siege: 2 }, to: 8 }, // 11.19: было всю партию (Волк +21)
+    fortune: { name: 'Колесо фортуны', icon: '🎡', kind: 'rule', art: 'dream', text: 'В конце каждого хода крутится колесо: шанс 1 из 6 — ещё один ход.', rule: { wheel: 6 } }, // 11.19: было «дубль — ещё один ход»: дубль только на двух кубиках, а Олени, Львы, Медведи бросают один (Волк +22, Змей +20)
     dice: { name: 'Вещие кости', icon: '🎲', kind: 'rule', art: 'dream', text: 'Раз в ход каждый может перебросить кубики.', mods: { reroll: 1 } },
-    hands: { name: 'Горячая пора', icon: '✋', kind: 'rule', art: 'merchants', text: 'В каждый ход +1 действие: рынок или знамя.', mods: { buys: 1 } },
+    hands: { name: 'Горячая пора', icon: '✋', kind: 'rule', art: 'merchants', text: 'Первые 4 круга +1 действие в ход: рынок или знамя.', mods: { buys: 1 }, to: 4 }, // 11.19: было всю партию (Волк −30, Бык +16)
     flow: { name: 'Бурный рынок', icon: '🌊', kind: 'rule', art: 'merchants', text: 'В начале каждого круга крайние карты рядов владений и двора замешиваются в колоды, открываются новые.', rule: { flow: 1 } },
     short: { name: 'Скорая коронация', icon: '👑', kind: 'rule', art: 'g_crown', text: 'Для победы нужно на 1 вассала меньше.', rule: { needV: -1 } },
     nobles: { name: 'Знать при дворе', icon: '🏰', kind: 'rule', art: 'feast', text: 'В начале партии каждый бесплатно получает вассала из колоды.', setup: 'vassal' },
     landgrant: { name: 'Раздача земель', icon: '📜', kind: 'rule', art: 's_summer', text: 'В начале партии каждый бесплатно получает владение из колоды (цена до 4🪙).', setup: 'estate' },
     loyal: { name: 'Верные вассалы', icon: '🤝', kind: 'rule', art: 'feast', text: 'Вассалы служат без содержания.', rule: { vasFree: 1 } },
     craftany: { name: 'Ремесленный подъём', icon: '⚙️', kind: 'rule', art: 'merchants', text: '🟩 Ремёсла приносят доход и в чужой ход.', mods: { craftAny: 1 } },
-    raidown: { name: 'Лихие люди', icon: '🏹', kind: 'rule', art: 'm_conflict', text: '🟥 Набеги срабатывают и на броске своего хозяина — тогда платит банк.', mods: { redOwn: 1 } },
+    raidown: { name: 'Лихие люди', icon: '🏹', kind: 'rule', art: 'm_conflict', text: 'Первые 8 кругов 🟥 Набеги срабатывают и на броске своего хозяина — тогда платит банк.', mods: { redOwn: 1 }, to: 8 }, // 11.19: было всю партию (Ворон +17, Змей +16)
     lucky7: { name: 'Счастливая семёрка', icon: '7️⃣', kind: 'rule', art: 'dream', text: 'Выпало 7 — бросивший получает +2🪙 и карту.', trig: [{ on: { ev: 'roll', sum: [7] }, fx: [['gold', 2], ['draw', 1]] }] },
     neighbors: { name: 'Добрые соседи', icon: '🏘', kind: 'rule', art: 'dream', text: 'На кубиках соседние числа — каждый игрок получает +1🪙.', trig: [{ on: { ev: 'anyRoll', dice: 'adj' }, fx: [['gold', 1]] }] },
     evenodd: { name: 'Чёт и нечет', icon: '☯️', kind: 'rule', art: 'dream', text: 'Оба кубика чётные — бросивший +2🪙. Оба нечётные — бросивший берёт карту.', trig: [{ on: { ev: 'roll', dice: 'even' }, fx: [['gold', 2]] }, { on: { ev: 'roll', dice: 'odd' }, fx: [['draw', 1]] }] },
     luxtax: { name: 'Налог на роскошь', icon: '🏛', kind: 'rule', art: 'g_crown', text: 'В начале хода: у кого в казне 12🪙 и больше — отдаёт 2🪙 в банк.', rule: { luxTax: 2, luxFrom: 12 } },
     mercy: { name: 'Народная милость', icon: '🫶', kind: 'rule', art: 'feast', text: 'Отстаёте от лидера на 2 знамени и больше — в начале хода +3🪙.', rule: { mercy: 3, mercyGap: 2 } },
-    retire: { name: 'Великая отставка', icon: '🔄', kind: 'rule', art: 'feast', text: 'Отставка: сбросьте одну карту — возьмите 3 вместо 2.', mods: { retireDraw: 1 } },
+    retire: { name: 'Великая отставка', icon: '🔄', kind: 'rule', art: 'feast', text: 'Отставка: сбросьте одну карту — возьмите 2 и +1🪙.', mods: { retireGold: 1 } }, // 11.19: было «3 карты вместо 2» (Солнце +14, Сова −14)
     earlydisc: { name: 'Время открытий', icon: '⏩', kind: 'rule', art: 'v_road_anom', needs: 'disc', text: 'Открытия — на 4-м и 7-м круге вместо 6-го и 9-го.', rule: { discAt: [4, 7] } },
-    truce: { name: 'Королевский мир', icon: '🕊', kind: 'rule', art: 'choir', needs: 'sieges|spy', text: 'Первые 5 кругов нельзя нападать и шпионить.', rule: { truceTo: 5 } },
+    truce: { name: 'Королевский мир', icon: '🕊', kind: 'rule', art: 'choir', needs: 'sieges|spy', text: 'Первые 3 круга нельзя нападать и шпионить.', rule: { truce: 1 }, to: 3 }, // 11.19: было 5 кругов (Волк −13); срок — общий у аномалий (to)
   };
   // Открытие — постоянное свойство до конца партии (решение 5А). Малые — на 6-м круге, большие — на 9-м (4А).
   // Каждый выбирает одно из четырёх случайных (6А); выбор видят все. Малые — общий рисунок, у больших — свой (8А).

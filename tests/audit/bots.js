@@ -73,6 +73,18 @@ const est = (S, p, ...ids) => { p.estates = ids.map(id => ({ uid: S.uid++, id })
   ok(B.paysToll({ estate: true, id: Object.keys(D.ESTATES)[0] }) === true, 'владение — с пошлиной за покупку');
   ok(B.paysToll({ estate: false, id: 'sin_pride' }) === false, 'грех — без пошлины');
 
+  // 11.19: «Почта» / чудо «Золотой век» — покупка на рынке без действия. Наняв знамя единственным действием, бот раньше её терял
+  { let n = 0, hired = 0, both = 0;
+    for (let s = 1; s <= 12; s++) {
+      const S = mk(['tA', 'tB'], ['lords']), [a] = S.players; S.seed = 1000 + s * 7; a.disc = ['post']; a.gold = 120;
+      eq(E.mods(S, a).fairAny, 1, 'Почта: покупка без действия');
+      await B.takeTurn(S, a); n++;
+      const h = E.regCount(a) > 0; if (h) hired++; if (h && a.turn.fairAnyUsed) both++;
+    }
+    ok(hired >= 6, `Почта: бот с запасом золота нанимает знамя (${hired} из ${n})`);
+    eq(both, hired, 'Почта: нанял знамя — бесплатная покупка на рынке всё равно сделана');
+  }
+
   console.log(`ИТОГ: ${passes} проверок прошли, ${fails} не прошли`);
   process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e.stack); process.exit(1); });
