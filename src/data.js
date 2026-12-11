@@ -858,14 +858,14 @@ const DATA = (() => {
     inherit: { name: 'Богатое наследство', icon: '💎', kind: 'soft', art: 'g_crown', text: 'В начале партии каждому +6🪙.', setup: 'gold', setupGold: 6 },
     fair: { name: 'Великая ярмарка', icon: '🎪', kind: 'soft', art: 'merchants', text: 'Всё на рынке всем на 1🪙 дешевле.', mods: { marketDiscount: 1 } },
     heralds: { name: 'Зов знамён', icon: '🚩', kind: 'soft', art: 'g_crown', text: 'Все знамёна на 1🪙 дешевле.', mods: { regCheap: 1 } },
-    books: { name: 'Век книг', icon: '📚', kind: 'soft', art: 'feast', text: 'Отстаёте от лидера по знамёнам — +1 карта в руку.', mods: { handBehind: 1 } }, // 11.19: было «у каждого +1 карта» (Лев +17, Сова −14)
+    books: { name: 'Век книг', icon: '📚', kind: 'soft', art: 'feast', text: 'Первые 8 кругов: отстаёте от лидера по знамёнам — +1 карта в руку.', mods: { handBehind: 1 }, to: 8 }, // 11.20: только первые 8 кругов (было всю партию: Розы +10, Волки +9); 11.19: было «у каждого +1 карта» (Лев +17, Сова −14)
     walls: { name: 'Время крепостей', icon: '🧱', kind: 'soft', art: 'm_conflict', needs: 'sieges|spy', text: 'Первые 8 кругов у всех 🧱 Стены +2.', mods: { walls: 2 }, to: 8 }, // 11.19: было всю партию (Волк −27, Роза −19)
     intrigue: { name: 'Время интриг', icon: '🕸', kind: 'soft', art: 'v_masks', needs: 'spy', text: 'Первые 8 кругов каждый шпионаж +2🔗.', mods: { spy: 2 }, to: 8 }, // 11.19: было всю партию (Роза +21)
     piety: { name: 'Благочестивый век', icon: '🕯', kind: 'soft', art: 'choir', needs: 'faith', text: 'Каждый обряд — ещё +1🪙.', mods: { riteGold: 1 } },
     warfare: { name: 'Время войны', icon: '⚔️', kind: 'soft', art: 'm_conflict', needs: 'sieges', text: 'Первые 8 кругов каждое нападение +2⚔️.', mods: { siege: 2 }, to: 8 }, // 11.19: было всю партию (Волк +21)
     fortune: { name: 'Колесо фортуны', icon: '🎡', kind: 'rule', art: 'dream', text: 'В конце каждого хода крутится колесо: шанс 1 из 6 — ещё один ход.', rule: { wheel: 6 } }, // 11.19: было «дубль — ещё один ход»: дубль только на двух кубиках, а Олени, Львы, Медведи бросают один (Волк +22, Змей +20)
     dice: { name: 'Вещие кости', icon: '🎲', kind: 'rule', art: 'dream', text: 'Раз в ход каждый может перебросить кубики.', mods: { reroll: 1 } },
-    hands: { name: 'Горячая пора', icon: '✋', kind: 'rule', art: 'merchants', text: 'Первые 4 круга +1 действие в ход: рынок или знамя.', mods: { buys: 1 }, to: 4 }, // 11.19: было всю партию (Волк −30, Бык +16)
+    hands: { name: 'Горячая пора', icon: '✋', kind: 'rule', art: 'merchants', text: 'Первые 2 круга +1 действие в ход: рынок или знамя.', mods: { buys: 1 }, to: 2 }, // 11.20: 2 круга (было 4: Волки −14, Быки +9,5); 11.19: было всю партию (Волк −30, Бык +16)
     flow: { name: 'Бурный рынок', icon: '🌊', kind: 'rule', art: 'merchants', text: 'В начале каждого круга крайние карты рядов владений и двора замешиваются в колоды, открываются новые.', rule: { flow: 1 } },
     short: { name: 'Скорая коронация', icon: '👑', kind: 'rule', art: 'g_crown', text: 'Для победы нужно на 1 вассала меньше.', rule: { needV: -1 } },
     nobles: { name: 'Знать при дворе', icon: '🏰', kind: 'rule', art: 'feast', text: 'В начале партии каждый бесплатно получает вассала из колоды.', setup: 'vassal' },
