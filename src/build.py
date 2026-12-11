@@ -195,6 +195,14 @@ print('index.html', len(standalone.encode('utf-8'))//1024, 'KB, картинок
 import subprocess
 subprocess.run(['node', str(root/'tutorial.js')], check=True)
 
+# 11.21: игра без интернета — sw.js в корне сайта (service worker). Первый запуск с интернетом кладёт игру, «Учебник» и его
+# снимки в память устройства; дальше страница открывается и без сети. Имя кэша — по метке сборки: новая сборка — новый кэш.
+if (root.parent/'.pretendenty-site').exists():
+    _shots = sorted('tutorial/' + f.name for f in (root.parent/'tutorial').glob('*.jpg'))
+    _sw = (root/'sw.js').read_text().replace('__BUILD__', _build).replace('__FILES__', json.dumps(['./', 'tutorial.html'] + _shots, ensure_ascii=False))
+    (root.parent/'sw.js').write_text(_sw)
+    print('sw.js: игра без интернета,', len(_shots) + 2, 'файлов')
+
 # ---------- публикация на claude.ai: тот же фрагмент, что velikie-doma.html, но картинки встроены (без отдельных файлов) ----------
 asset_script = f'''<script>
 {assets_unpack_js}

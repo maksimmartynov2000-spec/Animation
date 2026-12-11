@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.20'; // «Век книг» — только первые 8 кругов, «Горячая пора» — первые 2 круга (все Дома в ±4 и ±6). 11.19 — 9 аномалий переделаны: «Время крепостей», «Время интриг», «Время войны», «Лихие люди» — первые 8 кругов, «Горячая пора» — первые 4, «Королевский мир» — 3 круга; «Колесо фортуны» — в конце хода шанс 1 из 6 на ещё один ход; «Век книг» — +1 карта отстающему; «Великая отставка» — 2 карты и +1🪙; у 🌀 — сколько кругов осталось, после срока карта гаснет; бот не теряет бесплатную покупку «Почты». 11.18 — Дубль даёт ещё один ход и в лишнем ходе — без «не два подряд» (Звездочёт, Альдо, «Колесо фортуны», «Астрономия», «Всеведение»). 11.17 — Аудит «что написано на карте — то и делает игра», боты под цены ×3, баланс Домов при ценах ×3 (очередь 16: Лев, Роза, Ворон, Медведь, Солнце, Бык, Сова). 11.16 — Партия длиннее: цены знамён ×3, цель 8 вассалов / 4 барона / 4 герцога, странников до 4. 11.15 — Цены знамён ×2 — партия медленнее; Старшина гильдии: +1 действие — только на покупку владения. 11.14 — Очередь 14: пары Домов вдвоём — Медведь (роща 🧱 2, нападения −2⚔️), Святое перемирие 🧱 +2, Набеги Змея до переброса, Ворон и Волк — чужие Набеги −1🪙, Ворон — нападения −1⚔️. 11.13 — Очередь 15: «Учебник» — своя страница сайта tutorial.html со снимками игры; центр стола на iPhone не налезает. 11.12 — Очередь 13: Лев — «Зависть» не забирает знамён; Ворон — «Мор» с передышкой, шпионы против него сильнее на 2. 11.11 — Очередь 12: «Грехи» — свой модуль, «Вера» спрятана; способности Домов за 1–2🪙; Медведь 10🪙 на старте; Солнце — праведники против грехов; Целестин — наказания грехов на вас не действуют
+  const VERSION = '11.21'; // Игра без интернета: открылась один раз с интернетом — дальше запускается и в самолёте (service worker sw.js); «Проверка устройства» показывает «Работает без интернета»; без интернета «Играть вдвоём» сразу предлагает «На одном устройстве». 11.20 — «Век книг» — только первые 8 кругов, «Горячая пора» — первые 2 круга (все Дома в ±4 и ±6). 11.19 — 9 аномалий переделаны: «Время крепостей», «Время интриг», «Время войны», «Лихие люди» — первые 8 кругов, «Горячая пора» — первые 4, «Королевский мир» — 3 круга; «Колесо фортуны» — в конце хода шанс 1 из 6 на ещё один ход; «Век книг» — +1 карта отстающему; «Великая отставка» — 2 карты и +1🪙; у 🌀 — сколько кругов осталось, после срока карта гаснет; бот не теряет бесплатную покупку «Почты». 11.18 — Дубль даёт ещё один ход и в лишнем ходе — без «не два подряд» (Звездочёт, Альдо, «Колесо фортуны», «Астрономия», «Всеведение»). 11.17 — Аудит «что написано на карте — то и делает игра», боты под цены ×3, баланс Домов при ценах ×3 (очередь 16: Лев, Роза, Ворон, Медведь, Солнце, Бык, Сова). 11.16 — Партия длиннее: цены знамён ×3, цель 8 вассалов / 4 барона / 4 герцога, странников до 4. 11.15 — Цены знамён ×2 — партия медленнее; Старшина гильдии: +1 действие — только на покупку владения. 11.14 — Очередь 14: пары Домов вдвоём — Медведь (роща 🧱 2, нападения −2⚔️), Святое перемирие 🧱 +2, Набеги Змея до переброса, Ворон и Волк — чужие Набеги −1🪙, Ворон — нападения −1⚔️. 11.13 — Очередь 15: «Учебник» — своя страница сайта tutorial.html со снимками игры; центр стола на iPhone не налезает. 11.12 — Очередь 13: Лев — «Зависть» не забирает знамён; Ворон — «Мор» с передышкой, шпионы против него сильнее на 2. 11.11 — Очередь 12: «Грехи» — свой модуль, «Вера» спрятана; способности Домов за 1–2🪙; Медведь 10🪙 на старте; Солнце — праведники против грехов; Целестин — наказания грехов на вас не действуют
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -3519,11 +3519,13 @@
   }
   function showDuo() {
     const pr = pairGet();
-    const sh = openSheet({ title: 'Играть вдвоём', body: `<div class="optlist">
-      <button class="opt" data-f="host" ${NETOK ? '' : 'disabled'}><span class="big">🌐</span><span><b>Создать комнату</b><br><span class="muted">${NETOK ? 'это устройство ведёт партию, второй игрок входит по коду' : 'по сети — только в отдельной версии игры (файл index.html)'}</span></span><span class="r">›</span></button>
-      <button class="opt" data-f="join" ${NETOK ? '' : 'disabled'}><span class="big">🔑</span><span><b>Войти по коду</b><br><span class="muted">комнату создал второй игрок</span></span><span class="r">›</span></button>
-      <button class="opt" data-f="hot"><span class="big">📱</span><span><b>На одном устройстве</b><br><span class="muted">ходите по очереди; карты каждого скрыты от другого</span></span><span class="r">›</span></button></div>
-      ${NETOK ? `<p class="muted" style="font-size:13px;margin:8px 0 0">После первой партии по сети устройства запомнят друг друга: дальше — одна кнопка «Играть вдвоём», без кода.</p>` : ''}
+    const off = !online(); // 11.21: нет интернета — сначала «На одном устройстве», по сети не получится
+    const sh = openSheet({ title: 'Играть вдвоём', body: `${off ? '<p class="note" style="margin:0 0 10px">✈️ Нет интернета — по сети не получится, играйте на одном устройстве.</p>' : ''}<div class="optlist">
+      ${off ? `<button class="opt" data-f="hot"><span class="big">📱</span><span><b>На одном устройстве</b><br><span class="muted">ходите по очереди; карты каждого скрыты от другого</span></span><span class="r">›</span></button>` : ''}
+      <button class="opt" data-f="host" ${NETOK && !off ? '' : 'disabled'}><span class="big">🌐</span><span><b>Создать комнату</b><br><span class="muted">${off ? 'нужен интернет' : NETOK ? 'это устройство ведёт партию, второй игрок входит по коду' : 'по сети — только в отдельной версии игры (файл index.html)'}</span></span><span class="r">›</span></button>
+      <button class="opt" data-f="join" ${NETOK && !off ? '' : 'disabled'}><span class="big">🔑</span><span><b>Войти по коду</b><br><span class="muted">${off ? 'нужен интернет' : 'комнату создал второй игрок'}</span></span><span class="r">›</span></button>
+      ${off ? '' : `<button class="opt" data-f="hot"><span class="big">📱</span><span><b>На одном устройстве</b><br><span class="muted">ходите по очереди; карты каждого скрыты от другого</span></span><span class="r">›</span></button>`}</div>
+      ${NETOK && !off ? `<p class="muted" style="font-size:13px;margin:8px 0 0">После первой партии по сети устройства запомнят друг друга: дальше — одна кнопка «Играть вдвоём», без кода.</p>` : ''}
       ${pr ? `<p style="margin:12px 0 0"><button class="link" data-f="forget">Забыть пару (комната ${esc(pr.code)})</button></p>` : ''}` });
     sh.el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-f]'); if (!b || b.disabled) return;
@@ -3543,7 +3545,7 @@
     const ns = netSaved();
     const hs = Object.keys(D.HOUSES);
     const pr = pairGet();
-    const duoSub = pr ? [pr.role === 'host' ? (pr.peer ? `с игроком ${esc(pr.peer)}` : 'ваша комната') : 'без кода', `комната ${esc(pr.code)}`, pairLine(pr)].filter(Boolean).join(' · ') : NETOK ? 'два устройства — один стол' : 'на одном устройстве, по очереди';
+    const duoSub = !online() ? 'нет интернета — на одном устройстве' : pr ? [pr.role === 'host' ? (pr.peer ? `с игроком ${esc(pr.peer)}` : 'ваша комната') : 'без кода', `комната ${esc(pr.code)}`, pairLine(pr)].filter(Boolean).join(' · ') : NETOK ? 'два устройства — один стол' : 'на одном устройстве, по очереди';
     app.innerHTML = `<section class="home">
       <div class="home-hero">
         <div class="emblem" aria-hidden="true"><img src="${IMG('icons/i_crown.svg')}" alt=""></div>
@@ -4344,6 +4346,8 @@
       o.push(bf.out.length ? 'ЗА КРАЕМ: ' + bf.out.join('; ') : 'За края экрана ничего не выходит');
     } else o.push('Стол: партия не идёт. Чтобы в отчёт попали размеры стола, откройте проверку во время партии: меню ☰ → Настройки.');
     o.push('');
+    o.push(!OFF_ON ? 'Без интернета: не поддерживается здесь (нужен сайт по https)' : offReady && offReady.on ? `Без интернета: ✓ игра сохранена на устройстве (сборка ${offReady.build})${offReady.build === BUILD ? '' : `, открыта ${BUILD}`}` : offReady && offReady.err ? `Без интернета: НЕ ВЫШЛО (${offReady.err})` : 'Без интернета: игра ещё сохраняется — подождите минуту с интернетом');
+    o.push(`Интернет сейчас: ${online() ? 'есть' : 'нет'}`);
     if (NETG) o.push(`Сеть в партии: ${NETG.role === 'host' ? 'хозяин' : 'гость'}, комната ${NETG.code}, серверов на связи ${NETG.room ? NETG.room.online : 0} из ${NETG.room ? NETG.room.total : 0}${guest() ? `, хозяин ${hostLost() ? 'НЕ отвечает' : 'на связи'}${NETG.rtt != null ? `, отклик ${NETG.rtt} мс` : ''}` : ''}`);
     if (extra.net) for (const x of extra.net) o.push(`Сервер ${x.url.replace(/^wss?:\/\//, '')}: ${x.ok ? `ответил за ${x.ms} мс` : `НЕТ ОТВЕТА (${x.why}, ${x.ms} мс)`}`);
     else if (NETOK) o.push('Серверы связи: проверяются…');
@@ -4359,7 +4363,7 @@
     const body = () => {
       const t = checkReport(extra), bad = t.includes('ЗА КРАЕМ'), netBad = !!extra.net && !extra.net.some(x => x.ok), errs = errLog.filter(e => e.k !== 'layout').length;
       return `<p class="note">Откройте эту страницу на каждом устройстве — лучше прямо во время партии (меню ☰ → Настройки): тогда в отчёт попадут размеры стола. Нажмите «Скопировать отчёт» и пришлите текст тому, кто делает игру.</p>
-      <div class="chk-sum">${S ? chip(!bad, bad ? 'Что-то выходит за край' : 'Стол помещается') : chip(true, 'Стол: партия не идёт', true)}${NETOK ? chip(!netBad, !extra.net ? 'Связь проверяется' : netBad ? 'Серверы не отвечают' : `Серверы: ${extra.net.filter(x => x.ok).length} из ${extra.net.length}`, !extra.net) : ''}${chip(!errs, errs ? `Ошибок: ${errs}` : 'Ошибок нет')}${extra.perf && !extra.perf.err ? (pbad => chip(!pbad, pbad ? 'Есть рывки' : 'Плавно'))(PERF_SCENES.some(([k]) => extra.perf.rows[k] && perfBad(extra.perf.rows[k].fx))) : ''}</div>
+      <div class="chk-sum">${OFF_ON ? chip(!!(offReady && offReady.on), offReady && offReady.on ? 'Работает без интернета' : 'Без интернета — ещё не готово', !offReady) : ''}${S ? chip(!bad, bad ? 'Что-то выходит за край' : 'Стол помещается') : chip(true, 'Стол: партия не идёт', true)}${NETOK ? chip(!netBad, !extra.net ? 'Связь проверяется' : netBad ? 'Серверы не отвечают' : `Серверы: ${extra.net.filter(x => x.ok).length} из ${extra.net.length}`, !extra.net) : ''}${chip(!errs, errs ? `Ошибок: ${errs}` : 'Ошибок нет')}${extra.perf && !extra.perf.err ? (pbad => chip(!pbad, pbad ? 'Есть рывки' : 'Плавно'))(PERF_SCENES.some(([k]) => extra.perf.rows[k] && perfBad(extra.perf.rows[k].fx))) : ''}</div>
       ${!S ? '<p class="note">Тест плавности — во время партии: начните партию (можно с ботами) и откройте проверку из меню партии: ☰ → Настройки → Проверка устройства.</p>'
         : !flyOn() ? '<p class="note">Тест плавности не нужен: анимации выключены — на устройстве включено «Уменьшение движения».</p>'
         : `<button class="btn big" data-chk="perf"${perfTest ? ' disabled' : ''}><span>${extra.perf ? 'Проверить плавность ещё раз' : 'Тест плавности'}</span><small>около 30 секунд: стол с подсветками, полёт карт, монеты, переворот, бросок — с эффектами и без</small></button>`}
@@ -4375,7 +4379,8 @@
       let n = 0, t0 = performance.now(), last = t0, slow = 0;
       const tick = (t) => { n++; slow = Math.max(slow, t - last); last = t; if (t - t0 < 1000) requestAnimationFrame(tick); else { extra.fps = Math.round(n * 1000 / (t - t0)); extra.slow = Math.round(slow); redraw(); } };
       requestAnimationFrame(tick);
-      if (NETOK) Promise.all(Net.brokers().map(u => Net.probe(u))).then(r => { extra.net = r; redraw(); });
+      if (NETOK && online()) Promise.all(Net.brokers().map(u => Net.probe(u))).then(r => { extra.net = r; redraw(); });
+      if (OFF_ON) offState().then((st) => { offReady = st; redraw(); });
     };
     measure();
     pg.el.addEventListener('click', (e) => {
@@ -5006,12 +5011,12 @@
 
   // ===================== С ДРУЗЬЯМИ: одно устройство или сеть =====================
   function showFriends() {
-    const tb = tableGet();
+    const tb = tableGet(); const off = !online(); // 11.21
     const sh = openSheet({ title: 'Игра с друзьями', body: `<div class="optlist">
       ${tb ? `<button class="opt on" data-f="table"><span class="big">🔁</span><span><b>Тот же стол</b><br><span class="muted">комната ${esc(tb.code)} · ${tb.n} ${D.plural(tb.n, 'игрок', 'игрока', 'игроков')} — ${tb.role === 'host' ? 'вы открываете комнату, остальные входят без кода' : 'вход без кода, комнату открывает хозяин'}</span></span><span class="r">›</span></button>` : ''}
       <button class="opt" data-f="hot"><span class="big">📱</span><span><b>На одном устройстве</b><br><span class="muted">передаёте телефон по очереди; карты каждого скрыты от остальных</span></span><span class="r">›</span></button>
-      <button class="opt" data-f="host" ${NETOK ? '' : 'disabled'}><span class="big">🌐</span><span><b>Создать комнату</b><br><span class="muted">${NETOK ? 'друзья подключатся со своих телефонов по коду' : 'по сети — только в отдельной версии игры (файл index.html)'}</span></span><span class="r">›</span></button>
-      <button class="opt" data-f="join" ${NETOK ? '' : 'disabled'}><span class="big">🔑</span><span><b>Войти по коду</b><br><span class="muted">комнату создал друг</span></span><span class="r">›</span></button></div>
+      <button class="opt" data-f="host" ${NETOK && !off ? '' : 'disabled'}><span class="big">🌐</span><span><b>Создать комнату</b><br><span class="muted">${off ? 'нужен интернет' : NETOK ? 'друзья подключатся со своих телефонов по коду' : 'по сети — только в отдельной версии игры (файл index.html)'}</span></span><span class="r">›</span></button>
+      <button class="opt" data-f="join" ${NETOK && !off ? '' : 'disabled'}><span class="big">🔑</span><span><b>Войти по коду</b><br><span class="muted">${off ? 'нужен интернет' : 'комнату создал друг'}</span></span><span class="r">›</span></button></div>
       <p class="muted" style="font-size:13px;margin:8px 0 0">Ботов можно добавить в любую партию: на экране новой партии у каждого соперника выбирается «Бот», «Человек» или «По сети».</p>` });
     sh.el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-f]'); if (!b || b.disabled) return;
@@ -5615,7 +5620,7 @@
       case 'watch': startGame(true); break;
       case 'tutorial': startGame(false, { tut: true }); break;
       case 'friends': showFriends(); break;
-      case 'duo': { const pr = pairGet(); if (pr) duoGo(pr); else showDuo(); break; }
+      case 'duo': { const pr = pairGet(); if (pr && online()) duoGo(pr); else showDuo(); break; } // 11.21: без интернета — выбор, там «На одном устройстве»
       case 'duo-other': showDuo(); break;
       case 'again': rematch(); break;
       case 'join-go': {
@@ -5789,6 +5794,35 @@
     if (b) b.onclick = () => { try { for (const k of [SAVE_KEY, PREF_KEY, NET_KEY]) localStorage.removeItem(k); } catch (x) { /* нет доступа */ } location.reload(); };
   }
   window.addEventListener('error', (ev) => { if (app && !app.children.length) bootError(ev.error || ev.message); });
+  // ---------- 11.21: игра без интернета (service worker, src/sw.js → sw.js в корне сайта) ----------
+  // Первый запуск с интернетом кладёт игру в память устройства; дальше она открывается с иконки и без сети.
+  // На сайте (https) — всегда; на localhost — только для теста (localStorage «pretendenty-swtest»).
+  const OFF_SEEN = 'pretendenty-offline-v1';
+  const OFF_ON = (() => { try { return 'serviceWorker' in navigator && typeof caches !== 'undefined' && (location.protocol === 'https:' || (location.hostname === 'localhost' && localStorage.getItem('pretendenty-swtest') === '1')); } catch (e) { return false; } })();
+  let offReady = null; // null — не знаем, иначе { on, build }
+  async function offState() {
+    if (!OFF_ON) return { on: false };
+    try {
+      for (const k of (await caches.keys()).filter(x => x.startsWith('pretendenty-')).reverse()) {
+        if (await (await caches.open(k)).match('./')) return { on: true, build: k.slice('pretendenty-'.length) };
+      }
+    } catch (e) { /* память недоступна */ }
+    return { on: false };
+  }
+  function offWatch(n) {
+    offState().then((st) => {
+      offReady = st;
+      if (st.on) {
+        let seen = null; try { seen = localStorage.getItem(OFF_SEEN); } catch (e) { /* ignore */ }
+        if (!seen) { try { localStorage.setItem(OFF_SEEN, st.build || '1'); } catch (e) { /* ignore */ } toast('✈️ Игра сохранена на устройстве — теперь открывается и без интернета', 4200); }
+      } else if (n < 20) setTimeout(() => offWatch(n + 1), 3000);
+    });
+  }
+  if (OFF_ON) {
+    const reg = () => navigator.serviceWorker.register('sw.js').then(() => offWatch(0), (e) => { offReady = { on: false, err: String(e && e.message || e) }; });
+    if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg);
+  }
+  const online = () => navigator.onLine !== false;
   // ---------- v10.7: игра сама обновляется с GitHub Pages ----------
   // В начале index.html лежит метка сборки (<meta name="pretendenty-build">). При запуске, при возврате в игру и раз в 10 минут
   // игра скачивает начало свежего index.html (несколько КБ) и сравнивает метки. Нашлась новая сборка — обновляемся,
