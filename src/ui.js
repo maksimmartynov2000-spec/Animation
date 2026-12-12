@@ -1796,7 +1796,7 @@
   }
   const pcName = (kind, id) => kind === 'ritual' ? D.RITUALS[id].name : kind === 'estate' ? D.ESTATES[id].name : kind === 'court' ? D.COURT[id].name : kind === 'module' ? (D.MODULES[id] ? D.MODULES[id].name : 'Наборы правил') : kind === 'house' ? D.HOUSES[id].name
     : kind === 'ban' ? D.BAN[id].name : kind === 'faith' ? D.FAITHS[id].name : kind === 'rule' ? ({ envy: 'Зависть', support: 'Народная поддержка', alms: 'Подаяния', lore: 'Знания', trade: 'Торг' })[id] || '' : kind === 'anom' ? D.ANOM[id].name : kind === 'disc' ? D.DISC[id].name : D.PROV[id].name;
-  const BAN_BACK = { v: 'vassals', l: 'lords', g: 'foreign' };
+  const BAN_BACK = { v: 'vassals', l: 'lords', g: 'foreign', w: 'wand' }; // 11.23: у странников своя рубашка (была рубашка двора)
   // 11.19: срок аномалии партии — «ещё N кругов» (с текущим) или «срок вышел»; null — аномалия на всю партию
   const anomStat = () => {
     const a = S && S.anom && D.ANOM[S.anom]; if (!a || !a.to) return null;
