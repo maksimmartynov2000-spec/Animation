@@ -21,6 +21,9 @@ const SP = require('path').join(__dirname, '..', '.work') + '/';
   await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(250); s2 = await st(); ok('← назад', s2.sel === 0);
   await p.keyboard.press('Escape'); await p.waitForTimeout(250); s2 = await st(); ok('Esc снимает выбор', s2.sel === null);
   await p.keyboard.press('ArrowRight'); await p.waitForTimeout(200);
+  // 11.23: с этими модулями Волк недоступен — игрок за Оленей; «Меняла» открывает окно выбора, оно закрывает стол,
+  // и наведение с броском ниже не проверить (тест падал при случайной раздаче) — играем соседнюю карту
+  if (await p.evaluate(() => { const V = window.__VD; return !!(V.sel && V.sel.id === 'deer_swap'); })) { await p.keyboard.press('ArrowRight'); await p.waitForTimeout(200); }
   ok('↵ на главной кнопке при выбранной карте', await p.locator('.abar .primary .kbd').count() === 1);
   await p.keyboard.press('ArrowUp'); await p.waitForTimeout(500); let s3 = await st();
   ok('↑ играет карту', s3.hand === s.hand - 1 || s3.inPlay > s.inPlay, `${s.hand}→${s3.hand}`);
