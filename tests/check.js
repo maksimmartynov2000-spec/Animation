@@ -25,6 +25,7 @@ const FULL = [
   ['hact:i15', 'hact.js', ['i15']], ['hact:mini', 'hact.js', ['mini']], // 11.5: способность Дома
   ['anom', 'anom.js', []], // 11.7: аномалии и открытия — значок у круга, карта, выбор открытия, лист Дома, каталог, правила
   ['wifi', 'wifi.js', []], // 11.22: игра по Wi‑Fi без интернета — два браузера, знакомство кодом, партия, обрыв, камера
+  ['print', 'print.js', [], 300], // 11.23: печатный набор — состав колод как в игре, наборы Домов, всё влезает на листы
   ['offline', 'offline.js', []], // 11.21: игра без интернета (service worker), одно устройство на двоих — iPhone 15 и iPad mini
   ['tutpage', 'tutpage.js', []], // 11.13: «Учебник» — страница сайта, снимки свежие, вёрстка iPhone и iPad
   ['cset', 'cset.js', []], // 11.8: конструктор карт — набор, правка, новая карта, партия с набором, сохранение, текст набора
@@ -32,7 +33,7 @@ const FULL = [
   ['standalone', 'standalone.js', []],
   ['monkey', 'monkey.js', ['games=1', 'turns=100'], 500],
 ];
-const QUICK = ['info', 'cards', 'cardfit', 'buy:i15', 'wand:i15', 'plots:i15', 'hact:i15', 'prov', 'anom', 'cset', 'handplay', 'prefs', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
+const QUICK = ['info', 'cards', 'cardfit', 'print', 'buy:i15', 'wand:i15', 'plots:i15', 'hact:i15', 'prov', 'anom', 'cset', 'handplay', 'prefs', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
 
 // разбор вывода теста: у тестов разные привычки, поэтому смотрим на все известные признаки провала
 function verdict(name, out, code, timedOut) {
