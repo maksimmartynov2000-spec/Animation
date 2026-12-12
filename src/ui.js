@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.21'; // Игра без интернета: открылась один раз с интернетом — дальше запускается и в самолёте (service worker sw.js); «Проверка устройства» показывает «Работает без интернета»; без интернета «Играть вдвоём» сразу предлагает «На одном устройстве». 11.20 — «Век книг» — только первые 8 кругов, «Горячая пора» — первые 2 круга (все Дома в ±4 и ±6). 11.19 — 9 аномалий переделаны: «Время крепостей», «Время интриг», «Время войны», «Лихие люди» — первые 8 кругов, «Горячая пора» — первые 4, «Королевский мир» — 3 круга; «Колесо фортуны» — в конце хода шанс 1 из 6 на ещё один ход; «Век книг» — +1 карта отстающему; «Великая отставка» — 2 карты и +1🪙; у 🌀 — сколько кругов осталось, после срока карта гаснет; бот не теряет бесплатную покупку «Почты». 11.18 — Дубль даёт ещё один ход и в лишнем ходе — без «не два подряд» (Звездочёт, Альдо, «Колесо фортуны», «Астрономия», «Всеведение»). 11.17 — Аудит «что написано на карте — то и делает игра», боты под цены ×3, баланс Домов при ценах ×3 (очередь 16: Лев, Роза, Ворон, Медведь, Солнце, Бык, Сова). 11.16 — Партия длиннее: цены знамён ×3, цель 8 вассалов / 4 барона / 4 герцога, странников до 4. 11.15 — Цены знамён ×2 — партия медленнее; Старшина гильдии: +1 действие — только на покупку владения. 11.14 — Очередь 14: пары Домов вдвоём — Медведь (роща 🧱 2, нападения −2⚔️), Святое перемирие 🧱 +2, Набеги Змея до переброса, Ворон и Волк — чужие Набеги −1🪙, Ворон — нападения −1⚔️. 11.13 — Очередь 15: «Учебник» — своя страница сайта tutorial.html со снимками игры; центр стола на iPhone не налезает. 11.12 — Очередь 13: Лев — «Зависть» не забирает знамён; Ворон — «Мор» с передышкой, шпионы против него сильнее на 2. 11.11 — Очередь 12: «Грехи» — свой модуль, «Вера» спрятана; способности Домов за 1–2🪙; Медведь 10🪙 на старте; Солнце — праведники против грехов; Целестин — наказания грехов на вас не действуют
+  const VERSION = '11.22'; // Игра по Wi‑Fi без интернета: «Играть вдвоём» → «По Wi‑Fi без интернета» — устройства в одной сети Wi‑Fi соединяются напрямую (src/p2p.js), знакомятся по QR-коду; обрыв — 📡 → «Соединить по Wi‑Fi». 11.21 — Игра без интернета: открылась один раз с интернетом — дальше запускается и в самолёте (service worker sw.js); «Проверка устройства» показывает «Работает без интернета»; без интернета «Играть вдвоём» сразу предлагает «На одном устройстве». 11.20 — «Век книг» — только первые 8 кругов, «Горячая пора» — первые 2 круга (все Дома в ±4 и ±6). 11.19 — 9 аномалий переделаны: «Время крепостей», «Время интриг», «Время войны», «Лихие люди» — первые 8 кругов, «Горячая пора» — первые 4, «Королевский мир» — 3 круга; «Колесо фортуны» — в конце хода шанс 1 из 6 на ещё один ход; «Век книг» — +1 карта отстающему; «Великая отставка» — 2 карты и +1🪙; у 🌀 — сколько кругов осталось, после срока карта гаснет; бот не теряет бесплатную покупку «Почты». 11.18 — Дубль даёт ещё один ход и в лишнем ходе — без «не два подряд» (Звездочёт, Альдо, «Колесо фортуны», «Астрономия», «Всеведение»). 11.17 — Аудит «что написано на карте — то и делает игра», боты под цены ×3, баланс Домов при ценах ×3 (очередь 16: Лев, Роза, Ворон, Медведь, Солнце, Бык, Сова). 11.16 — Партия длиннее: цены знамён ×3, цель 8 вассалов / 4 барона / 4 герцога, странников до 4. 11.15 — Цены знамён ×2 — партия медленнее; Старшина гильдии: +1 действие — только на покупку владения. 11.14 — Очередь 14: пары Домов вдвоём — Медведь (роща 🧱 2, нападения −2⚔️), Святое перемирие 🧱 +2, Набеги Змея до переброса, Ворон и Волк — чужие Набеги −1🪙, Ворон — нападения −1⚔️. 11.13 — Очередь 15: «Учебник» — своя страница сайта tutorial.html со снимками игры; центр стола на iPhone не налезает. 11.12 — Очередь 13: Лев — «Зависть» не забирает знамён; Ворон — «Мор» с передышкой, шпионы против него сильнее на 2. 11.11 — Очередь 12: «Грехи» — свой модуль, «Вера» спрятана; способности Домов за 1–2🪙; Медведь 10🪙 на старте; Солнце — праведники против грехов; Целестин — наказания грехов на вас не действуют
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -3522,15 +3522,18 @@
     const off = !online(); // 11.21: нет интернета — сначала «На одном устройстве», по сети не получится
     const sh = openSheet({ title: 'Играть вдвоём', body: `${off ? '<p class="note" style="margin:0 0 10px">✈️ Нет интернета — по сети не получится, играйте на одном устройстве.</p>' : ''}<div class="optlist">
       ${off ? `<button class="opt" data-f="hot"><span class="big">📱</span><span><b>На одном устройстве</b><br><span class="muted">ходите по очереди; карты каждого скрыты от другого</span></span><span class="r">›</span></button>` : ''}
+      ${WIFIOK && off ? `<button class="opt" data-f="wifi"><span class="big">📶</span><span><b>По Wi‑Fi без интернета</b><br><span class="muted">два устройства в одной сети Wi‑Fi, знакомятся по QR-коду</span></span><span class="r">›</span></button>` : ''}
       <button class="opt" data-f="host" ${NETOK && !off ? '' : 'disabled'}><span class="big">🌐</span><span><b>Создать комнату</b><br><span class="muted">${off ? 'нужен интернет' : NETOK ? 'это устройство ведёт партию, второй игрок входит по коду' : 'по сети — только в отдельной версии игры (файл index.html)'}</span></span><span class="r">›</span></button>
       <button class="opt" data-f="join" ${NETOK && !off ? '' : 'disabled'}><span class="big">🔑</span><span><b>Войти по коду</b><br><span class="muted">${off ? 'нужен интернет' : 'комнату создал второй игрок'}</span></span><span class="r">›</span></button>
-      ${off ? '' : `<button class="opt" data-f="hot"><span class="big">📱</span><span><b>На одном устройстве</b><br><span class="muted">ходите по очереди; карты каждого скрыты от другого</span></span><span class="r">›</span></button>`}</div>
+      ${off ? '' : `<button class="opt" data-f="hot"><span class="big">📱</span><span><b>На одном устройстве</b><br><span class="muted">ходите по очереди; карты каждого скрыты от другого</span></span><span class="r">›</span></button>`}
+      ${WIFIOK && !off ? `<button class="opt" data-f="wifi"><span class="big">📶</span><span><b>По Wi‑Fi без интернета</b><br><span class="muted">два устройства в одной сети Wi‑Fi, знакомятся по QR-коду</span></span><span class="r">›</span></button>` : ''}</div>
       ${NETOK && !off ? `<p class="muted" style="font-size:13px;margin:8px 0 0">После первой партии по сети устройства запомнят друг друга: дальше — одна кнопка «Играть вдвоём», без кода.</p>` : ''}
       ${pr ? `<p style="margin:12px 0 0"><button class="link" data-f="forget">Забыть пару (комната ${esc(pr.code)})</button></p>` : ''}` });
     sh.el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-f]'); if (!b || b.disabled) return;
       sh.close();
       const f = b.dataset.f, one = (type) => [Object.assign({ house: 'random' }, setup.seats[0] || {}, { type })];
+      if (f === 'wifi') { setTimeout(showWifi, 220); return; }
       if (f === 'forget') { pairForget(); toast('Пара забыта: в следующий раз — снова по коду'); schedule(); return; }
       if (f === 'hot') { setup.seats = one('local'); view = 'setup'; }
       else if (f === 'host') { setup.seats = one('remote'); view = 'setup'; }
@@ -3539,7 +3542,7 @@
     });
   }
   function renderHome() {
-    app.classList.add('start-mode');
+    app.classList.add('start-mode'); wifiNext = false;
     barEl.hidden = true;
     const si = savedInfo();
     const ns = netSaved();
@@ -3604,7 +3607,7 @@
       </div>`;
     barEl.hidden = false;
     barEl.dataset.focus = '';
-    barEl.innerHTML = `<div class="in"><button class="btn primary" data-act="start">${hasRemote() ? 'Создать комнату' : `Начать партию · ${esc(D.HOUSES[setup.house].name)}`}</button></div>`;
+    barEl.innerHTML = `<div class="in"><button class="btn primary" data-act="start">${hasRemote() ? (wifiNext ? 'Создать — по Wi‑Fi' : 'Создать комнату') : `Начать партию · ${esc(D.HOUSES[setup.house].name)}`}</button></div>`;
   }
   const SKILL_DESC = { novice: 'Часто ошибается: покупает наугад и не спешит со знамёнами. Для первых партий.', normal: 'Играет по простым правилам — каждый ход выбирает самое выгодное сейчас.', strong: 'Перед каждым действием просчитывает несколько кругов вперёд.', expert: 'Просчитывает дальше и больше вариантов; думает до полутора секунд за ход.' };
   // одно место за столом: кто играет и каким Домом
@@ -3674,7 +3677,7 @@
     S = E.newGame(opts.tut ? { players, seed: TUT_SEED, first: 0, modules: D.PRESETS.basic.modules } : { players, modules: setup.mods, cset: cs });
     S.players.forEach((p, i) => { p.seat = seats[i].type; if (seats[i].cid) p.cid = seats[i].cid; if (seats[i].nick) p.nick = seats[i].nick; });
     fixNames();
-    if (opts.net && NETG) S.net = { code: NETG.code };
+    if (opts.net && NETG) S.net = NETG.wifi ? { code: NETG.code, wifi: true } : { code: NETG.code };
     S.gid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); // номер партии: по нему гость отличает новую партию в той же комнате
     if (opts.tut) S.tut = { turns: 0, seen: [], q: [], off: false, lastInc: null };
     if (!opts.tut) savePrefs();
@@ -3699,7 +3702,7 @@
     for (const q of S.players) if (!q.seats) q.seats = [];
     // игрок по сети, за которого играл бот, снова сам по себе — вернётся, когда подключится
     for (const q of S.players) if (q.away) { q.isBot = false; q.away = false; }
-    if (S.net) { if (NETOK) hostReopen(); else for (const q of S.players) if (seatOf(q) === 'remote') { q.isBot = true; q.seat = 'bot'; } }
+    if (S.net) { if (NETOK || S.net.wifi) hostReopen(); else for (const q of S.players) if (seatOf(q) === 'remote') { q.isBot = true; q.seat = 'bot'; } }
     fixNames();
     diceView = S.lastRoll ? { ...S.lastRoll, final: true } : null;
     schedule();
@@ -5050,16 +5053,16 @@
     const host = NETG.role === 'host';
     const seats = host ? NETG.seats : (NETG.seats || []);
     const on = NETG.room ? NETG.room.online : 0;
-    const conn = `<span class="dot${on ? ' on' : ''}" aria-hidden="true"></span>${on ? netStatusLine() : 'подключаемся к серверам…'}`;
+    const conn = `<span class="dot${on ? ' on' : ''}" aria-hidden="true"></span>${on ? netStatusLine() : wifiNet() ? 'Wi‑Fi: ждём второе устройство' : 'подключаемся к серверам…'}`;
     let body;
-    if (!host && !NETG.joined) body = NETG.status ? `<p class="note bad">${esc(NETG.status)}</p>` : `<p class="note">${NETG.pair ? `Ждём хозяина комнаты ${esc(NETG.code)}: он нажимает «Играть вдвоём» у себя. Как только откроет — вы войдёте сами.` : `Ищем комнату ${esc(NETG.code)}… Если долго не находится, проверьте код и что у хозяина открыт экран комнаты.`}</p>`;
+    if (!host && !NETG.joined) body = NETG.status ? `<p class="note bad">${esc(NETG.status)}</p>` : `<p class="note">${NETG.pair ? `Ждём хозяина комнаты ${esc(NETG.code)}: он нажимает «Играть вдвоём» у себя. Как только откроет — вы войдёте сами.` : (wifiNet() ? 'Соединяемся с первым устройством по Wi‑Fi: покажите ему код-ответ (кнопка «Прочитать QR-код» выше — начать заново).' : `Ищем комнату ${esc(NETG.code)}… Если долго не находится, проверьте код и что у хозяина открыт экран комнаты.`)}</p>`;
     else body = `<h2 class="lbl">Игроки</h2><div class="lseats">${seats.map(s => lobbySeat(s, host)).join('')}</div>`;
     const mods = host ? setup.mods : (NETG.mods || []);
     const pk = presetOf(mods);
     const rules = (host || NETG.joined) ? `<p class="goalnote">Партия: ${D.LENGTHS[lengthOf(mods)].name.toLowerCase()}${MODK.filter(k => D.modMembers(k).every(x => mods.includes(x))).length ? ` — ${MODK.filter(k => D.modMembers(k).every(x => mods.includes(x))).map(k => D.MODULES[k].name).join(', ')}` : ', без модулей'}.</p>` : '';
     setApp(`<header class="nav"><button class="nav-back" data-act="lobby-leave">‹ ${host ? 'Назад' : 'Выйти'}</button><h1>${host ? 'Комната' : 'Партия по сети'}</h1><span class="nav-r"></span></header>
       <div class="startbox lobby">
-        <div class="codebox"><span class="lbl">Код комнаты</span><b class="code">${esc(NETG.code)}</b>${host ? `<span class="muted">${NETG.pair ? 'Второй игрок нажимает «Играть вдвоём» у себя — комната та же, код не нужен.' : NETG.duo ? 'Второй игрок у себя: «Играть вдвоём» → «Войти по коду». В следующий раз код не понадобится.' : 'Друг открывает «Претендентов» у себя → «Друзья» → «Войти по коду» и вводит этот код.'}</span>` : ''}</div>
+        <div class="codebox">${wifiNet() ? `<span class="lbl">📶 По Wi‑Fi без интернета</span>${on ? '<span class="muted">Устройства соединены напрямую.</span>' : `<span class="muted">${host ? 'Покажите QR-код второму устройству.' : 'Прочитайте QR-код первого устройства.'}</span>`}<button class="btn small" data-act="wifi-link" style="margin-top:8px">${on ? 'Соединить заново' : host ? 'Показать QR-код' : 'Прочитать QR-код'}</button>` : `<span class="lbl">Код комнаты</span><b class="code">${esc(NETG.code)}</b>`}${!wifiNet() && host ? `<span class="muted">${NETG.pair ? 'Второй игрок нажимает «Играть вдвоём» у себя — комната та же, код не нужен.' : NETG.duo ? 'Второй игрок у себя: «Играть вдвоём» → «Войти по коду». В следующий раз код не понадобится.' : 'Друг открывает «Претендентов» у себя → «Друзья» → «Войти по коду» и вводит этот код.'}</span>` : ''}</div>
         <p class="netst">${conn}</p>
         ${body}${verNote(host)}${rules}
       </div>`);
@@ -5107,6 +5110,7 @@
   function netStatusLine() {
     if (!NETG || !NETG.room) return '';
     const on = NETG.room.online, tot = NETG.room.total;
+    if (wifiNet()) return on ? 'Wi‑Fi: на связи напрямую' : 'Wi‑Fi: нет связи — 📡 → «Соединить по Wi‑Fi»';
     return on ? `связь через ${on} из ${tot} ${D.plural(tot, 'сервера', 'серверов', 'серверов')}` : 'нет связи с серверами — переподключаемся…';
   }
   function peerOffCid(cid) { const pr = NETG && NETG.peers && NETG.peers.get(cid); return !pr || !pr.seen || tnow() - Math.max(pr.seen, NETG.wokeAt ? NETG.wokeAt - 5000 : 0) > 12000; }
@@ -5147,7 +5151,7 @@
   function netStatus(on) {
     if (!NETG) return;
     if (on && NETG.wasOn === false) { netResync(); if (S && S.winner === null) toast('📡 Связь вернулась', 1800); }
-    else if (!on && NETG.wasOn === true && S && S.winner === null) toast('📡 Связь пропала — переподключаемся…', 2600);
+    else if (!on && NETG.wasOn === true && S && S.winner === null) toast(wifiNet() ? '📶 Связь по Wi‑Fi пропала — 📡 → «Соединить по Wi‑Fi»' : '📡 Связь пропала — переподключаемся…', 3200);
     NETG.wasOn = on > 0; netTouch();
   }
   function netWake() {
@@ -5160,11 +5164,200 @@
   document.addEventListener('visibilitychange', netWake);
   window.addEventListener('pageshow', netWake);
   window.addEventListener('online', netWake);
+  // ---------- 11.22: игра по Wi‑Fi без интернета (src/p2p.js): знакомство через QR-коды ----------
+  const WIFIOK = (() => { try { return P2P.available(); } catch (e) { return false; } })();
+  let wifiNext = false; // «Создать по Wi‑Fi»: следующая комната хозяина — по Wi‑Fi
+  const wifiNet = () => !!(NETG && NETG.room && NETG.room.p2p);
+  function qrSvg(text) {
+    const q = qrcode(0, 'M'); q.addData(text); q.make();
+    const n = q.getModuleCount(), m = 4, w = n + 2 * m; let d = '';
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) d += `M${x + m} ${y + m}h1v1h-1z`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="wqr" viewBox="0 0 ${w} ${w}" shape-rendering="crispEdges" role="img" aria-label="QR-код"><rect width="${w}" height="${w}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+  }
+  const qrRead = (img) => { const f = typeof jsQR === 'function' ? jsQR : jsQR && jsQR.default; const r = f ? f(img.data, img.width, img.height, { inversionAttempts: 'attemptBoth' }) : null; return r ? r.data : ''; };
+  // камера: включается в коробке box; каждые ~150 мс ищем QR-код; нашли код игры — onText(текст). Возвращает { stop, flip, ok }
+  function camOpen(box, onText) {
+    const st = { stream: null, stop: false, face: 'environment', ok: null, err: '' };
+    const v = document.createElement('video'); v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.muted = true; v.autoplay = true; v.className = 'wcam';
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    const BD = typeof BarcodeDetector === 'function' ? (() => { try { return new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) { return null; } })() : null;
+    const end = () => { st.stop = true; if (st.stream) for (const t of st.stream.getTracks()) t.stop(); st.stream = null; };
+    const tick = async () => {
+      if (st.stop) return;
+      if (!box.isConnected) { end(); return; }
+      if (v.readyState >= 2 && v.videoWidth) {
+        let txt = '';
+        try {
+          if (BD) { const r = await BD.detect(v); txt = r && r[0] ? r[0].rawValue : ''; }
+          if (!txt) { const k = Math.min(1, 720 / Math.max(v.videoWidth, v.videoHeight)); cv.width = Math.round(v.videoWidth * k); cv.height = Math.round(v.videoHeight * k); cx.drawImage(v, 0, 0, cv.width, cv.height); txt = qrRead(cx.getImageData(0, 0, cv.width, cv.height)); }
+        } catch (e) { /* кадр не прочитался */ }
+        if (txt && txt.startsWith(P2P.TAG + '|') && !st.stop) { end(); onText(txt); return; }
+      }
+      setTimeout(tick, 150);
+    };
+    const start = async () => {
+      if (st.stream) for (const t of st.stream.getTracks()) t.stop();
+      try {
+        st.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: st.face, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+        if (st.stop) { end(); return; }
+        v.srcObject = st.stream; box.innerHTML = ''; box.appendChild(v); await v.play().catch(() => {}); st.ok = true;
+      } catch (e) { st.ok = false; st.err = e && e.name === 'NotAllowedError' ? 'нет разрешения на камеру' : 'камера недоступна'; box.innerHTML = `<p class="note bad">Камера: ${st.err}. Можно передать код текстом — ниже.</p>`; }
+    };
+    start().then(tick);
+    return { stop: end, flip: () => { st.face = st.face === 'environment' ? 'user' : 'environment'; start(); }, get ok() { return st.ok; } };
+  }
+  // разрешение на камеру до сбора адресов: с ним Safari и Chrome называют настоящий адрес устройства в сети
+  // (без него — только имя «….local», а его в чужой сети Wi‑Fi бывает не найти)
+  async function camWarm() {
+    try { const s = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); return s; } catch (e) { return null; }
+  }
+  const wifiHelp = '<p class="muted" style="font-size:13px;margin:10px 0 0">Оба устройства — в одной сети Wi‑Fi; интернет не нужен (роутер без интернета, Wi‑Fi отеля, режим модема). В самолёте Wi‑Fi обычно не даёт устройствам видеть друг друга — тогда играйте на одном устройстве.</p>';
+  function wifiFail(why) {
+    return `<p class="note bad">Не соединились${why ? `: ${esc(why)}` : ''}. Проверьте, что оба устройства в одной сети Wi‑Fi, и попробуйте ещё раз. Если не выходит — эта сеть не пускает устройства друг к другу; играйте «На одном устройстве».</p>`;
+  }
+  function wifiDone(sh) {
+    sh.close(); toast('📶 Связь по Wi‑Fi есть', 2000); netTouch(); schedule();
+  }
+  // хозяин: QR-приглашение → сканер ответа → связь
+  async function wifiHostSheet() {
+    if (!NETG || NETG.role !== 'host' || !wifiNet()) return;
+    if (sheetRoot.querySelector('.wifisheet')) return;
+    const sh = openSheet({ title: '📶 Соединить по Wi‑Fi', body: `<div class="wifi"><p class="note">Готовим код… Если спросит про камеру — разрешите: ею вы прочитаете ответ второго устройства.</p></div>${wifiHelp}` });
+    sh.el.classList.add('wifisheet');
+    const box = sh.el.querySelector('.wifi'), g = NETG;
+    const warm = await camWarm();
+    let L;
+    try { L = await P2P.offer(NETG.code); } catch (e) { if (warm) for (const t of warm.getTracks()) t.stop(); box.innerHTML = wifiFail('браузер не дал открыть соединение'); return; }
+    if (warm) for (const t of warm.getTracks()) t.stop();
+    if (!sh.el.isConnected || NETG !== g) { L.close(); return; }
+    g.room.attach(L); // пока не соединились — сообщения ждут в очереди
+    let cam = null, timer = 0;
+    const watch = () => {
+      clearInterval(timer); const t0 = Date.now();
+      timer = setInterval(() => {
+        if (!sh.el.isConnected) { clearInterval(timer); return; }
+        if (L.open) { clearInterval(timer); wifiDone(sh); return; }
+        if (L.closed || Date.now() - t0 > 25000) { clearInterval(timer); const st = box.querySelector('.wst'); if (st) st.outerHTML = wifiFail(L.why || 'второе устройство не ответило'); box.insertAdjacentHTML('beforeend', '<div class="acts2" style="margin-top:10px"><button class="btn" data-w="again">Попробовать снова</button></div>'); }
+      }, 300);
+    };
+    const accept = async (txt) => {
+      if (cam) cam.stop();
+      box.innerHTML = '<p class="note wst">Соединяемся…</p>';
+      try { await L.accept(txt); } catch (e) { box.innerHTML = `<p class="note bad">${esc(e.message || 'Код не подошёл')}</p><div class="acts2" style="margin-top:10px"><button class="btn" data-w="again">Начать заново</button></div>`; return; }
+      watch();
+    };
+    const step1 = () => {
+      box.innerHTML = `${L.ncand ? '' : '<p class="note bad">Устройство не нашло своего адреса в сети: проверьте, что Wi‑Fi включён и подключён к сети.</p>'}
+        <p class="wstep"><b>1.</b> На втором устройстве: «Играть вдвоём» → «По Wi‑Fi без интернета» → «Войти». Наведите его камеру на этот код:</p>
+        <div class="wqrbox">${qrSvg(L.text)}</div>
+        <div class="acts2" style="margin-top:12px"><button class="btn primary" data-w="scan"><b>2.</b> Прочитать код-ответ</button></div>
+        <p style="margin:8px 0 0"><button class="link" data-w="text">Передать код текстом</button></p>`;
+    };
+    const step2 = () => {
+      box.innerHTML = `<p class="wstep"><b>2.</b> Наведите камеру на код-ответ на экране второго устройства.</p><div class="wcambox"></div>
+        <div class="acts2" style="margin-top:10px"><button class="btn" data-w="flip">Другая камера</button><button class="btn" data-w="back">Показать мой код</button></div>
+        <p style="margin:8px 0 0"><button class="link" data-w="text">Передать код текстом</button></p>`;
+      cam = camOpen(box.querySelector('.wcambox'), accept);
+    };
+    const asText = () => {
+      if (cam) cam.stop();
+      box.innerHTML = `<p class="wstep">Код-приглашение — отправьте на второе устройство (AirDrop работает и без интернета):</p>
+        <textarea class="wtxt" readonly rows="4">${esc(L.text)}</textarea>
+        <div class="acts2" style="margin-top:8px"><button class="btn" data-w="copy">Скопировать</button>${navigator.share ? '<button class="btn" data-w="share">Поделиться…</button>' : ''}</div>
+        <p class="wstep" style="margin-top:12px">Код-ответ со второго устройства — вставьте сюда:</p>
+        <textarea class="wtxt" data-w-in rows="4" placeholder="PRT1|a|…"></textarea>
+        <div class="acts2" style="margin-top:8px"><button class="btn primary" data-w="paste-go">Соединить</button><button class="btn" data-w="back">QR-код</button></div>`;
+    };
+    step1(); watch();
+    sh.el.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-w]'); if (!b) return;
+      const w = b.dataset.w;
+      if (w === 'scan') step2();
+      else if (w === 'back') { if (cam) cam.stop(); step1(); }
+      else if (w === 'flip') { if (cam) cam.flip(); }
+      else if (w === 'text') asText();
+      else if (w === 'copy') { try { await navigator.clipboard.writeText(L.text); toast('Скопировано', 1200); } catch (x) { const t = box.querySelector('.wtxt'); t.select(); } }
+      else if (w === 'share') { try { await navigator.share({ text: L.text }); } catch (x) { /* отмена */ } }
+      else if (w === 'paste-go') { const t = box.querySelector('[data-w-in]'); if (t && t.value.trim()) accept(t.value); }
+      else if (w === 'again') { if (cam) cam.stop(); sh.close(); setTimeout(wifiHostSheet, 250); }
+    });
+  }
+  // гость: сканер приглашения → QR-ответ → связь → входим в комнату
+  function wifiGuestSheet() {
+    if (sheetRoot.querySelector('.wifisheet')) return;
+    const sh = openSheet({ title: '📶 Войти по Wi‑Fi', body: `<div class="wifi"></div>${wifiHelp}` });
+    sh.el.classList.add('wifisheet');
+    const box = sh.el.querySelector('.wifi');
+    let cam = null, L = null, timer = 0;
+    const scanStep = () => {
+      box.innerHTML = `<p class="wstep"><b>1.</b> На первом устройстве: «Играть вдвоём» → «По Wi‑Fi без интернета» → «Создать». Наведите камеру на его код.</p><div class="wcambox"></div>
+        <div class="acts2" style="margin-top:10px"><button class="btn" data-w="flip">Другая камера</button><button class="btn" data-w="text">Код текстом</button></div>`;
+      cam = camOpen(box.querySelector('.wcambox'), got);
+    };
+    const got = async (txt) => {
+      const o = P2P.unpack(txt);
+      if (!o || o.kind !== 'o') { box.innerHTML = '<p class="note bad">Это не код-приглашение игры.</p><div class="acts2" style="margin-top:10px"><button class="btn" data-w="again">Ещё раз</button></div>'; return; }
+      box.innerHTML = '<p class="note">Готовим код-ответ…</p>';
+      const warm = cam && cam.ok ? null : await camWarm(); // камера уже была — адреса устройства браузер и так назовёт
+      try { L = await P2P.answer(txt); } catch (e) { if (warm) for (const t of warm.getTracks()) t.stop(); box.innerHTML = wifiFail(e.message); return; }
+      if (warm) for (const t of warm.getTracks()) t.stop();
+      if (!sh.el.isConnected) { L.close(); return; }
+      // та же комната, что была (перезапуск или обрыв) — меняем только соединение; иначе — входим заново
+      if (guest() && wifiNet() && NETG.code === L.code) { NETG.room.attach(L); netTouch(); }
+      else wifiGuestJoin(L);
+      box.innerHTML = `${L.ncand ? '' : '<p class="note bad">Устройство не нашло своего адреса в сети: проверьте, что Wi‑Fi включён.</p>'}
+        <p class="wstep"><b>2.</b> Покажите этот код-ответ первому устройству — пусть нажмёт «Прочитать код-ответ»:</p>
+        <div class="wqrbox">${qrSvg(L.text)}</div><p class="note wst" style="margin-top:10px">Ждём первое устройство…</p>
+        <p style="margin:8px 0 0"><button class="link" data-w="text2">Передать код текстом</button></p>`;
+      const t0 = Date.now(); clearInterval(timer);
+      timer = setInterval(() => {
+        if (!sh.el.isConnected) { clearInterval(timer); return; }
+        if (L.open) { clearInterval(timer); wifiDone(sh); return; }
+        if (L.closed || Date.now() - t0 > 120000) { clearInterval(timer); const st = box.querySelector('.wst'); if (st) st.outerHTML = wifiFail(L.why) + '<div class="acts2" style="margin-top:10px"><button class="btn" data-w="again">Ещё раз</button></div>'; }
+      }, 300);
+    };
+    const asText = () => {
+      if (cam) cam.stop();
+      box.innerHTML = `<p class="wstep">Вставьте код-приглашение с первого устройства:</p><textarea class="wtxt" data-w-in rows="4" placeholder="PRT1|o|…"></textarea>
+        <div class="acts2" style="margin-top:8px"><button class="btn primary" data-w="paste-go">Дальше</button><button class="btn" data-w="again">Камера</button></div>`;
+    };
+    scanStep();
+    sh.el.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-w]'); if (!b) return;
+      const w = b.dataset.w;
+      if (w === 'flip') { if (cam) cam.flip(); }
+      else if (w === 'text') asText();
+      else if (w === 'paste-go') { const t = box.querySelector('[data-w-in]'); if (t && t.value.trim()) got(t.value.trim()); }
+      else if (w === 'text2' && L) { box.insertAdjacentHTML('beforeend', `<textarea class="wtxt" readonly rows="4" style="margin-top:8px">${esc(L.text)}</textarea><div class="acts2" style="margin-top:8px"><button class="btn" data-w="copy">Скопировать</button>${navigator.share ? '<button class="btn" data-w="share">Поделиться…</button>' : ''}</div>`); b.remove(); }
+      else if (w === 'copy' && L) { try { await navigator.clipboard.writeText(L.text); toast('Скопировано', 1200); } catch (x) { /* выделить вручную */ } }
+      else if (w === 'share' && L) { try { await navigator.share({ text: L.text }); } catch (x) { /* отмена */ } }
+      else if (w === 'again') { if (cam) cam.stop(); clearInterval(timer); scanStep(); }
+    });
+  }
+  function wifiGuestJoin(L) {
+    const ns = netSaved();
+    guestJoin(L.code, '', ns && ns.code === L.code ? ns.cid : null, true);
+    NETG.room.attach(L);
+  }
+  // «Соединить заново по Wi‑Fi»: после обрыва или перезапуска игры
+  function wifiRelink() { if (!wifiNet()) return; if (NETG.role === 'host') wifiHostSheet(); else wifiGuestSheet(); }
+  function showWifi() {
+    const sh = openSheet({ title: '📶 По Wi‑Fi без интернета', body: `<div class="optlist">
+      <button class="opt" data-f="create"><span class="big">📶</span><span><b>Создать</b><br><span class="muted">это устройство ведёт партию и показывает QR-код</span></span><span class="r">›</span></button>
+      <button class="opt" data-f="enter"><span class="big">📷</span><span><b>Войти</b><br><span class="muted">прочитать QR-код с другого устройства</span></span><span class="r">›</span></button></div>${wifiHelp}` });
+    sh.el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-f]'); if (!b) return;
+      sh.close();
+      if (b.dataset.f === 'create') { setup.seats = [Object.assign({ house: 'random' }, setup.seats[0] || {}, { type: 'remote' })]; wifiNext = true; view = 'setup'; fixSetup(); savePrefs(); schedule(); }
+      else setTimeout(wifiGuestSheet, 220);
+    });
+  }
   // лист «Связь»: кто на связи, через сколько серверов, отклик; кнопка «Переподключиться»
   function netRows() {
     const r = NETG.room, on = r ? r.online : 0, tot = r ? r.total : 0, rows = [];
     rows.push(['Комната', `${esc(NETG.code)} · ${NETG.role === 'host' ? 'партию ведёт это устройство' : 'вы гость'}`]);
-    rows.push(['Серверы', on ? `на связи ${on} из ${tot}` : 'нет связи — переподключаемся…', on ? '' : 'bad']);
+    if (wifiNet()) rows.push(['Wi‑Fi', on ? 'на связи напрямую' : 'нет связи — соедините заново', on ? '' : 'bad']);
+    else rows.push(['Серверы', on ? `на связи ${on} из ${tot}` : 'нет связи — переподключаемся…', on ? '' : 'bad']);
     if (guest()) {
       const lost = hostLost();
       rows.push(['Хозяин', lost ? (NETG.hostGone === 'pause' ? 'вышел в меню — подождём' : NETG.hostGone ? 'закрыл комнату' : `не отвечает ${Math.max(0, Math.round((tnow() - NETG.lastHost) / 1000))} с`) : NETG.joined ? `на связи${NETG.rtt != null ? ` · отклик ${NETG.rtt} мс` : ''}` : 'ищем комнату…', lost ? 'bad' : '']);
@@ -5179,11 +5372,12 @@
     if (!NETG || sheetRoot.querySelector('.netsheet')) return;
     const sh = openSheet({ title: '📡 Связь', body: `<div class="ex netrows">${netRows()}</div>
       <p class="muted" style="font-size:13.5px;margin:10px 0 0">Партию ведёт устройство хозяина. Если связь пропала, стол не теряется: игра продолжится, как только оба устройства снова в сети. Экран у хозяина лучше не блокировать.</p>
-      <div class="acts2" style="margin-top:12px"><button class="btn" data-nf="re">Переподключиться</button></div>` });
+      <div class="acts2" style="margin-top:12px"><button class="btn" data-nf="re">${wifiNet() ? 'Соединить по Wi‑Fi' : 'Переподключиться'}</button></div>` });
     sh.el.classList.add('netsheet');
     const tm = setInterval(() => { const box = sh.el.querySelector('.netrows'); if (!NETG || !sh.el.isConnected || !box) { clearInterval(tm); return; } const h = netRows(); if (box.innerHTML !== h) box.innerHTML = h; }, 1000);
     sh.el.addEventListener('click', (e) => {
       const b = e.target.closest('[data-nf]'); if (!b) return;
+      if (wifiNet()) { sh.close(); setTimeout(wifiRelink, 220); return; }
       if (NETG && NETG.room) { NETG.room.recheck(true); const g = NETG; setTimeout(() => { if (NETG === g) { netResync(); netTouch(); } }, 1600); toast('Переподключаемся…', 1600); }
     });
   }
@@ -5193,7 +5387,7 @@
     return { role: 'host', code, hs: Net.rid(8), started, seats: null, peers: new Map(), n: 0, evq: [], lastKey: '', asks: new Map(), aidN: 0, done: new Map(), doing: new Set(), q: Promise.resolve(), turn: null, ft: null, tick: 0 };
   }
   function hostOpen() {
-    NETG.room = Net.room(NETG.code, 'host', 'host', onHostMsg, netStatus);
+    NETG.room = NETG.wifi ? P2P.room(NETG.code, 'host', 'host', onHostMsg, netStatus) : Net.room(NETG.code, 'host', 'host', onHostMsg, netStatus); // 11.22: по Wi‑Fi — напрямую
     NETG.timer = setInterval(hostTick, 2000);
     keepAwake(true);
   }
@@ -5202,16 +5396,20 @@
     // стол на двоих: устройство-хозяин пары открывает ту же комнату — второй игрок входит без кода
     const pr = pairGet(), duo = setup.seats.length === 1 && setup.seats[0].type === 'remote';
     const tb = tableGet(), sameTable = !duo && tb && tb.role === 'host' && tb.n === setup.seats.length + 1 && tb.remote === setup.seats.filter(x => x.type === 'remote').length;
-    NETG = hostState(duo && pr && pr.role === 'host' ? pr.code : sameTable ? tb.code : Net.newCode(), false);
-    NETG.duo = duo; NETG.pair = !!(duo && pr && pr.role === 'host');
+    const wifi = wifiNext && duo; wifiNext = false;
+    NETG = hostState(wifi ? Net.newCode() : duo && pr && pr.role === 'host' ? pr.code : sameTable ? tb.code : Net.newCode(), false);
+    NETG.duo = duo; NETG.pair = !wifi && !!(duo && pr && pr.role === 'host'); NETG.wifi = wifi;
     NETG.seats = [{ type: 'host', house: setup.house }, ...setup.seats.map(s => ({ type: s.type, house: s.house, cid: null, name: '' }))];
     hostOpen();
     view = 'lobby'; schedule();
+    if (wifi) setTimeout(wifiHostSheet, 300);
   }
   function hostReopen() { // продолжение сохранённой партии по сети: та же комната, гости вернутся сами
     netClose();
     NETG = hostState(S.net.code, true);
+    NETG.wifi = !!S.net.wifi;
     hostOpen();
+    if (NETG.wifi) setTimeout(() => toast('📶 Партия по Wi‑Fi: соедините устройства заново — 📡 → «Соединить по Wi‑Fi»', 4200), 900);
   }
   function lobbyMsg() {
     return { code: NETG.code, gv: VERSION, seats: NETG.seats.map(s => ({ type: s.type, house: s.house, cid: s.cid || null, name: s.name || '', gv: s.gv || '', on: s.cid ? !peerOffCid(s.cid) : null })), mods: setup.mods, houses: availHouses() };
@@ -5432,11 +5630,12 @@
   }
 
   // ---------- гость ----------
-  function guestJoin(code, name, cid) {
+  function guestJoin(code, name, cid, wifi) {
     netClose();
     NETG = { role: 'guest', code, cid: cid || Net.rid(10), name: name || '', hs: null, n: -1, w: {}, seats: null, mods: null, houses: null, joined: false, started: false, status: '', lastHost: 0, hostGone: null, pending: null, k: 0, answers: new Map(), asksOpen: new Map(), done: new Set(), helloAt: 0, hbAt: 0, ended: false };
-    NETG.room = Net.room(code, 'guest', NETG.cid, onGuestMsg, netStatus);
-    try { localStorage.setItem(NET_KEY, JSON.stringify({ code, cid: NETG.cid, name: NETG.name })); } catch (e) { /* ignore */ }
+    NETG.wifi = !!wifi; // 11.22: по Wi‑Fi — напрямую, соединение даёт wifiGuestSheet
+    NETG.room = wifi ? P2P.room(code, 'guest', NETG.cid, onGuestMsg, netStatus) : Net.room(code, 'guest', NETG.cid, onGuestMsg, netStatus);
+    try { localStorage.setItem(NET_KEY, JSON.stringify({ code, cid: NETG.cid, name: NETG.name, wifi: !!wifi })); } catch (e) { /* ignore */ }
     NETG.timer = setInterval(guestTick, 1000);
     keepAwake(true);
     guestHello();
@@ -5493,7 +5692,7 @@
     const first = !S || again;
     if (first) {
       runId++; closeAllSheets(); closeAllPages(); resetTable(); NETG.started = true; NETG.ended = false; NETG.askedAgain = false;
-      try { localStorage.setItem(NET_KEY, JSON.stringify({ code: NETG.code, cid: NETG.cid, name: NETG.name })); } catch (e) { /* ignore */ }
+      try { localStorage.setItem(NET_KEY, JSON.stringify({ code: NETG.code, cid: NETG.cid, name: NETG.name, wifi: !!NETG.wifi })); } catch (e) { /* ignore */ }
       if (m.s.players.length === 2) pairSet({ role: 'guest', code: NETG.code, cid: NETG.cid, name: NETG.name });
       else if (m.s.players.length > 2) tableSet({ role: 'guest', code: NETG.code, cid: NETG.cid, name: NETG.name, n: m.s.players.length });
       if (again) toast('🔁 Новая партия за тем же столом', 2600);
@@ -5629,7 +5828,8 @@
         guestJoin(code, joinDraft.name.trim());
         break;
       }
-      case 'net-rejoin': { const x = netSaved(); if (x) { closeAllPages(); guestJoin(x.code, x.name || '', x.cid); } break; }
+      case 'wifi-link': wifiRelink(); break;
+      case 'net-rejoin': { const x = netSaved(); if (x) { closeAllPages(); guestJoin(x.code, x.name || '', x.cid, !!x.wifi); if (x.wifi) setTimeout(wifiGuestSheet, 300); } break; }
       case 'lobby-start': hostStart(); break;
       case 'lobby-leave': {
         const wasHost = NETG && NETG.role === 'host';
@@ -5902,7 +6102,7 @@
   try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => ({ save: S && S.winner === null ? lastSafe : null, ME, WATCH })); } catch (e) { /* нет хука */ }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
-  window.__VD = { perf: { get test() { return !!perfTest; }, get log() { return perfLog; }, get paused() { return paused; }, get sound() { return sound; } }, upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
+  window.__VD = { wifi: { get net() { return wifiNet(); }, get on() { return wifiNet() ? NETG.room.online : 0; }, drop: () => { if (wifiNet() && NETG.room.link) NETG.room.link.close(); }, relink: () => wifiRelink(), qr: (t) => qrSvg(t), read: (img) => qrRead(img) }, perf: { get test() { return !!perfTest; }, get log() { return perfLog; }, get paused() { return paused; }, get sound() { return sound; } }, upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
     get cover() { return coverReq ? { p: coverReq.p, why: coverReq.why } : null; }, get busy() { return busy; },
     get net() { return NETG ? { rtt: NETG.rtt != null ? NETG.rtt : null, role: NETG.role, code: NETG.code, started: !!NETG.started, n: NETG.n, joined: !!NETG.joined, online: NETG.room ? NETG.room.online : 0, pending: !!NETG.pending, turn: NETG.role === 'host' ? (NETG.turn ? NETG.turn.pi : null) : (NETG.w ? NETG.w.turn : null), asks: NETG.role === 'host' ? NETG.asks.size : NETG.asksOpen.size, status: NETG.status || '' } : null; } };
 })();

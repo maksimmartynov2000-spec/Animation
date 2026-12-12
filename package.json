@@ -11,6 +11,8 @@
   },
   "devDependencies": {
     "esbuild": "0.28.2",
-    "playwright": "1.63.0"
+    "jsqr": "^1.4.0",
+    "playwright": "1.63.0",
+    "qrcode-generator": "^2.0.4"
   }
 }
