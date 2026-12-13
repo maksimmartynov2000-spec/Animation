@@ -21,15 +21,26 @@
   const CURSE = {
     tax: () => ({ v: '−1', i: 'gold', x: 'craft', c: 'в банк — за каждое ваше 🟩 Ремесло', big: true }),
     blight: () => ({ v: '✕', i: 'land', c: 'ваша самая дорогая 🟦 Земля — в руинах', big: true }),
-    quarantine: () => ({ v: '✕', i: 'none', c: 'в следующий ход вы не покупаете владения', big: true }),
+    quarantine: () => ({ v: '✕', i: 'tag', c: 'в следующий ход вы не покупаете владения', big: true }), // 11.25: ценник — покупка (был ромб «без роли»)
     bandits: () => ({ v: '−2', i: 'gold', c: 'каждому сопернику — у вас, сколько есть', big: true }),
     walls: () => ({ v: '✕2', i: 'raze', c: 'два ваших самых дешёвых владения — в руинах', big: true }),
     evileye: () => ({ v: '1', i: 'dice', c: 'в следующий ход — только один кубик', big: true }),
     relic: () => ({ v: '✕', i: 'faith', c: 'в следующий ход ваша вера не действует: ни ступени, ни обряд, ни карты веры', big: true }),
     schemer: () => ({ v: '✕', i: 'banner', c: 'в следующий ход вы не нанимаете знамёна', big: true }),
   };
+  // 11.25: козни — так же, как проклятия: крупный значок и что случится (тексты — как badText в данных)
+  const SCHEME = {
+    arson: () => ({ v: '✕', i: 'raze', c: 'ваше самое дорогое владение — в руинах', big: true }),
+    denounce: () => ({ v: '✕', i: 'banner', c: 'свойства вашего самого дорогого знамени не действуют до конца вашего следующего хода', big: true }),
+    slander: () => ({ v: '−1', i: 'action', c: 'в следующий ход у вас на одно действие меньше', big: true }),
+    feast: () => ({ v: '−2', i: 'card', c: 'в следующий ход в руке на 2 карты меньше: в начале хода сбросьте 2 карты', big: true }),
+  };
+  // плашка беды — одна у проклятий и козней; что карта не покупается и уходит из игры — строкой внизу карты (BEDA_NOTE)
+  const BEDA_TRIG = 'открылась — все бросают 🎲: бьёт того, у кого меньше';
+  const BEDA_NOTE = 'не покупается · сработала — уходит из игры';
+  const ZERO_INC = { land: 'своего дохода нет — только бонусы Земель и провинции', craft: 'своего дохода нет — только бонусы Ремёсел и провинции' };
   function estate(d) {
-    const trig = d.t === 'wall' || d.bad ? { who: 'none', label: d.t === 'wall' ? 'от кубика не срабатывает' : 'открылась — бьёт, у кого меньше 🎲', nums: [] }
+    const trig = d.t === 'wall' || d.bad ? { who: 'none', label: d.t === 'wall' ? 'от кубика не срабатывает' : BEDA_TRIG, nums: [] }
       : d.dbl ? { who: 'any', label: 'на любом дубле — у кого угодно', nums: [] } : { who: WHO[d.t][0], label: WHO[d.t][1], nums: d.n };
     let main;
     if (d.t === 'wall') main = [{ v: `+${d.walls}`, i: 'wall', big: true }];
@@ -43,7 +54,7 @@
       const x = d.per === 'land' ? 'land' : d.per === 'raid' ? 'raid' : d.per === 'provS' ? 'provS' : d.per === 'prov' ? null : d.per;
       const c = d.per === 'land' ? 'за каждую вашу Землю' : d.per === 'raid' ? 'за каждый ваш Набег' : d.per === 'provS' ? 'за каждое ваше владение Юга' : d.per === 'prov' ? 'за каждую провинцию, где у вас есть владение' : d.per === 'craft' ? 'за каждое ваше Ремесло' : 'за каждый ваш значок'; // аудит: у Горна мастеров (за Ремёсла) было «за каждый ваш значок»
       main = [Object.assign({ v: `+${d.perN}`, i: 'gold', c, big: true }, x ? { x } : {})];
-    } else main = d.inc || !(d.draw || d.temp || d.spy) ? [{ v: `+${d.inc}`, i: 'gold', big: true }] : [];
+    } else main = d.inc || !(d.draw || d.temp || d.spy) ? [Object.assign({ v: `+${d.inc}`, i: 'gold', big: true }, d.inc ? {} : { c: ZERO_INC[d.t] || '' })] : []; // 11.25: «+0🪙» (Священная роща) — с пояснением, что это не опечатка
     // v10.22: что владение даёт сверх золота
     if (d.perStage) main.push({ v: `+${d.perStage}`, i: 'gold', c: 'за каждую ступень вашей веры' });
     if (d.spy) main.unshift({ pre: 'spy', v: `+${d.spy[0]}`, i: 'int', c: `шпионаж без карты: удача — ${spyCap(d.spy[1], d.spy[2])}`, big: !main.length });
@@ -59,8 +70,7 @@
     if (d.walls && d.t !== 'wall' && !d.bad) perm.push({ v: `+${d.walls}`, i: 'wall' });
     if (d.guard) perm.push({ v: `+${d.guard}`, i: 'guard' });
     if (d.mods) perm.push(...mods(d.mods));
-    if (d.fixed) perm.push({ c: 'захватить нельзя; разрушить — только Тараном' });
-    if (d.bad) perm.push({ c: 'не покупается · сработала — уходит из игры' }); // 11.3
+    if (d.fixed) perm.push({ c: 'захватить нельзя, разрушит только Таран' }); // 11.25: короче — встаёт в две строки
     return { trig, main, perm, note: '' };
   }
 
@@ -170,7 +180,7 @@
     const R11 = typeof RULES11 !== 'undefined' ? RULES11 : require('./rules11.js');
     const al = c.ally || (DD.RULES.roleAlly && c.role && R11.ROLE_ALLY[c.role]) || null;
     const ally = !al ? null : JSON.stringify(al) === JSON.stringify(c.fx) && c.fx.length === 1 && c.fx[0][0] === 'forage' ? [{ c: 'ещё раз то же' }] : fx(al);
-    return { play: fx(c.fx), ally, plot: c.plot ? { kind: c.plot, on: c.pon || null, cond: c.pon ? R11.trigShort(c.pon).replace(/^./, (x) => x.toUpperCase()) : '', chips: plot } : null,
+    return { play: fx(c.fx), ally, bad: c.scheme ? [SCHEME[c.scheme] ? SCHEME[c.scheme](c) : { c: c.badText, big: true }] : null, plot: c.plot ? { kind: c.plot, on: c.pon || null, cond: c.pon ? R11.trigShort(c.pon).replace(/^./, (x) => x.toUpperCase()) : '', chips: plot } : null,
       seat: c.seat ? mods(c.seat.mods, c.seat.prod).map(x => (x.c === 'постоянно' ? Object.assign({}, x, { c: 'значок, пока сидит' }) : x)) : null };
   }
 
@@ -253,8 +263,8 @@
     plotProtect: () => ({ i: 'plot', c: 'ваши замыслы нельзя сорвать' }),
     plotSpread: (n) => ({ v: `±${n}`, i: 'dice', c: 'ваши 🎲-замыслы срабатывают и на соседних числах' }),
     siege: (n) => ({ pre: 'siege', v: `+${n}`, i: 'war', c: 'к каждому вашему нападению' }),
-    defense: (n) => ({ v: `+${n}`, i: 'wall', c: 'к обороне' }),
-    walls: (n) => ({ v: `+${n}`, i: 'wall' }),
+    defense: (n) => ({ pre: 'siege', v: `−${n}`, i: 'war', c: 'нападениям на вас' }), // 11.25: было «+N🧱 к обороне» — но это не Стены: от шпионов не защищает
+    walls: (n) => ({ v: `+${n}`, i: 'wall', c: 'к Стенам — от осад и шпионов' }), // 11.25: подпись (на карте Бранда было голое «+3🧱»)
     siegeWinGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'за каждое ваше удачное нападение' }), // аудит 11.16: захвата больше нет (осада — в руины), было «победу в захвате или разрушении»
     siegeLoot: (n) => ({ pre: 'siege', v: `+${n}`, i: 'gold', c: 'с соперника за каждую вашу удачную осаду' }), // аудит 11.16: Готфрид, Ульрик — был голый ключ
     repairStart: (n) => ({ dawn: 1, i: 'raze', c: n > 1 ? `в начале хода ${n} ваших владения в руинах отстраиваются` : 'в начале хода одно ваше владение в руинах отстраивается' }), // аудит 11.16: Дитрих — был голый ключ
@@ -341,7 +351,7 @@
     deposit: () => [{ v: '−1', i: 'gold', c: 'раз в ход — во вклад' }, { dawn: 1, v: '+N', i: 'gold', c: 'N — сколько во вкладе; уйдёт Эльвира — вклад пропадёт' }],
     delist: (n) => ({ v: `−${n}`, i: 'tag', c: 'раз в ход — снять с торгов до двух карт рынка: владения или двор; выйдут новые' }),
     sinSafe: () => ({ i: 'faith', c: 'грехи не мешают вашим ритуалам: начинать можно, отметки не сгорают, чудеса не молчат' }),
-    bedaWard: () => ({ v: '✕', i: 'none', c: 'раз в ход: беда от вашей покупки без броска уходит из игры' }),
+    bedaWard: () => ({ v: '✕', i: 'bad', c: 'раз в ход: беда от вашей покупки без броска уходит из игры' }), // 11.25: значок беды (был ромб «без роли»)
     bedaPeek: () => ({ i: 'spy', c: 'вы видите верхние карты колод владений и двора' }),
     bedaGold: (n, m) => ({ v: `+${n}`, i: 'gold', c: m && m.bedaDraw ? 'покупка соперника открыла беду — и ещё карта' : 'покупка соперника открыла беду' }), // 11.5: у Ворона карты нет
     bedaDraw: () => null,
@@ -396,8 +406,8 @@
   const chips = (list, ico, p = '') => `<span class="${p}fxs">${(list || []).map(x => chip(x, ico, p)).join('')}</span>`;
   function trig(t, ico, opts = {}) {
     const p = opts.p || '';
-    if (t.who === 'none') return `<span class="${p}trig ${p}none">${esc(t.label)}</span>`;
+    if (t.who === 'none') return `<span class="${p}trig ${p}none"><span>${esc(t.label)}</span></span>`;
     return `<span class="${p}trig ${p}${t.who}">${ico('dice')}${opts.nums ? `<b>${numText(t.nums)}</b>` : ''}<span>${esc(t.label)}</span></span>`;
   }
-  return { estate, court, fx, mods, splitMods, MOD_NEEDS, title, chips, chip, trig, numText, TITLE_MODS, TITLE_WHAT };
+  return { estate, court, fx, mods, splitMods, MOD_NEEDS, title, chips, chip, trig, numText, TITLE_MODS, TITLE_WHAT, BEDA_TRIG, BEDA_NOTE };
 });

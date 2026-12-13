@@ -48,9 +48,9 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   ok('Алчность: золото удвоено, грех в колоде, действие не потрачено', st1.deck && !st1.pool && st1.gold === g0 * 2 && st1.left === a0, `${g0} → ${JSON.stringify(st1)}`);
   // 3. «Двор»: раздел «Грехи», на кнопке — 😈1
   await closeAll(); await p.click('.myb[data-act="my"]'); await p.waitForTimeout(600);
-  const my1 = await p.evaluate(() => { const h = [...document.querySelectorAll('.sec-h h3')].map(e => e.innerText).join('|'); return { h, badge: (document.querySelector('.myb') || {}).innerText || '' }; });
+  const my1 = await p.evaluate(() => { const h = [...document.querySelectorAll('.sec-h h3')].map(e => e.innerText).join('|'); const b = document.querySelector('.myb'), im = b && b.querySelector('img.ic-sins'), nx = im && im.nextSibling; return { h, badge: (b || {}).innerText || '', sin: im ? (nx && nx.nodeValue) || im.parentNode.textContent : null }; }); // 11.25: 😈 — рисованный значок (img.ic-sins), число — сразу за ним
   ok('«Двор»: раздел «Грехи»', /Грехи/.test(my1.h), my1.h);
-  ok('на кнопке «Двор» — 😈1', /😈1/.test(my1.badge), my1.badge);
+  ok('на кнопке «Двор» — значок грехов и 1', my1.sin != null && /^\s*1/.test(my1.sin), JSON.stringify(my1));
   await closeAll();
   // 4. Гордыня: у соперника на 3 знамени больше — окно «кого нанять», бесплатно
   await p.evaluate(() => { const V = window.__VD, S = V.S, me = S.players[V.ME], op = S.players[1 - V.ME]; const vs = Object.keys(DATA.BAN).filter(id => DATA.BAN[id].tier === 'v' && !DATA.BAN[id].heir && ![...me.vassals, ...op.vassals, ...S.vRow].includes(id));
