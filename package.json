@@ -8,7 +8,8 @@
     "check": "node tests/check.js",
     "test:page": "python3 tests/make-page.py",
     "tutorial": "npm run build && python3 tests/make-page.py && node tests/tutshots.js && python3 src/build.py",
-    "print": "node src/print.js"
+    "print": "node src/print.js",
+    "art": "node src/mkart.js"
   },
   "devDependencies": {
     "@iconify-json/game-icons": "1.2.4",
