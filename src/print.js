@@ -272,6 +272,7 @@ html, body { margin: 0; padding: 0; background: #fff; -webkit-print-color-adjust
 .pa .ii.wide > span { margin-left: 0.3em; }
 .pa dl { margin: 0; }
 .pa .icw { white-space: nowrap; }
+.pa .icw > img.ic-faith { margin: 0 -0.14em; } /* свеча узкая — без дыр вокруг */
 .pa dl > div { line-height: 1.24; break-inside: avoid; }
 .pa dl > div + div { margin-top: 0.8mm; }
 .pa dt { display: inline; font-weight: 700; }
