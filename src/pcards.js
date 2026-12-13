@@ -73,7 +73,8 @@
   // плашка внизу: герб Дома + «Старт · Олени» — копия из набора Дома, не из колоды рынка
   const startTag = (h, word = 'Старт') => `<span class="pc-stag" style="--hc:${HOUSE[h][1]}">${D.HOUSES[h].sigil} ${word ? `${word} · ` : ''}${D.HOUSES[h].short}</span>`;
   const houseOfSig = (id) => Object.keys(D.HOUSES).find(h => D.HOUSES[h].deck.includes(id) || D.HOUSES[h].courtier === id || D.HOUSES[h].courtier2 === id);
-  const root = (cls, c, dark, o, inner) => `<div class="pcard ${cls}${o && o.bleed ? ' pc-bleed' : ''}" style="--c:${c};--cd:${dark}"><div class="pc-panel">${inner}</div></div>`;
+  // o.code — печатный код карты внизу лица («ДВ-012»: колода и номер; по нему сверяют набор после резки)
+  const root = (cls, c, dark, o, inner) => `<div class="pcard ${cls}${o && o.bleed ? ' pc-bleed' : ''}" style="--c:${c};--cd:${dark}"><div class="pc-panel">${inner}${o && o.code ? `<span class="pc-code">${o.code}</span>` : ''}</div></div>`;
 
   // ---------- владение: тип · когда срабатывает → что даёт → что постоянно ----------
   function estate(id, o = {}) {
@@ -148,7 +149,7 @@
   // значки условия показываются внизу рядом с ценой (условие «союзы» убрано в 11.6)
   const topReq = () => '';
   const reqIcons = (req) => ['sci', 'war', 'int'].flatMap(s => Array((req && req[s]) || 0).fill(s)).map(k => ico(k)).join('');
-  // два модуля: значки обоих, подпись — только второго (первый ясен из типа карты)
+  // два модуля: значки обоих, подпись — только второго (первый ясен из типа карты); 11.23: так же у странников, аномалий и открытий («Странники + Осады» не влезало)
   const mtag = (...ks) => { ks = [...new Set(ks.filter(Boolean).map(k => (D.MODULES[k] && D.MODULES[k].member) || k))]; return ks.length ? `<span class="pc-mtag">${ks.map(k => D.MODULES[k].icon).join('')} ${D.MODULES[ks[ks.length - 1]].short}</span>` : null; };
   const est = (id) => D.ESTATES[id];
   // свойства, которым нужен выключенный модуль, в игре видны бледно
@@ -184,7 +185,7 @@
       const take = terms.length ? `<div class="pc-terms2">${terms.join('')}</div>` : '', upk = '', tax = '';
       const seat = b.tier === 'l' && on(o, 'seats') ? chips([{ v: '+1', i: 'seat', c: 'место при дворе' }]) : '';
       const need = D.NEEDS.ban[id];
-      const left = b.heir ? startTag(b.heir, 'Наследник') : b.tier === 'w' ? mtagOf(need) : (need && String(need).includes('|') && !oneMod(need) && b.tier === 'v' ? mtagOf(need) : mtag(b.tier === 'l' ? 'lords' : b.tier === 'g' ? 'great' : null, oneMod(need))) || BASE_TAG;
+      const left = b.heir ? startTag(b.heir, 'Наследник') : b.tier === 'w' ? (String(need).includes('&') ? mtag(...String(need).split('&')) : mtagOf(need)) : (need && String(need).includes('|') && !oneMod(need) && b.tier === 'v' ? mtagOf(need) : mtag(b.tier === 'l' ? 'lords' : b.tier === 'g' ? 'great' : null, oneMod(need))) || BASE_TAG;
       return { key: `b_${id}`, c: b.black ? [TYPE.bad.c, TYPE.bad.dark] : DIRC[b.dir], icon: D.SYM[b.dir] || TIERM[b.tier].icon, tier: b.tier, /* black — чёрная рамка у знамён про проклятия и козни (v10.21) */ tag: T.icon, name: b.name, type: `${T.name} · ${b.title}`.length > 30 ? b.title : `${T.name} · ${b.title}`, fx: modChips(b.mods, pr, o) + trg + seat + take + upk + tax, left, cost: b.cost };
     }
     if (kind === 'ritual') {
@@ -279,12 +280,12 @@
     if (kind === 'anom') { // 11.7: аномалия — особое правило партии; рисунок общий для вида (решение 8А); 11.19: со сроком — «после срока гаснет»
       const a = D.ANOM[id];
       return { key: `a_${id}`, art: `art/${a.art}.svg`, c: MODC.anom, icon: a.icon, name: a.name, type: a.kind === 'soft' ? 'Аномалия · числа' : 'Аномалия · правило',
-        fx: `<div class="pc-mod pc-anom"><p>${a.text}</p></div>`, post: a.to ? 'Для всех игроков; после срока гаснет.' : 'Для всех игроков, всю партию.', left: mtagOf(a.needs && a.needs !== 'disc' ? `anom&${a.needs}` : a.needs === 'disc' ? 'anom&disc' : 'anom') };
+        fx: `<div class="pc-mod pc-anom"><p>${a.text}</p></div>`, post: a.to ? 'Для всех игроков; после срока гаснет.' : 'Для всех игроков, всю партию.', left: a.needs && !String(a.needs).includes('|') ? mtag('anom', a.needs) : mtagOf(a.needs ? `anom&${a.needs}` : 'anom') };
     }
     if (kind === 'disc') { // 11.7: открытие — ваше свойство до конца партии
       const d = D.DISC[id], R = D.RULES, at = R.discAt || [6, 9];
       return { key: `d_${id}`, art: `art/${d.art}.svg`, c: DISCC[d.size], icon: d.icon, name: d.name, type: d.size === 's' ? `Малое открытие · ${at[0]}-й круг` : `Большое открытие · ${at[1]}-й круг`,
-        fx: `<div class="pc-mod pc-anom"><p>${d.text}</p></div>`, post: 'Ваше — до конца партии.', left: mtagOf(d.needs ? `disc&${d.needs}` : 'disc') };
+        fx: `<div class="pc-mod pc-anom"><p>${d.text}</p></div>`, post: 'Ваше — до конца партии.', left: d.needs && !String(d.needs).includes('|') ? mtag('disc', d.needs) : mtagOf(d.needs ? `disc&${d.needs}` : 'disc') };
     }
     const x = D.PROV[id];
     // 11.5: владения рынка — по именам, стартовые владения Домов — одной строкой (с Воронами «Запад» перестал помещаться)
@@ -366,6 +367,8 @@
 .pcard { position: relative; width: 63.5mm; height: 88.9mm; border-radius: 3.2mm; background: var(--c); padding: 2.4mm; color: #241d14;
   box-shadow: inset 0 0 0 0.35mm var(--cd); font: 400 4.233mm/normal 'Lora', Georgia, serif; letter-spacing: normal; text-transform: none; text-align: left; }
 .pcard.pc-bleed { width: 69.5mm; height: 94.9mm; border-radius: 0; padding: 5.4mm; box-shadow: none; }
+/* печатный код карты (o.code) — в нижнем поле панели, под плашками: внутри безопасной зоны, не срежется */
+.pc-code { position: absolute; left: 0; right: 0; bottom: 0.25mm; text-align: center; font: 700 1.5mm/1 Inter, -apple-system, sans-serif; letter-spacing: .1em; color: rgba(36,29,20,.5); pointer-events: none; white-space: nowrap; }
 .pc-panel { position: relative; height: 100%; border-radius: 1.6mm; background: #f3ead6; padding: 1.6mm 1.6mm 1.8mm;
   display: grid; box-shadow: 0 0 0 0.45mm #e7c66b, 0 0 0 0.8mm var(--cd); }
 .pc-art { position: relative; width: 100%; aspect-ratio: 55 / 34; min-height: 34.3mm; border-radius: 0.8mm; overflow: hidden; outline: 0.35mm solid #2a241c; }
@@ -469,6 +472,11 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
 .pcard.pc-tg .pc-corner { background: #a77b18; }
 .pcard.pc-tw { box-shadow: inset 0 0 0 1.1mm #9a9183, inset 0 0 0 1.4mm rgba(0,0,0,.25); } /* 11.2: странник — серая рамка */
 .pcard.pc-tw .pc-corner { background: #5e574b; }
+/* печать с вылетами (11.23): рамка яруса считается от края вылета — к ширине +3 мм, иначе её срежут вместе с вылетом */
+.pcard.pc-bleed.pc-tv { box-shadow: inset 0 0 0 4.1mm #b07a43, inset 0 0 0 4.4mm rgba(0,0,0,.25); }
+.pcard.pc-bleed.pc-tl { box-shadow: inset 0 0 0 4.1mm #d9dde4, inset 0 0 0 4.4mm rgba(0,0,0,.25), inset 0 0 0 4.9mm #9aa1ad; }
+.pcard.pc-bleed.pc-tg { box-shadow: inset 0 0 0 4.2mm #f1cf6b, inset 0 0 0 4.5mm rgba(0,0,0,.3), inset 0 0 0 5.1mm #c9952c; }
+.pcard.pc-bleed.pc-tw { box-shadow: inset 0 0 0 4.1mm #9a9183, inset 0 0 0 4.4mm rgba(0,0,0,.25); }
 .pc-take.pc-ban .pc-lbl { color: #8f2a2a; }
 .pc-blk.pc-bad { border-color: #8f2a2a; }
 .pc-misc .pc-mod .pc-mk { display: inline-block; margin-right: 1.1mm; font-size: 2mm; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cd); }
@@ -483,19 +491,24 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
 
   // ---------- рубашки ----------
   const BW = 69.5, BH = 94.9, CX = BW / 2, CY = BH / 2;
+  // 11.23: рубашки по колодам 11.x — у каждой колоды, которую тянут вслепую, своя рубашка (цвет, эмблема, надпись).
+  // Ключи lords / foreign / vassals / estates / court / balance — те же, что у переворота карт в игре (ui.js BACK_OF, BAN_BACK).
+  // sub — вторая строка надписи (малые и большие открытия — разные колоды, тянут на 6-м и 9-м круге)
   const BACKS = {
-    estates: { label: 'ВЛАДЕНИЯ', c: ['#3f8c55', '#1f5531', '#0b2615'], emblem: 'castle', what: 'все владения' },
-    court: { label: 'ДВОР', c: ['#9a2a31', '#611419', '#33080c'], emblem: 'fleur', what: 'Подать, карты двора, фамильные карты' },
-    lords: { label: 'ЛОРДЫ', c: ['#7a4ea3', '#43255f', '#1d0c2f'], emblem: 'crown', what: 'бароны' },
-    foreign: { label: 'ВЕЛИКИЕ ЛОРДЫ', c: ['#2f7f86', '#17474d', '#082226'], emblem: 'imperial', what: 'герцоги' },
+    court: { label: 'ДВОР', c: ['#9a2a31', '#611419', '#33080c'], emblem: 'fleur', what: 'Подать, карты двора, стартовые и фамильные карты Домов, козни, грехи' },
+    estates: { label: 'ВЛАДЕНИЯ', c: ['#3f8c55', '#1f5531', '#0b2615'], emblem: 'castle', what: 'владения рынка, проклятия, стартовые владения Домов' },
     houses: { label: 'ДОМА', c: ['#3a62a0', '#1c375f', '#0a172f'], emblem: 'banner', what: 'карты Домов и Наследники' },
     vassals: { label: 'ВАССАЛЫ', c: ['#8a5a2e', '#55341a', '#26160a'], emblem: 'shield', what: 'вассалы' },
-    seasons: { label: 'СЕЗОНЫ', c: ['#b8642e', '#74391a', '#33170a'], emblem: 'hourglass', what: 'сезоны' },
-    titles: { label: 'ТИТУЛЫ', c: ['#a2762e', '#664716', '#2c1d07'], emblem: 'laurels', what: 'титулы' },
-    provinces: { label: 'ПРОВИНЦИИ', c: ['#6b6f76', '#3f4248', '#1a1c1f'], emblem: 'compass', what: 'провинции' },
-    balance: { label: 'ОБЩИЙ СТОЛ', c: ['#6e5a8a', '#3f3152', '#1b1424'], emblem: 'scales', what: 'провинции, веры, Зависть и поддержка, карты модулей' },
+    lords: { label: 'БАРОНЫ', c: ['#7a4ea3', '#43255f', '#1d0c2f'], emblem: 'crown', what: 'бароны' },
+    foreign: { label: 'ГЕРЦОГИ', c: ['#2f7f86', '#17474d', '#082226'], emblem: 'imperial', what: 'герцоги' },
+    wand: { label: 'СТРАННИКИ', c: ['#8a8640', '#545127', '#23220e'], emblem: 'boot', what: 'странники' },
+    balance: { label: 'ОБЩИЙ СТОЛ', c: ['#6b6f76', '#3f4248', '#1a1c1f'], emblem: 'scales', what: 'провинции и карты модулей' },
+    anom: { label: 'АНОМАЛИИ', c: ['#9a3f80', '#5e1f4d', '#2a0b22'], emblem: 'hourglass', what: 'аномалии' },
+    disc_s: { label: 'ОТКРЫТИЯ', sub: 'МАЛЫЕ', c: ['#b8642e', '#74391a', '#33170a'], emblem: 'compass', what: 'малые открытия' },
+    disc_b: { label: 'ОТКРЫТИЯ', sub: 'БОЛЬШИЕ', c: ['#b8902a', '#735812', '#2f2306'], emblem: 'laurels', what: 'большие открытия' },
   };
-  // эмблемы (game-icons.net, CC BY 3.0) и замеры надписей (Lora 700, 3.15 мм) — см. cards/backs.js measure()
+  // эмблемы (game-icons.net, CC BY 3.0; сапог — по значку игры) и замеры надписей (Lora 700, 3.15 мм):
+  // ширина надписи = длина текста в браузере (getComputedTextLength) минус последняя разрядка 0,72 — новые надписи замерять так же
   const EMB = {
     scales: "M254.47 53.094s-4.808 37.12-49.5 49.5c-44.695 12.38-129.282 0-129.282 0L61.343 115.78l8.187 9.157-1.093 2.876-51.843 137.312L16 266.72v1.717c0 18.897 8.253 34.243 20.344 44 12.09 9.758 27.563 14.31 42.937 14.313 15.376.003 30.878-4.556 42.97-14.313 12.092-9.756 20.344-25.094 20.344-44v-1.843l-.688-1.688L86.97 130.28c23.946-3.003 80.866-8.54 115.5 1.532 23.064 6.71 36.151 20.345 43.436 31.97L210.78 354.468l21.407 30.31c-17.75 7.75-32.593 24.84-37.562 51.345-56.076 6.195-95.47 20.74-95.47 37.688h311.876c0-16.947-39.392-31.493-95.467-37.688-4.91-26.6-19.57-44.112-37.188-51.906l21-29.75L264 162.28c7.457-11.275 20.388-24.045 42.47-30.468 34.955-10.167 92.615-4.42 116.155-1.437l-50.875 134.75-.625 1.594v1.717c0 18.897 8.253 34.243 20.344 44 12.09 9.758 27.593 14.31 42.967 14.313 15.375.003 30.877-4.556 42.97-14.313 12.09-9.756 20.343-25.094 20.343-44v-1.843l-.688-1.688L441 127.562l-.938-2.28 8.782-8.438-15.594-14.25s-84.556 12.38-129.25 0-49.53-49.5-49.53-49.5zM77.53 156.656l44.22 108.375H36.594L77.53 156.657zm355.158 0l44.218 108.375H391.72l40.967-108.374z",
     imperial: "M256 38.55c-30.5 0-55 24.52-55 55 0 30.45 24.5 54.95 55 54.95s55-24.5 55-54.95c0-30.48-24.5-55-55-55zM191.3 164.4c-5.7 0-11.1.4-16 1.4-19.9 4-34.1 15.6-43.1 35.4-9.4 20.6-12.1 50.6-5.8 88l6 5.9c13.8 13.8 36.1 21.4 58.6 21.4 21.1 0 42.1-6.7 56-19V179.2c-21-9.8-39.8-14.5-55.7-14.8zm129.4 0c-15.9.3-34.7 5-55.7 14.8v118.3c13.9 12.3 34.9 19 56 19 22.5 0 44.8-7.6 58.6-21.4l6-5.9c6.3-37.4 3.6-67.4-5.8-88-9-19.8-23.2-31.4-43.1-35.4-4.9-1-10.3-1.4-16-1.4zm-209.1 14.4h-.2c-30 .7-55.2 12.1-70.2 32.1-13.3 17.8-19.5 42.9-13.6 76 .9 5.1 2.1 10.5 3.7 16 24.5 18.5 54.3 18.6 78.9.3-9.2-44.8-6.9-81.9 5.6-109.4 2.4-5.3 5.2-10.2 8.4-14.7-2.9-.2-5.8-.3-8.6-.3H111.7c-.1 0-.1-.1-.1 0zm288.8 0c0-.1 0 0-.1 0H396.4c-2.8 0-5.7.1-8.6.3 3.2 4.5 6 9.4 8.4 14.7 12.5 27.5 14.8 64.6 5.6 109.4 24.5 18.3 54.4 18.2 78.9-.3 1.5-5.5 2.8-10.9 3.7-16 5.9-33.1-.3-58.2-13.6-76-15-20-40.2-31.4-70.2-32.1h-.2zM132.8 318.4c6.9 26.1 17.7 54.9 32.9 86.1h58.6l22.7-56.7v-28c-16.4 10-36.3 14.7-56 14.7-20.7 0-41.5-5.2-58.2-16.1zm246.4 0c-16.7 10.9-37.5 16.1-58.2 16.1-19.7 0-39.6-4.7-56-14.7v28l22.7 56.7h58.6c15.2-31.2 26-60 32.9-86.1zm-264.6 3.4c-23 13.9-50.1 16.1-74.5 6.4 9.6 23 24.1 48.5 44.5 76.3h61c-14-29.6-24.2-57.2-31-82.7zm282.8 0c-6.8 25.5-17 53.1-31 82.7h61c20.4-27.8 34.9-53.3 44.5-76.3-24.3 9.7-51.5 7.5-74.5-6.4zM256 373.7l-22.1 55.4 22.1 44.3 22.1-44.3zM91.53 422.5l11.47 46h35.3l-23-23 23-23zm90.27 0l16.6 16.6 6.3 6.4-23 23h51.7l-19.3-38.6 3-7.4zm113.1 0l1.5 3.7 1.5 3.7-19.3 38.6h51.7l-23-23 23-23zm78.9 0l16.6 16.6 6.3 6.4-23 23H409l11.5-46zM160 426.2l-19.3 19.3 19.3 19.3 19.3-19.3zm192 0l-19.3 19.3 19.3 19.3 19.3-19.3z",
@@ -505,10 +518,12 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
     compass: "M203.97 23l-18.032 4.844 11.656 43.468c-25.837 8.076-50.32 21.653-71.594 40.75L94.53 80.594l-13.218 13.22 31.376 31.374c-19.467 21.125-33.414 45.53-41.813 71.343l-42.313-11.343-4.843 18.063 42.25 11.313c-6.057 27.3-6.157 55.656-.345 83L23.72 308.78l4.843 18.064 41.812-11.22c6.693 21.225 17.114 41.525 31.25 59.876l-29.97 52.688-16.81 29.593 29.56-16.842 52.657-29.97c18.41 14.216 38.784 24.69 60.094 31.407l-11.22 41.844 18.033 4.81 11.218-41.905c27.345 5.808 55.698 5.686 83-.375l11.312 42.28 18.063-4.81-11.344-42.376c25.812-8.4 50.217-22.315 71.342-41.78l31.375 31.373 13.22-13.218-31.47-31.47c19.09-21.266 32.643-45.738 40.72-71.563l43.53 11.657 4.813-18.063-43.625-11.686c5.68-27.044 5.576-55.06-.344-82.063l43.97-11.78-4.813-18.063L440.908 197c-6.73-20.866-17.08-40.79-31.032-58.844l29.97-52.656 16.842-29.563-29.593 16.844-52.656 29.97c-17.998-13.875-37.874-24.198-58.657-30.906l11.783-44L309.5 23l-11.78 43.97c-27-5.925-55.02-6.05-82.064-.376L203.97 23zm201.56 85L297.25 298.313l-.75.437-40.844-40.875-148.72 148.72-2.186 1.25 109.125-191.75 41.78 41.78L405.532 108zm-149.686 10.594c21.858 0 43.717 5.166 63.594 15.47l-116.625 66.342-2.22 1.28-1.28 2.22-66.25 116.406c-26.942-52.04-18.616-117.603 25.03-161.25 26.99-26.988 62.38-40.468 97.75-40.468zm122.72 74.594c26.994 52.054 18.67 117.672-25.002 161.343-43.66 43.662-109.263 52.005-161.312 25.033l116.438-66.282 2.25-1.25 1.25-2.25 66.375-116.592z",
     castle: "M255.95 27.11L180.6 107.61l150.7 1.16-75.35-81.67h-.003zM25 109.89v68.01l19.41 25.99h71.06l19.52-26v-68h-14v15.99h-18v-15.99H89v15.99H71v-15.99H57v15.99H39v-15.99H25zm352 0v68l19.52 26h71.06L487 177.90v-68.01h-14v15.99h-18v-15.99h-14v15.99h-18v-15.99h-14v15.99h-18v-15.99h-14zm-176 15.87V260.89h110V126.63l-110-.857zm55 20.11c8 0 16 4 16 12v32h-32v-32c0-8 8-12 16-12zM41 221.89V484.89h78V221.89H41zm352 0V484.89h78V221.89h-78zM56 241.89c4 0 8 4 8 12v32H48v-32c0-8 4-12 8-12zm400 0c4 0 8 4 8 12v32h-16v-32c0-8 4-12 8-12zm-303 37v23h-16v183h87v-55c0-24 16-36 32-36s32 12 32 36v55h87v-183h-16v-23h-14v23h-18v-23h-14v23h-18v-23h-14v23h-18v-23h-14v23h-18v-23h-14v23h-18v-23h-14v23h-18v-23h-14zm-49 43c4 0 8 4 8 12v32H96v-32c0-8 4-12 8-12zm72 0c8 0 16 4 16 12v32h-32v-32c0-8 8-12 16-12zm80 0c8 0 16 4 16 12v32h-32v-32c0-8 8-12 16-12zm80 0c8 0 16 4 16 12v32h-32v-32c0-8 8-12 16-12zm72 0c4 0 8 4 8 12v32h-16v-32c0-8 4-12 8-12zm-352 64c4 0 8 4 8 12v32H48v-32c0-8 4-12 8-12zm400 0c4 0 8 4 8 12v32h-16v-32c0-8 4-12 8-12z",
     fleur: "M256 24c-31.46 48-62.93 96-62.93 160 0 56.79 37.14 113.56 45.51 148h34.83c8.37-34.43 45.51-91.20 45.51-148 0-64-31.46-112-62.93-160zM98.63 206c-47.2 0-78.66 32-78.66 80 0 32 22.11 63.52 62.93 64-15.73-16 .002-64 31.46-64 31.89 0 56.58 21.91 69.25 46h33.82c-13.74-47.52-49.10-126-118.81-126zm314.72 0c-69.70 0-105.07 78.48-118.81 126h33.82c12.67-24.08 37.36-46 69.25-46 31.46 0 47.2 48 31.46 64 40.81-.474 62.93-32 62.93-64 0-48-31.46-80-78.66-80zM153.07 350c-38.70 0-54.44 16-54.44 48 0 16 15.73 48 47.2 48 35.4 0 61.94-27 73.01-54h-35.68c-4.65 3.57-11.5 6-21.59 6-15.73 0-31.46-32-8.49-48zm37.69 0c.017.06.03.12.048.19-13.29 2.16-12.69 23.34 1.79 23.79v.02H319.39l-.003-.02c14.48-.447 15.08-21.63 1.79-23.79.01-.063.03-.126.04-.19H190.77zm168.15 0c22.97 16 7.24 48-8.49 48-10.09 0-16.94-2.43-21.59-6h-35.68c11.06 27 37.61 54 73.01 54 31.46 0 47.2-32 47.2-48 0-32-15.73-48-54.44-48zm-118.65 42c-15.73 16-15.73 48-31.46 64l31.46-16c0 16 0 32 15.73 48 15.73-16 15.73-32 15.73-48l31.46 16c-15.73-16-15.73-48-31.46-64h-31.46z",
+    boot: "M128 56H320V108H128ZM136 124H312V262L414 302Q462 326 462 380V384H66L72 370L122 346ZM56 400H472V448H56Z", // 11.23: странники — сапог, как значок 🥾 в игре
     banner: "M256 23.57l-16.1 48.86h32.2zM73 90.43v15.97h366V90.43zm48 33.97V479l135-105 135 105V124.4zm87 37h96l-32 80 80-32v96l-80-32 32 80h-96l32-80-80 32v-96l80 32zm48 235.4l-23 17.9v73.7h46v-73.7z",
   };
-  const BM = {"label":{"estates":23.436,"court":10.976,"lords":15.081,"foreign":37.542,"houses":12.084,"vassals":20.348,"seasons":17.714,"titles":17.838,"provinces":27.554,"balance":29.526},"emb":{"scales":[16,53.094,481.749,420.717],"imperial":[25.364,38.55,461.272,434.85],"shield":[106,16,300,480],"hourglass":[92.655,19.188,331.721,474.497],"laurels":[21.371,18.047,469.281,475.953],"compass":[23.719,23,466.03,466.03],"castle":[25,27.1,462,457.79],"fleur":[19.97,24,472.03,464],"banner":[73,23.57,366,464.83],"crown":[10.3,8.8,43.4,44.2]}};
+  const BM = {"label":{"court":10.976,"estates":23.436,"houses":12.084,"vassals":20.348,"lords":17.718,"foreign":19.389,"wand":26.53,"balance":29.526,"anom":24.827,"disc_s":23.686,"disc_b":23.686},"emb":{"scales":[16,53.094,481.749,420.717],"imperial":[25.364,38.55,461.272,434.85],"shield":[106,16,300,480],"hourglass":[92.655,19.188,331.721,474.497],"laurels":[21.371,18.047,469.281,475.953],"compass":[23.719,23,466.03,466.03],"castle":[25,27.1,462,457.79],"fleur":[19.97,24,472.03,464],"banner":[73,23.57,366,464.83],"crown":[10.3,8.8,43.4,44.2],"boot":[56,56,416,392]}};
   const BFONT = 'font-family: Lora, Georgia, serif; font-weight: 700; font-size: 3.15px; letter-spacing: 0.72px;';
+  const SFONT = 'font-family: Lora, Georgia, serif; font-weight: 700; font-size: 2.6px; letter-spacing: 0.62px;';
   const CROWN = (p) => `<g stroke="#2a1306" stroke-linejoin="round" stroke-linecap="round">
     <path d="M11.5 45 L13.5 20 L24 31.5 L32 13.5 L40 31.5 L50.5 20 L52.5 45 Z" fill="url(#${p}au)" stroke-width="2.4"/>
     <rect x="11.5" y="44" width="41" height="9" rx="2" fill="url(#${p}band)" stroke-width="2.2"/>
@@ -567,6 +582,9 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
       : `<g transform="translate(${f3(ox)} ${f3(oy + 0.75)}) scale(${f3(k)})"><path d="${path}" fill="#000" fill-opacity=".42" stroke="#000" stroke-opacity=".42" stroke-width="${f3(1.3 / k)}" stroke-linejoin="round"/></g>
        <g transform="translate(${f3(ox)} ${f3(oy)}) scale(${f3(k)})"><path d="${path}" fill="url(#${p}au)" stroke="#2a1306" stroke-width="${f3(1.25 / k)}" stroke-linejoin="round" paint-order="stroke"/></g>`;
     const R = 15.4, ly = 19.2, L = lattice();
+    // вторая строка надписи (b.sub) — мельче, под первой; на месте звезды над медальоном хватает
+    const sub = b.sub ? `<text x="${f3(CX)}" y="${f3(ly + 3.9)}" text-anchor="middle" style="${SFONT}" fill="#2a1306" fill-opacity=".55" transform="translate(0 .22)">${b.sub}</text>
+    <text x="${f3(CX)}" y="${f3(ly + 3.9)}" text-anchor="middle" style="${SFONT}" fill="#f2cb64">${b.sub}</text>` : '';
     const size = o.web ? `viewBox="3 3 63.5 88.9" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"` : `viewBox="0 0 ${BW} ${BH}" width="${BW}mm" height="${BH}mm"`;
     return `<svg xmlns="http://www.w3.org/2000/svg" class="bk" ${size} aria-hidden="true">
   <defs>
@@ -590,8 +608,8 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
   <circle cx="${f3(CX)}" cy="${f3(CY)}" r="${R}" fill="url(#${p}med)" fill-opacity=".8" stroke="url(#${p}fr)" stroke-width=".8"/>
   <circle cx="${f3(CX)}" cy="${f3(CY)}" r="${R - 1.5}" fill="none" stroke="#f3d27a" stroke-opacity=".38" stroke-width=".27"/>
   ${emb}
-  ${label(p, b.label, tw, ly)}
-  <g transform="rotate(180 ${f3(CX)} ${f3(CY)})">${label(p, b.label, tw, ly)}</g>
+  ${label(p, b.label, tw, ly)}${sub}
+  <g transform="rotate(180 ${f3(CX)} ${f3(CY)})">${label(p, b.label, tw, ly)}${sub}</g>
 </svg>`;
   }
 
