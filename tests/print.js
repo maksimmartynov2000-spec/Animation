@@ -34,13 +34,25 @@ ok(decks.every(d => d.key === 'aid' || d.spare < d.layout.length), 'запасн
 // 2. состав — как в игре: все модули (кроме спрятанной «Веры»), бароны и герцоги, 4 игрока
 const mods = [...D.MODULE_PICK.flatMap(k => D.modMembers(k)), 'lords', 'great'];
 const HS = Object.keys(D.HOUSES);
-const S = E.newGame({ players: HS.slice(0, PLAYERS).map(h => ({ house: h })), modules: mods, seed: 7 });
+const BADMAX = Math.max(...E.BAD_N); // 11.24: беды в наборе — по 3 копии, как партия «по 3»
+const S = E.newGame({ players: HS.slice(0, PLAYERS).map(h => ({ house: h })), modules: mods, seed: 7, badCopies: BADMAX });
+ok(S.badN === BADMAX, `партия для сверки — беды по ${BADMAX} копии`);
 const notHouse = (s) => !s.house;
-let diff = same(printed(deck('estates'), notHouse), count([...S.estateDeck, ...S.estateRow].map(idOf)));
+const gone = (B) => (S.destroyed || []).map(idOf).filter(id => B[id]); // беды из начальной раскладки уходят из игры без вреда
+let diff = same(printed(deck('estates'), notHouse), count([...S.estateDeck, ...S.estateRow, ...gone(D.ESTATES)].map(idOf)));
 ok(!diff.length, `«Владения»: рынок, беды и стена — как в игре${diff.length ? ' — ' + diff.join('; ') : ''}`);
-diff = same(printed(deck('court'), s => notHouse(s) && s.key !== 'tax'), count([...S.courtDeck, ...S.courtRow, ...(S.sinPool || [])].map(idOf)));
+diff = same(printed(deck('court'), s => notHouse(s) && s.key !== 'tax'), count([...S.courtDeck, ...S.courtRow, ...(S.sinPool || []), ...gone(D.COURT)].map(idOf)));
 ok(!diff.length, `«Двор»: рынок двора, козни и грехи — как в игре${diff.length ? ' — ' + diff.join('; ') : ''}`);
 ok((printed(deck('court'), s => s.key === 'tax').tax || 0) === R.startTax * PLAYERS, `«Подать»: ${R.startTax} × ${PLAYERS} игрока`);
+{ // 11.24: каждая беда — BADMAX копий, у остальных карт число копий как в данных; в паспорте — сколько убрать для «по 1» и «по 2»
+  const items = decks.flatMap(d => d.stacks.flatMap(s => s.items));
+  const isB = (it) => (it.kind === 'estate' && D.ESTATES[it.id].bad) || (it.kind === 'court' && D.COURT[it.id].scheme);
+  const bs = items.filter(isB);
+  ok(bs.length >= 10 && bs.every(it => it.n === BADMAX && it.beda), `беды: ${bs.length} видов, каждой по ${BADMAX} копии`);
+  ok(items.filter(it => !isB(it)).every(it => !it.beda), 'пометка «беда» — только у бед');
+  const pas = require('fs').readFileSync(require('path').join(ROOT, 'src', 'print.js'), 'utf8');
+  ok(/Беды: сколько копий класть в партию/.test(pas) && /уберите по \$\{nw\(BAD_PRINT - n\)\} копии каждой беды/.test(pas), 'паспорт: раздел «Беды: сколько копий класть в партию»');
+}
 for (const [k, a, b] of [['vassals', 'vDeck', 'vRow'], ['lords', 'lDeck', 'lRow'], ['foreign', 'gDeck', 'gRow'], ['wand', 'wDeck', 'wRow']]) {
   diff = same(printed(deck(k)), count([...S[a], ...S[b]].map(idOf)));
   ok(!diff.length, `«${deck(k).title}»: как колода и ряд в игре${diff.length ? ' — ' + diff.join('; ') : ''}`);

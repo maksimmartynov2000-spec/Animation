@@ -8,14 +8,16 @@
 // (по длинному или по короткому краю) рубашка попадёт на свою карту. Метки реза — на полях лицевой стороны.
 // Состав — как в игре: «Вера» спрятана (её карт нет), Твердыни и Придворные убраны, отложенные знамёна не печатаются.
 // Карты, которых нет без модуля, — отдельными стопками внутри колоды: на лице плашка модуля и код карты («ДВ-012»).
+// 11.24: беды (проклятия и козни) — по 3 копии каждой: в партии их по 1, 2 или 3 (настройка под модулем «Беды»), лишние убирают — паспорт, раздел 5.
 'use strict';
 global.self = global;
 const fs = require('fs'), path = require('path'), cp = require('child_process'), { pathToFileURL } = require('url');
 const SRC = __dirname, ROOT = path.join(SRC, '..'), OUT = path.join(ROOT, '.work', 'print');
-const D = require('./data.js'), PC = require('./pcards.js'), Aid = require('./aid.js'), SYM = require('./symicons.js');
+const D = require('./data.js'), PC = require('./pcards.js'), Aid = require('./aid.js'), SYM = require('./symicons.js'), Eng = require('./engine.js');
 const ART = new Function(fs.readFileSync(path.join(SRC, 'art.js'), 'utf8') + ';return ART;')();
 const VERSION = (fs.readFileSync(path.join(SRC, 'ui.js'), 'utf8').match(/const VERSION = '([^']+)'/) || [])[1] || '?';
 const R = D.RULES, PLAYERS = R.maxPlayers || 4;
+const BAD_N = Eng.BAD_N, BAD_PRINT = Math.max(...BAD_N); // 11.24: копий каждой беды в наборе — наибольшее из настройки партии (по 3)
 const ARGS = process.argv.slice(2);
 const arg = (k) => { const a = ARGS.find(x => x === k || x.startsWith(k + '=')); return a == null ? null : a.includes('=') ? a.slice(a.indexOf('=') + 1) : true; };
 
@@ -86,7 +88,7 @@ function buildDecks() {
   put(dv, { key: 'tax', title: 'Подать', icons: '🪙', rank: 1, note: `по ${R.startTax} каждому игроку (на ${PLAYERS} игроков)` }, { kind: 'court', id: 'tax', o: {}, n: R.startTax * PLAYERS, name: C.tax.name });
   const market = Object.keys(C).filter(id => { const c = C[id]; return !c.start && !c.sig && !c.faith && !c.rule && !c.off && playable(c.sin ? 'sins' : NC[id]); })
     .sort((a, b) => (C[a].scheme || C[a].sin ? 9 : RORD[C[a].role]) - (C[b].scheme || C[b].sin ? 9 : RORD[C[b].role]) || C[a].cost - C[b].cost);
-  for (const id of market) { const c = C[id], s = stackOf(c.sin ? 'sins' : NC[id]); put(dv, modStack(s), { kind: 'court', id, o: {}, n: c.copies || 2, name: c.name }); }
+  for (const id of market) { const c = C[id], s = stackOf(c.sin ? 'sins' : NC[id]); put(dv, modStack(s), { kind: 'court', id, o: {}, n: (c.copies || 2) * (c.scheme ? BAD_PRINT : 1), name: c.name, beda: !!c.scheme }); }
   for (const h of HKEYS.filter(hOk)) {
     const H = D.HOUSES[h], ids = [...H.deck, H.courtier, H.courtier2].filter(id => id && C[id] && playable(NC[id]));
     for (const id of ids) put(dv, houseStack(h, 'стартовая колода'), { kind: 'court', id, o: C[id].sig ? {} : { start: h }, n: 1, name: C[id].name, house: h });
@@ -96,7 +98,7 @@ function buildDecks() {
   const vl = deck('estates'), E = D.ESTATES, NE = D.NEEDS.estate || {};
   const eNum = (id) => (E[id].n && E[id].n.length ? E[id].n[0] : 99);
   const emk = Object.keys(E).filter(id => { const e = E[id]; return !e.basic && !e.house && e.t !== 'hold' && !e.off && playable(NE[id]); }).sort((a, b) => eNum(a) - eNum(b) || E[a].cost - E[b].cost);
-  for (const id of emk) put(vl, modStack(stackOf(NE[id])), { kind: 'estate', id, o: {}, n: E[id].copies || 3, name: E[id].name });
+  for (const id of emk) put(vl, modStack(stackOf(NE[id])), { kind: 'estate', id, o: {}, n: (E[id].copies || 3) * (E[id].bad ? BAD_PRINT : 1), name: E[id].name, beda: !!E[id].bad });
   for (const id of Object.keys(E).filter(id => E[id].basic && (R.basicStock || {})[id])) put(vl, { key: 'stock', title: 'Запас', icons: '', rank: 1, note: 'общий запас' }, { kind: 'estate', id, o: {}, n: R.basicStock[id], name: E[id].name });
   for (const h of HKEYS.filter(hOk)) for (const id of D.HOUSES[h].estates) if (E[id]) put(vl, houseStack(h, 'стартовые владения'), { kind: 'estate', id, o: E[id].house ? {} : { start: h }, n: 1, name: E[id].name, house: h });
 
@@ -137,6 +139,7 @@ function buildDecks() {
   // порядок стопок, коды карт и листы
   for (const d of decks) {
     d.stacks.sort((a, b) => a.rank - b.rank);
+    for (const s of d.stacks) if (s.items.some(it => it.beda)) s.note = `${s.note ? s.note + '; ' : ''}каждой беды — по ${BAD_PRINT} копии: сколько оставить — раздел 5`;
     let i = 0;
     for (const s of d.stacks) for (const it of s.items) { it.code = `${d.code}-${String(++i).padStart(3, '0')}`; it.stack = s.key; }
     d.types = i;
@@ -351,6 +354,15 @@ function passport(decks) {
     if (m === 'court') rows.push('карта модуля «Замыслы» — в колоде «Общий стол»');
     return `<tr><td class="ic">${m === 'great' ? '🧭' : micon(m)}</td><td><b>${esc(m === 'great' ? 'Герцоги' : mname(m))}</b></td><td>${rows.join('<br>') || '—'}</td></tr>`;
   }).join('');
+  // 11.24: беды напечатаны по BAD_PRINT копии; в партии — по 1, 2 или 3, как выбрано под модулем «Беды»
+  const bl = decks.flatMap(d => d.stacks.flatMap(s => s.items.filter(it => it.beda).map(it => ({ d, s, it }))));
+  const NUM = { 1: 'одной', 2: 'две', 3: 'три' }, nw = (n) => NUM[n] || String(n);
+  const bedaRows = bl.map(({ d, s, it }) => `<tr><td class="cd">${it.code}</td><td>${esc(it.name)}${s.key !== 'bad' ? ` <small>(${s.key.includes('|') ? esc(s.title) : `нужен ещё модуль ${s.key.split('&').filter(k => k !== 'bad').map(k => `«${esc(mname(k))}»`).join(', ')}`})</small>` : ''}</td><td>${esc(d.title)}: ${D.ESTATES[it.id] ? 'проклятие' : 'козни'}</td><td class="c">×${it.n}</td></tr>`).join('');
+  const bedaHow = BAD_N.map(n => `<li><b>«по ${n}»</b> — ${n === BAD_PRINT ? `кладите все ${nw(n)} копии` : `уберите по ${nw(BAD_PRINT - n)} копии каждой беды, останется по ${nw(n)}`}${n === 1 ? '. Так играют обычно' : ''}</li>`).join('');
+  const bedas = bl.length ? `<h3>⚠️ Беды: сколько копий класть в партию</h3>
+<p class="lead">Каждая беда напечатана в ${BAD_PRINT} копиях. В игре под модулем «Беды» выбирают, сколько копий каждой беды в партии — так настраивают, насколько часто беды приходят:</p>
+<ol class="do">${bedaHow}</ol>
+<table class="bd"><tr><th>Код</th><th>Беда</th><th>Колода</th><th class="c">В наборе</th></tr>${bedaRows}</table>` : '';
   const lords = `<tr><td class="ic">👑</td><td><b>Бароны</b><br><small>короткая партия — без них</small></td><td>колода «Бароны» целиком; Наследники — в колоде «Дома» (вторая карта каждого Дома)</td></tr>`;
   const full = decks.map(d => `<h3 class="fl">${d.file.slice(0, 2)} · ${esc(d.title)}</h3><div class="cols">${d.stacks.map(s => `<p class="sh">${s.icons} ${esc(s.title)}</p>${s.items.map(it => `<p><span class="cd">${it.code}</span> ${esc(it.name)}${it.n > 1 ? ` <b>×${it.n}</b>` : ''}</p>`).join('')}`).join('')}</div>`).join('');
   const today = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -389,7 +401,7 @@ h3.fl { margin-top: 4mm; }
   return page(`Паспорт печати — Претенденты ${VERSION}`, `
 <h1>Претенденты — печатный набор</h1>
 <p class="lead">Версия ${VERSION} · ${today} · на партию до ${PLAYERS} игроков · ${decks.length} файлов · <b>${sheets} листов A4</b> (печать с двух сторон) · <b>${all} карт</b>.
-Состав — как в игре: «Вера» спрятана — её карт нет; Твердыни и Придворные убраны.</p>
+Состав — как в игре: «Вера» спрятана — её карт нет; Твердыни и Придворные убраны. Беды — по ${BAD_PRINT} копии каждой (сколько класть в партию — раздел 5).</p>
 <h2>1. Что отдать в копицентр</h2>
 <ol class="do">
 <li>Файлы <b>01–12</b>: в каждом одна колода. Страницы идут парами: <b>лицо</b>, затем <b>рубашка</b> этого же листа. Файл <b>00</b> (этот паспорт) и <b>99</b> (проба размера) — на обычной бумаге, с одной стороны.</li>
@@ -413,6 +425,7 @@ ${stacks}
 <h2>5. Модуль выключен — что убрать</h2>
 <p class="lead">Стопки модуля убирают целиком. Карта, нужная при любом из нескольких модулей, остаётся, если включён хоть один из них.</p>
 <table>${lords}${mods}</table>
+${bedas}
 <h2>6. Полный состав</h2>
 ${full}
 `, css);
