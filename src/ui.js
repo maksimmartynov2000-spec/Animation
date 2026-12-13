@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.23'; // Печатный набор: npm run print (src/print.js) — PDF для копицентра: 12 колод по рубашкам на листах A4 (8 карт, вылеты 3 мм, метки реза), паспорт печати, проба размера; рубашки 11.x; у странников своя рубашка
+  const VERSION = '11.24'; // Беды по 1, 2 или 3 копии каждой: настройка партии под модулем «Беды» (в сети выбирает хозяин), правила модуля; печать — по 3 копии, в паспорте — сколько убрать
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -4963,11 +4963,11 @@
     const contentInner = (w) => {
       if (w === 'estates') {
         const ids = L.estates();
-        return `<p class="note">Владения — по 3 копии в колоде (проклятия — по 1), в ряду рынка ${R.estateRow}.${(R.off11 || []).includes('holds') ? '' : ` Твердыни — отдельным рядом из ${R.holdRow}; копий каждой — по числу игроков.`} Стартовые владения Домов — во вкладке «Дома».</p>${sec('Владения', cnt(ids.length))}${ids.length ? grid(ids.map(id => slot('estate', id))) : empty}`;
+        return `<p class="note">Владения — по 3 копии в колоде (проклятия — по 1, 2 или 3: настройка под модулем «Беды»), в ряду рынка ${R.estateRow}.${(R.off11 || []).includes('holds') ? '' : ` Твердыни — отдельным рядом из ${R.holdRow}; копий каждой — по числу игроков.`} Стартовые владения Домов — во вкладке «Дома».</p>${sec('Владения', cnt(ids.length))}${ids.length ? grid(ids.map(id => slot('estate', id))) : empty}`;
       }
       if (w === 'court') {
         const ids = L.court();
-        return `<p class="note">Карты двора — по 2 копии в колоде (некоторые — по 1), в ряду рынка ${R.courtRow}. «Подать» — только в стартовых колодах. Карты вер на рынок не идут: их берёт тот, кто первым принял веру. Фамильные карты Домов — во вкладке «Дома».</p>${sec('Двор', cnt(ids.length))}${grid(ids.map(id => D.COURT[id].start ? slot('court', id, `<span>стартовая: ${R.startTax} у каждого</span>`) : slot('court', id, (D.COURT[id].copies || 2) === 1 ? '<span>1 копия</span>' : '')))}`;
+        return `<p class="note">Карты двора — по 2 копии в колоде (некоторые — по 1; козни — по 1, 2 или 3: настройка под модулем «Беды»), в ряду рынка ${R.courtRow}. «Подать» — только в стартовых колодах. Карты вер на рынок не идут: их берёт тот, кто первым принял веру. Фамильные карты Домов — во вкладке «Дома».</p>${sec('Двор', cnt(ids.length))}${grid(ids.map(id => D.COURT[id].start ? slot('court', id, `<span>стартовая: ${R.startTax} у каждого</span>`) : slot('court', id, D.COURT[id].scheme ? '<span>1–3 копии</span>' : (D.COURT[id].copies || 2) === 1 ? '<span>1 копия</span>' : '')))}`;
       }
       if (w === 'houses') {
         const hs = L.houses();
