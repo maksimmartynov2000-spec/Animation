@@ -5,7 +5,7 @@
 <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="2.4" stdDeviation="1.8" flood-color="#000" flood-opacity=".42"/></filter></defs>
 <rect width="220" height="164" fill="url(#bg)"/><rect width="220" height="164" fill="url(#dia)"/>
 <circle cx="110" cy="86" r="64" fill="url(#gl)"/><circle cx="110" cy="86" r="58" fill="none" stroke="#fbf3df" stroke-opacity=".22" stroke-width="1.6"/>
-<g filter="url(#sh)">
+<g filter="url(#sh)"><g transform="translate(0 6)">
 <rect x="80" y="38" width="52" height="88" fill="#fbf3df"/>
 <rect x="73" y="30" width="66" height="13" rx="6.5" fill="#fbf3df"/><rect x="73" y="121" width="66" height="13" rx="6.5" fill="#fbf3df"/>
 <g fill="#3b3436"><circle cx="80" cy="36.5" r="2.6"/><circle cx="132" cy="127.5" r="2.6"/></g>
@@ -16,5 +16,5 @@
 <path fill="#fbf3df" stroke="#3b3436" stroke-width="3" stroke-linejoin="round" d="M158 22 C140 30 127 48 121 70 L118 82 L124 74 C138 62 152 46 158 22 Z"/>
 <path stroke="#3b3436" stroke-width="1.8" stroke-linecap="round" d="M156 26 L121 76"/>
 <path stroke="#fbf3df" stroke-width="3.2" stroke-linecap="round" d="M119 80 L113 92"/>
-</g>
+</g></g>
 </svg>

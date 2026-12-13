@@ -65,8 +65,8 @@ const paint = (body, fill) => body.replace(/fill="currentColor"/g, `fill="${fill
         fig = `<g transform="${p.t}" filter="url(#sh)">${p.body}</g>`;
       }
       const svg = head(colors[0], colors[1]) + fig + '</svg>';
-      const b = await bounds(svg); // фигура обязана лежать в «обязательной области» flexArt (30…190 × 22…150), лучше — внутри круга
-      if (b.x0 < 32 || b.x1 > 188 || b.y0 < 24 || b.y1 > 148) { console.error(`${name}: фигура выходит за обязательную область — x ${f2(b.x0)}…${f2(b.x1)}, y ${f2(b.y0)}…${f2(b.y1)}`); errors++; }
+      const b = await bounds(svg); // фигура обязана лежать в «обязательной области» flexArt (30…190 × 22…150) с зазором 6 единиц сверху и снизу (y 28…144), лучше — внутри круга
+      if (b.x0 < 32 || b.x1 > 188 || b.y0 < 28 || b.y1 > 144) { console.error(`${name}: фигура выходит за обязательную область — x ${f2(b.x0)}…${f2(b.x1)}, y ${f2(b.y0)}…${f2(b.y1)}`); errors++; }
       if (old === svg) { same++; continue; }
       if (check) { console.log('отличается от таблицы:', name); errors++; continue; }
       fs.writeFileSync(file, svg); made++;
