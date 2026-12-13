@@ -848,58 +848,60 @@ const DATA = (() => {
 
   // ---------- 11.7, очередь 8: аномалии и открытия ----------
   // Аномалия — особое правило на всю партию: одна случайная, видна с начала (модуль «Аномалии»).
-  //   kind: 'soft' — меняет числа, 'rule' — меняет правило; art — общий рисунок вида (решение 8А); needs — модуль, без которого её нет
-  //   фон рисунков — синий, как рамка аномалий; v_road_anom — синяя копия рисунка малых открытий (там он бирюзовый)
+  //   kind: 'soft' — меняет числа, 'rule' — меняет правило; needs — модуль, без которого её нет
+  //   art — рисунок: с 11.25 у каждой аномалии свой (a_<id>.svg; до этого 9 общих рисунков на 30 карт, решение 8А)
+  //   фон рисунков — синий, как рамка аномалий; рисунки собирает src/mkart.js по таблице src/artmap.js
   //   mods — свойства каждому игроку (как у знамён и вер); rule — правило партии (читает движок); trig — триггер каждому игроку
   //   setup — раздача в начале партии: 'vassal' (вассал из колоды), 'estate' (владение из колоды), 'gold' (+setupGold🪙)
   const ANOM = {
-    harvest: { name: 'Урожайный год', icon: '🌾', kind: 'soft', art: 's_summer', text: 'Все 🟦 Земли приносят +1🪙.', mods: { blueBonus: 1 } },
-    crafts: { name: 'Век ремёсел', icon: '🔨', kind: 'soft', art: 'merchants', text: 'Все 🟩 Ремёсла приносят +1🪙.', mods: { greenBonus: 1 } },
-    banditry: { name: 'Разбойный век', icon: '🏴', kind: 'soft', art: 'm_conflict', text: 'Все 🟥 Набеги забирают +1🪙.', mods: { redBonus: 1 } },
-    bounty: { name: 'Щедрая казна', icon: '💰', kind: 'soft', art: 'g_crown', text: 'Каждому +1🪙 в начале хода.', mods: { startGold: 1 } },
-    inherit: { name: 'Богатое наследство', icon: '💎', kind: 'soft', art: 'g_crown', text: 'В начале партии каждому +6🪙.', setup: 'gold', setupGold: 6 },
-    fair: { name: 'Великая ярмарка', icon: '🎪', kind: 'soft', art: 'merchants', text: 'Всё на рынке всем на 1🪙 дешевле.', mods: { marketDiscount: 1 } },
-    heralds: { name: 'Зов знамён', icon: '🚩', kind: 'soft', art: 'g_crown', text: 'Все знамёна на 1🪙 дешевле.', mods: { regCheap: 1 } },
-    books: { name: 'Век книг', icon: '📚', kind: 'soft', art: 'feast', text: 'Первые 8 кругов: отстаёте от лидера по знамёнам — +1 карта в руку.', mods: { handBehind: 1 }, to: 8 }, // 11.20: только первые 8 кругов (было всю партию: Розы +10, Волки +9); 11.19: было «у каждого +1 карта» (Лев +17, Сова −14)
-    walls: { name: 'Время крепостей', icon: '🧱', kind: 'soft', art: 'm_conflict', needs: 'sieges|spy', text: 'Первые 8 кругов у всех 🧱 Стены +2.', mods: { walls: 2 }, to: 8 }, // 11.19: было всю партию (Волк −27, Роза −19)
-    intrigue: { name: 'Время интриг', icon: '🕸', kind: 'soft', art: 'v_masks', needs: 'spy', text: 'Первые 8 кругов каждый шпионаж +2🔗.', mods: { spy: 2 }, to: 8 }, // 11.19: было всю партию (Роза +21)
-    piety: { name: 'Благочестивый век', icon: '🕯', kind: 'soft', art: 'choir', needs: 'faith', text: 'Каждый обряд — ещё +1🪙.', mods: { riteGold: 1 } },
-    warfare: { name: 'Время войны', icon: '⚔️', kind: 'soft', art: 'm_conflict', needs: 'sieges', text: 'Первые 8 кругов каждое нападение +2⚔️.', mods: { siege: 2 }, to: 8 }, // 11.19: было всю партию (Волк +21)
-    fortune: { name: 'Колесо фортуны', icon: '🎡', kind: 'rule', art: 'dream', text: 'В конце каждого хода крутится колесо: шанс 1 из 6 — ещё один ход.', rule: { wheel: 6 } }, // 11.19: было «дубль — ещё один ход»: дубль только на двух кубиках, а Олени, Львы, Медведи бросают один (Волк +22, Змей +20)
-    dice: { name: 'Вещие кости', icon: '🎲', kind: 'rule', art: 'dream', text: 'Раз в ход каждый может перебросить кубики.', mods: { reroll: 1 } },
-    hands: { name: 'Горячая пора', icon: '✋', kind: 'rule', art: 'merchants', text: 'Первые 2 круга +1 действие в ход: рынок или знамя.', mods: { buys: 1 }, to: 2 }, // 11.20: 2 круга (было 4: Волки −14, Быки +9,5); 11.19: было всю партию (Волк −30, Бык +16)
-    flow: { name: 'Бурный рынок', icon: '🌊', kind: 'rule', art: 'merchants', text: 'В начале каждого круга крайние карты рядов владений и двора замешиваются в колоды, открываются новые.', rule: { flow: 1 } },
-    short: { name: 'Скорая коронация', icon: '👑', kind: 'rule', art: 'g_crown', text: 'Для победы нужно на 1 вассала меньше.', rule: { needV: -1 } },
-    nobles: { name: 'Знать при дворе', icon: '🏰', kind: 'rule', art: 'feast', text: 'В начале партии каждый бесплатно получает вассала из колоды.', setup: 'vassal' },
-    landgrant: { name: 'Раздача земель', icon: '📜', kind: 'rule', art: 's_summer', text: 'В начале партии каждый бесплатно получает владение из колоды (цена до 4🪙).', setup: 'estate' },
-    loyal: { name: 'Верные вассалы', icon: '🤝', kind: 'rule', art: 'feast', text: 'Вассалы служат без содержания.', rule: { vasFree: 1 } },
-    craftany: { name: 'Ремесленный подъём', icon: '⚙️', kind: 'rule', art: 'merchants', text: '🟩 Ремёсла приносят доход и в чужой ход.', mods: { craftAny: 1 } },
-    raidown: { name: 'Лихие люди', icon: '🏹', kind: 'rule', art: 'm_conflict', text: 'Первые 8 кругов 🟥 Набеги срабатывают и на броске своего хозяина — тогда платит банк.', mods: { redOwn: 1 }, to: 8 }, // 11.19: было всю партию (Ворон +17, Змей +16)
-    lucky7: { name: 'Счастливая семёрка', icon: '7️⃣', kind: 'rule', art: 'dream', text: 'Выпало 7 — бросивший получает +2🪙 и карту.', trig: [{ on: { ev: 'roll', sum: [7] }, fx: [['gold', 2], ['draw', 1]] }] },
-    neighbors: { name: 'Добрые соседи', icon: '🏘', kind: 'rule', art: 'dream', text: 'На кубиках соседние числа — каждый игрок получает +1🪙.', trig: [{ on: { ev: 'anyRoll', dice: 'adj' }, fx: [['gold', 1]] }] },
-    evenodd: { name: 'Чёт и нечет', icon: '☯️', kind: 'rule', art: 'dream', text: 'Оба кубика чётные — бросивший +2🪙. Оба нечётные — бросивший берёт карту.', trig: [{ on: { ev: 'roll', dice: 'even' }, fx: [['gold', 2]] }, { on: { ev: 'roll', dice: 'odd' }, fx: [['draw', 1]] }] },
-    luxtax: { name: 'Налог на роскошь', icon: '🏛', kind: 'rule', art: 'g_crown', text: 'В начале хода: у кого в казне 12🪙 и больше — отдаёт 2🪙 в банк.', rule: { luxTax: 2, luxFrom: 12 } },
-    mercy: { name: 'Народная милость', icon: '🫶', kind: 'rule', art: 'feast', text: 'Отстаёте от лидера на 2 знамени и больше — в начале хода +3🪙.', rule: { mercy: 3, mercyGap: 2 } },
-    retire: { name: 'Великая отставка', icon: '🔄', kind: 'rule', art: 'feast', text: 'Отставка: сбросьте одну карту — возьмите 2 и +1🪙.', mods: { retireGold: 1 } }, // 11.19: было «3 карты вместо 2» (Солнце +14, Сова −14)
-    earlydisc: { name: 'Время открытий', icon: '⏩', kind: 'rule', art: 'v_road_anom', needs: 'disc', text: 'Открытия — на 4-м и 7-м круге вместо 6-го и 9-го.', rule: { discAt: [4, 7] } },
-    truce: { name: 'Королевский мир', icon: '🕊', kind: 'rule', art: 'choir', needs: 'sieges|spy', text: 'Первые 3 круга нельзя нападать и шпионить.', rule: { truce: 1 }, to: 3 }, // 11.19: было 5 кругов (Волк −13); срок — общий у аномалий (to)
+    harvest: { name: 'Урожайный год', icon: '🌾', kind: 'soft', art: 'a_harvest', text: 'Все 🟦 Земли приносят +1🪙.', mods: { blueBonus: 1 } },
+    crafts: { name: 'Век ремёсел', icon: '🔨', kind: 'soft', art: 'a_crafts', text: 'Все 🟩 Ремёсла приносят +1🪙.', mods: { greenBonus: 1 } },
+    banditry: { name: 'Разбойный век', icon: '🏴', kind: 'soft', art: 'a_banditry', text: 'Все 🟥 Набеги забирают +1🪙.', mods: { redBonus: 1 } },
+    bounty: { name: 'Щедрая казна', icon: '💰', kind: 'soft', art: 'a_bounty', text: 'Каждому +1🪙 в начале хода.', mods: { startGold: 1 } },
+    inherit: { name: 'Богатое наследство', icon: '💎', kind: 'soft', art: 'a_inherit', text: 'В начале партии каждому +6🪙.', setup: 'gold', setupGold: 6 },
+    fair: { name: 'Великая ярмарка', icon: '🎪', kind: 'soft', art: 'a_fair', text: 'Всё на рынке всем на 1🪙 дешевле.', mods: { marketDiscount: 1 } },
+    heralds: { name: 'Зов знамён', icon: '🚩', kind: 'soft', art: 'a_heralds', text: 'Все знамёна на 1🪙 дешевле.', mods: { regCheap: 1 } },
+    books: { name: 'Век книг', icon: '📚', kind: 'soft', art: 'a_books', text: 'Первые 8 кругов: отстаёте от лидера по знамёнам — +1 карта в руку.', mods: { handBehind: 1 }, to: 8 }, // 11.20: только первые 8 кругов (было всю партию: Розы +10, Волки +9); 11.19: было «у каждого +1 карта» (Лев +17, Сова −14)
+    walls: { name: 'Время крепостей', icon: '🧱', kind: 'soft', art: 'a_walls', needs: 'sieges|spy', text: 'Первые 8 кругов у всех 🧱 Стены +2.', mods: { walls: 2 }, to: 8 }, // 11.19: было всю партию (Волк −27, Роза −19)
+    intrigue: { name: 'Время интриг', icon: '🕸', kind: 'soft', art: 'a_intrigue', needs: 'spy', text: 'Первые 8 кругов каждый шпионаж +2🔗.', mods: { spy: 2 }, to: 8 }, // 11.19: было всю партию (Роза +21)
+    piety: { name: 'Благочестивый век', icon: '🕯', kind: 'soft', art: 'a_piety', needs: 'faith', text: 'Каждый обряд — ещё +1🪙.', mods: { riteGold: 1 } },
+    warfare: { name: 'Время войны', icon: '⚔️', kind: 'soft', art: 'a_warfare', needs: 'sieges', text: 'Первые 8 кругов каждое нападение +2⚔️.', mods: { siege: 2 }, to: 8 }, // 11.19: было всю партию (Волк +21)
+    fortune: { name: 'Колесо фортуны', icon: '🎡', kind: 'rule', art: 'a_fortune', text: 'В конце каждого хода крутится колесо: шанс 1 из 6 — ещё один ход.', rule: { wheel: 6 } }, // 11.19: было «дубль — ещё один ход»: дубль только на двух кубиках, а Олени, Львы, Медведи бросают один (Волк +22, Змей +20)
+    dice: { name: 'Вещие кости', icon: '🎲', kind: 'rule', art: 'a_dice', text: 'Раз в ход каждый может перебросить кубики.', mods: { reroll: 1 } },
+    hands: { name: 'Горячая пора', icon: '✋', kind: 'rule', art: 'a_hands', text: 'Первые 2 круга +1 действие в ход: рынок или знамя.', mods: { buys: 1 }, to: 2 }, // 11.20: 2 круга (было 4: Волки −14, Быки +9,5); 11.19: было всю партию (Волк −30, Бык +16)
+    flow: { name: 'Бурный рынок', icon: '🌊', kind: 'rule', art: 'a_flow', text: 'В начале каждого круга крайние карты рядов владений и двора замешиваются в колоды, открываются новые.', rule: { flow: 1 } },
+    short: { name: 'Скорая коронация', icon: '👑', kind: 'rule', art: 'a_short', text: 'Для победы нужно на 1 вассала меньше.', rule: { needV: -1 } },
+    nobles: { name: 'Знать при дворе', icon: '🏰', kind: 'rule', art: 'a_nobles', text: 'В начале партии каждый бесплатно получает вассала из колоды.', setup: 'vassal' },
+    landgrant: { name: 'Раздача земель', icon: '📜', kind: 'rule', art: 'a_landgrant', text: 'В начале партии каждый бесплатно получает владение из колоды (цена до 4🪙).', setup: 'estate' },
+    loyal: { name: 'Верные вассалы', icon: '🤝', kind: 'rule', art: 'a_loyal', text: 'Вассалы служат без содержания.', rule: { vasFree: 1 } },
+    craftany: { name: 'Ремесленный подъём', icon: '⚙️', kind: 'rule', art: 'a_craftany', text: '🟩 Ремёсла приносят доход и в чужой ход.', mods: { craftAny: 1 } },
+    raidown: { name: 'Лихие люди', icon: '🏹', kind: 'rule', art: 'a_raidown', text: 'Первые 8 кругов 🟥 Набеги срабатывают и на броске своего хозяина — тогда платит банк.', mods: { redOwn: 1 }, to: 8 }, // 11.19: было всю партию (Ворон +17, Змей +16)
+    lucky7: { name: 'Счастливая семёрка', icon: '7️⃣', kind: 'rule', art: 'a_lucky7', text: 'Выпало 7 — бросивший получает +2🪙 и карту.', trig: [{ on: { ev: 'roll', sum: [7] }, fx: [['gold', 2], ['draw', 1]] }] },
+    neighbors: { name: 'Добрые соседи', icon: '🏘', kind: 'rule', art: 'a_neighbors', text: 'На кубиках соседние числа — каждый игрок получает +1🪙.', trig: [{ on: { ev: 'anyRoll', dice: 'adj' }, fx: [['gold', 1]] }] },
+    evenodd: { name: 'Чёт и нечет', icon: '☯️', kind: 'rule', art: 'a_evenodd', text: 'Оба кубика чётные — бросивший +2🪙. Оба нечётные — бросивший берёт карту.', trig: [{ on: { ev: 'roll', dice: 'even' }, fx: [['gold', 2]] }, { on: { ev: 'roll', dice: 'odd' }, fx: [['draw', 1]] }] },
+    luxtax: { name: 'Налог на роскошь', icon: '🏛', kind: 'rule', art: 'a_luxtax', text: 'В начале хода: у кого в казне 12🪙 и больше — отдаёт 2🪙 в банк.', rule: { luxTax: 2, luxFrom: 12 } },
+    mercy: { name: 'Народная милость', icon: '🫶', kind: 'rule', art: 'a_mercy', text: 'Отстаёте от лидера на 2 знамени и больше — в начале хода +3🪙.', rule: { mercy: 3, mercyGap: 2 } },
+    retire: { name: 'Великая отставка', icon: '🔄', kind: 'rule', art: 'a_retire', text: 'Отставка: сбросьте одну карту — возьмите 2 и +1🪙.', mods: { retireGold: 1 } }, // 11.19: было «3 карты вместо 2» (Солнце +14, Сова −14)
+    earlydisc: { name: 'Время открытий', icon: '⏩', kind: 'rule', art: 'a_earlydisc', needs: 'disc', text: 'Открытия — на 4-м и 7-м круге вместо 6-го и 9-го.', rule: { discAt: [4, 7] } },
+    truce: { name: 'Королевский мир', icon: '🕊', kind: 'rule', art: 'a_truce', needs: 'sieges|spy', text: 'Первые 3 круга нельзя нападать и шпионить.', rule: { truce: 1 }, to: 3 }, // 11.19: было 5 кругов (Волк −13); срок — общий у аномалий (to)
   };
   // Открытие — постоянное свойство до конца партии (решение 5А). Малые — на 6-м круге, большие — на 9-м (4А).
-  // Каждый выбирает одно из четырёх случайных (6А); выбор видят все. Малые — общий рисунок, у больших — свой (8А).
+  // Каждый выбирает одно из четырёх случайных (6А); выбор видят все.
+  // С 11.25 у каждого открытия свой рисунок (малые — d_<id>.svg; до этого у всех малых был один указатель, решение 8А).
   const DISC = {
     route: { size: 's', name: 'Торговый путь', icon: '🐪', text: '+2🪙 в начале хода.', mods: { startGold: 2 } },
-    soil: { size: 's', name: 'Плодородные почвы', icon: '🌱', text: 'Ваши 🟦 Земли приносят +1🪙.', mods: { blueBonus: 1 } },
-    tools: { size: 's', name: 'Новые инструменты', icon: '🔧', text: 'Ваши 🟩 Ремёсла приносят +1🪙.', mods: { greenBonus: 1 } },
-    trails: { size: 's', name: 'Тайные тропы', icon: '🥾', text: 'Ваши 🟥 Набеги забирают +1🪙.', mods: { redBonus: 1 } },
-    heraldry: { size: 's', name: 'Геральдика', icon: '🛡', text: 'Знамёна вам на 1🪙 дешевле.', mods: { regCheap: 1 } },
-    paper: { size: 's', name: 'Бумага', icon: '📜', text: '+1 карта в руку.', mods: { hand: 1 } },
-    lens: { size: 's', name: 'Подзорная труба', icon: '🔍', text: 'Раз в ход можно перебросить кубики.', mods: { reroll: 1 } },
-    guild: { size: 's', name: 'Купеческая гильдия', icon: '⚖️', text: 'Всё на рынке вам на 1🪙 дешевле.', mods: { marketDiscount: 1 } },
-    toll: { size: 's', name: 'Мытня', icon: '🚧', text: 'Соперник купил что-то на рынке — забираете у него 1🪙.', mods: { buyToll: 1 } },
-    powder: { size: 's', name: 'Порох', icon: '💥', needs: 'sieges', text: 'Каждое ваше нападение +2⚔️.', mods: { siege: 2 } },
-    cipher: { size: 's', name: 'Шифры', icon: '🔐', needs: 'spy', text: 'Каждый ваш шпионаж +2🔗.', mods: { spy: 2 } },
-    masonry: { size: 's', name: 'Каменная кладка', icon: '🧱', needs: 'sieges|spy', text: 'Ваши 🧱 Стены +3.', mods: { walls: 3 } },
-    relics: { size: 's', name: 'Мощи святых', icon: '🕯', needs: 'faith', text: 'Каждый ваш обряд — ещё +2🪙.', mods: { riteGold: 2 } },
+    soil: { size: 's', name: 'Плодородные почвы', icon: '🌱', art: 'd_soil', text: 'Ваши 🟦 Земли приносят +1🪙.', mods: { blueBonus: 1 } },
+    tools: { size: 's', name: 'Новые инструменты', icon: '🔧', art: 'd_tools', text: 'Ваши 🟩 Ремёсла приносят +1🪙.', mods: { greenBonus: 1 } },
+    trails: { size: 's', name: 'Тайные тропы', icon: '🥾', art: 'd_trails', text: 'Ваши 🟥 Набеги забирают +1🪙.', mods: { redBonus: 1 } },
+    heraldry: { size: 's', name: 'Геральдика', icon: '🛡', art: 'd_heraldry', text: 'Знамёна вам на 1🪙 дешевле.', mods: { regCheap: 1 } },
+    paper: { size: 's', name: 'Бумага', icon: '📜', art: 'd_paper', text: '+1 карта в руку.', mods: { hand: 1 } },
+    lens: { size: 's', name: 'Подзорная труба', icon: '🔍', art: 'd_lens', text: 'Раз в ход можно перебросить кубики.', mods: { reroll: 1 } },
+    guild: { size: 's', name: 'Купеческая гильдия', icon: '⚖️', art: 'd_guild', text: 'Всё на рынке вам на 1🪙 дешевле.', mods: { marketDiscount: 1 } },
+    toll: { size: 's', name: 'Мытня', icon: '🚧', art: 'd_toll', text: 'Соперник купил что-то на рынке — забираете у него 1🪙.', mods: { buyToll: 1 } },
+    powder: { size: 's', name: 'Порох', icon: '💥', art: 'd_powder', needs: 'sieges', text: 'Каждое ваше нападение +2⚔️.', mods: { siege: 2 } },
+    cipher: { size: 's', name: 'Шифры', icon: '🔐', art: 'd_cipher', needs: 'spy', text: 'Каждый ваш шпионаж +2🔗.', mods: { spy: 2 } },
+    masonry: { size: 's', name: 'Каменная кладка', icon: '🧱', art: 'd_masonry', needs: 'sieges|spy', text: 'Ваши 🧱 Стены +3.', mods: { walls: 3 } },
+    relics: { size: 's', name: 'Мощи святых', icon: '🕯', art: 'd_relics', needs: 'faith', text: 'Каждый ваш обряд — ещё +2🪙.', mods: { riteGold: 2 } },
     print: { size: 'b', name: 'Книгопечатание', icon: '📖', art: 'v_biblio', text: '+2 карты в руку.', mods: { hand: 2 } },
     bank: { size: 'b', name: 'Банк', icon: '🏦', art: 'v_treasury', text: 'В начале хода +1🪙 за каждые 5🪙 в казне.', mods: { savings: 1 } },
     works: { size: 'b', name: 'Мануфактура', icon: '⚒', art: 'v_forge', text: 'Ваши 🟩 Ремёсла приносят доход и в чужой ход.', mods: { craftAny: 1 } },
@@ -914,7 +916,7 @@ const DATA = (() => {
     army: { size: 'b', name: 'Регулярная армия', icon: '🗡', art: 'v_armory', needs: 'sieges', text: 'В начале хода — бесплатное нападение +3⚔️ (проиграли — отдайте 3🪙).', mods: { freeSiege: 3 } },
     police: { size: 'b', name: 'Тайная полиция', icon: '🕵️', art: 'v_network', needs: 'spy', text: 'В начале хода — шпионаж без карты (+1🔗); удача — украдите 2🪙.', mods: { freeSpy: 1 } }, // аудит: +1🔗 — как в движке
   };
-  for (const id in DISC) if (!DISC[id].art) DISC[id].art = 'v_road'; // малые открытия — общий рисунок
+  for (const id in DISC) if (!DISC[id].art) DISC[id].art = 'v_road'; // «Торговый путь» — указатель (до 11.25 — общий рисунок всех малых открытий)
 
   // ---------- модули: части правил, которые можно выключить ----------
   const MODULES = {

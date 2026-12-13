@@ -67,7 +67,7 @@ for p in used:
 def jsstr(t):
     return "'" + t.replace('\\', '\\\\').replace("'", "\\'").replace('\n', '\\n').replace('\r', '').replace('\u2028', ' ').replace('\u2029', ' ').replace('</script', '<\\/script') + "'"
 # одинаковые теги (общий фон, тени, рамки рисунков) хранятся один раз: в рисунке стоит метка «~x», словарь — в ASSET_DICT.
-# Это около 300 КБ: index.html остаётся далеко от 2 МБ, после которых GitHub не показывает файл на сайте.
+# Это около 300 КБ. Лимит index.html — 3 МБ (tests/check.js; до 11.25 был 2 МБ: тогда файл правили вставкой в редакторе GitHub).
 import collections
 assert not any('~' in v for v in assets.values()), 'в рисунках есть «~» — метки словаря нельзя'
 _cnt = collections.Counter()
@@ -98,7 +98,7 @@ touch_icon = 'data:image/png;base64,' + base64.b64encode((root/'appicon'/'icon-1
 favicon_svg = 'data:image/svg+xml,' + urllib.parse.quote(re.sub(r'\s+', ' ', (root/'appicon'/'icon.svg').read_text()).strip().replace('"', "'"), safe=" =:/'")
 favicon = "data:image/svg+xml," + "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 6h44v26c0 14-10 22-22 28C20 54 10 46 10 32z' fill='%238a6309' stroke='%232a241c' stroke-width='3'/%3E%3Cpath d='M22 18h20l-4 8 4 8H22z' fill='%23f1e5c3'/%3E%3C/svg%3E"
 # код и стили отдельной сборки сжимаем (esbuild): без комментариев и отступов файл заметно меньше.
-# GitHub не показывает и не даёт править на сайте файлы больше ~2 МБ, а index.html обновляют именно так — вставкой в редакторе
+# Раньше index.html обновляли вставкой в редакторе GitHub (он не открывает файлы больше ~2 МБ); теперь сайт обновляется мерджем, лимит — 3 МБ
 def minify(text, loader):
     # esbuild: переменная ESBUILD, node_modules рядом с сайтом или с исходниками, общий каталог или PATH
     import os, shutil

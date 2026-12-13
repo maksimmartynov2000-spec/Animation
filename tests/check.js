@@ -9,7 +9,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const LOGS = path.join(ROOT, '.work', 'check');
-const MAX_HTML = 2 * 1024 * 1024; // index.html должен оставаться меньше 2 МБ (CLAUDE.md)
+const MAX_HTML = 3 * 1024 * 1024; // index.html должен оставаться меньше 3 МБ (CLAUDE.md; до 11.25 было 2 МБ)
 
 // [имя в итоге, файл, аргументы, таймаут в секундах]
 const FULL = [
