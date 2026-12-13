@@ -12,7 +12,8 @@ const isBad = (id) => !!((D.ESTATES[id] && D.ESTATES[id].t === 'bad') || (D.COUR
   const p = await ctx.newPage(); p.setDefaultTimeout(5000);
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const res = []; const ok = (name, cond, info) => res.push(`${cond ? 'OK ' : 'FAIL'} ${name}${info ? ' — ' + info : ''}`);
-  await p.addInitScript(() => { try { if (!sessionStorage.getItem('badn')) { sessionStorage.setItem('badn', '1'); localStorage.clear(); localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, v25: 1, house: 'deer', opps: 1, speed: 'turbo', mods: ['lords', 'plots'], tut: 0, coins: true })); } } catch (e) { /* нет хранилища */ } });
+  // настройки стираются один раз за прогон: метка — в localStorage (sessionStorage у file:// при перезагрузке иногда теряется)
+  await p.addInitScript(() => { try { if (!localStorage.getItem('badn-test')) { localStorage.clear(); localStorage.setItem('badn-test', '1'); localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, v25: 1, house: 'deer', opps: 1, speed: 'turbo', mods: ['lords', 'plots'], tut: 0, coins: true })); } } catch (e) { /* нет хранилища */ } });
   const open = async () => {
     await p.waitForSelector('#splash', { state: 'detached', timeout: 5000 }).catch(() => {});
     await p.click('[data-act="setup"]'); await p.waitForTimeout(300);
