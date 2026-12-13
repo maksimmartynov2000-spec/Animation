@@ -118,6 +118,22 @@ def minify(text, loader):
         print('без сжатия:', e)
         return text
 js_src, css_src = js, css
+# адрес встроенной картинки — один код для index.html и для сборки-фрагмента (11.25: был записан дважды)
+asset_url_js = r"""const ASSET_X = (s) => s.replace(/~(.)/g, (m, c) => ASSET_DICT[c] || m);
+const ASSET_CACHE = {};
+// гербы Домов, вассалов, лордов (icons/h_*, v_*, g_*) — тот же рисунок, что на карте, только кадр по эмблеме
+const ICON_FROM_ART = /^icons\/([hvgstpbr]_[A-Za-z0-9]+\.svg)$/;
+// 11.25: artx/имя.svg — «гибкая» копия рисунка art/имя.svg для карт (PCards.flexArt): окно рисунка на карте бывает ниже обычного,
+// фигура при этом видна целиком, фон продолжается за края
+const ART_FLEX = /^artx\/(.+)$/;
+function ASSET_URL(p) {
+  if (ASSET_CACHE[p]) return ASSET_CACHE[p];
+  let svg = ASSETS[p] ? ASSET_X(ASSETS[p]) : null;
+  if (!svg) { const m = ICON_FROM_ART.exec(p); if (m && ASSETS['art/' + m[1]]) svg = ASSET_X(ASSETS['art/' + m[1]]).replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"'); }
+  if (!svg) { const m = ART_FLEX.exec(p); if (m && ASSETS['art/' + m[1]]) svg = PCards.flexArt(ASSET_X(ASSETS['art/' + m[1]])); }
+  if (!svg) return p;
+  return (ASSET_CACHE[p] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })));
+}"""
 assets_unpack_js = "const ASSET_PACK = '" + asset_pack + "';\n" + minify(inflate_src, 'js').strip() + "\nconst { a: ASSETS, d: ASSET_DICT } = JSON.parse(INFLATE(ASSET_PACK));" # распаковщик — тоже сжатый (esbuild)
 js = minify(js, 'js')
 css = minify(css, 'css')
@@ -158,17 +174,7 @@ window.PRETENDENTY_LINKS = {{ tutorial: 'tutorial.html' }}; // 11.13: «Учеб
 window.PRETENDENTY_NET = {{ brokers: ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://broker.hivemq.com:8884/mqtt'] }};
 // рисунки сжаты (DEFLATE + base64) и распаковываются здесь один раз; общие куски — в словаре: «~x» в рисунке — это ASSET_DICT.x
 {assets_unpack_js}
-const ASSET_X = (s) => s.replace(/~(.)/g, (m, c) => ASSET_DICT[c] || m);
-const ASSET_CACHE = {{}};
-// гербы Домов, вассалов, лордов (icons/h_*, v_*, g_*) — тот же рисунок, что на карте, только кадр по эмблеме
-const ICON_FROM_ART = /^icons\\/([hvgstpbr]_[A-Za-z0-9]+\\.svg)$/;
-function ASSET_URL(p) {{
-  if (ASSET_CACHE[p]) return ASSET_CACHE[p];
-  let svg = ASSETS[p] ? ASSET_X(ASSETS[p]) : null;
-  if (!svg) {{ const m = ICON_FROM_ART.exec(p); if (m && ASSETS['art/' + m[1]]) svg = ASSET_X(ASSETS['art/' + m[1]]).replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"'); }}
-  if (!svg) return p;
-  return (ASSET_CACHE[p] = URL.createObjectURL(new Blob([svg], {{ type: 'image/svg+xml' }})));
-}}
+{asset_url_js}
 </script>
 <script>
 {js}
@@ -206,16 +212,7 @@ if (root.parent/'.pretendenty-site').exists():
 # ---------- публикация на claude.ai: тот же фрагмент, что velikie-doma.html, но картинки встроены (без отдельных файлов) ----------
 asset_script = f'''<script>
 {assets_unpack_js}
-const ASSET_X = (s) => s.replace(/~(.)/g, (m, c) => ASSET_DICT[c] || m);
-const ASSET_CACHE = {{}};
-const ICON_FROM_ART = /^icons\\/([hvgstpbr]_[A-Za-z0-9]+\\.svg)$/;
-function ASSET_URL(p) {{
-  if (ASSET_CACHE[p]) return ASSET_CACHE[p];
-  let svg = ASSETS[p] ? ASSET_X(ASSETS[p]) : null;
-  if (!svg) {{ const m = ICON_FROM_ART.exec(p); if (m && ASSETS['art/' + m[1]]) svg = ASSET_X(ASSETS['art/' + m[1]]).replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"'); }}
-  if (!svg) return p;
-  return (ASSET_CACHE[p] = URL.createObjectURL(new Blob([svg], {{ type: 'image/svg+xml' }})));
-}}
+{asset_url_js}
 </script>
 '''
 embed = content.replace('<script>\n' + js, asset_script + '<script>\n' + js, 1)
