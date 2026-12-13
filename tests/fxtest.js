@@ -181,19 +181,28 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(); ok(![...S.estateRow, ...S.courtRow].some(id => (D.ESTATES[id] || {}).bad || (D.COURT[id] || {}).scheme), 'в рядах рынка бед нет');
     ok(S.destroyed.every(id => (D.ESTATES[id] || {}).bad || (D.COURT[id] || {}).scheme), 'беды из раскладки — из игры без вреда');
     const S2 = mk(['tA', 'tB'], FULL.filter(k => k !== 'bad')); eq([...S2.estateDeck, ...S2.estateRow].filter(x => D.ESTATES[x].t === 'bad').length, 0, 'без «Бед» проклятий нет'); }
-  { // открылась от покупки — бьёт покупателя; на её место — следующая карта
-    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.turn.buys = 3; addEst(S, a, 'mine'); addEst(S, a, 'pasture'); addEst(S, b, 'mine'); S.estateRow = ['field']; S.estateDeck = ['bakery', 'blight'];
+  { // открылась от покупки — все бросают кубик (11.24): у покупателя меньше — бьёт его; на её место — следующая карта
+    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.turn.buys = 3; addEst(S, a, 'mine'); addEst(S, a, 'pasture'); addEst(S, b, 'mine'); S.estateRow = ['field']; S.estateDeck = ['bakery', 'blight']; S._bedaDice = [1, 6];
     const r = await E.buy(S, a, 'estate', 0); ok(r.ok, 'купили Пашню');
     ok(a.estates.find(e => e.id === 'mine').ruined && !b.estates[0].ruined, 'Неурожай: самая дорогая Земля покупателя — в руинах');
     ok(S.bedaGone.includes('blight') && S.estateRow.includes('bakery') && !S.estateDeck.length, 'беда ушла из игры, ряд пополнен');
     const r2 = await E.buy(S, a, 'estate', 0); ok(r2.ok, 'покупать можно дальше'); }
-  { // беда за бедой — бьёт того же
+  { // беда за бедой — за каждую бросают заново (11.24); ничья среди меньших — перебрасывают они
     const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.gold = 20; b.gold = 20; S.estateRow = ['field']; S.estateDeck = ['bakery', 'banditpost', 'banditpost'];
-    await E.buy(S, a, 'estate', 0); ok(a.gold === 20 - 1 - 4 && b.gold === 24, 'два Разбойничьих стана подряд — оба у покупателя'); }
-  { // без покупки (обновление ряда) — бьёт того, чей ход
-    const S = mk(), [a, b] = S.players; S.cur = 1; b.gold = 10; addEst(S, b, 'shop'); addEst(S, b, 'bakery'); S.estateRow = []; S.estateDeck = ['field', 'falsetax'];
+    S._bedaDice = [2, 5, 3, 3, 4, 1];
+    await E.buy(S, a, 'estate', 0); ok(a.gold === 20 - 1 - 2 + 2 && b.gold === 20 + 2 - 2, 'два Разбойничьих стана подряд: первый у покупателя (2 против 5), второй после ничьей 3:3 — у соперника (1 против 4)', `${a.gold} ${b.gold}`); eq((S._bedaDice || []).length, 0, 'ничья — переброс: брошено 6 кубиков'); }
+  { // втроём: ничья среди меньших — перебрасывают только они (11.24)
+    const S = mk(['tA', 'tB', 'deer']), [a, b, c] = S.players; S._bedaDice = [2, 2, 5, 4, 3];
+    for (const q of S.players) { q.gold = 10; addEst(S, q, 'shop'); }
     S.bedaQ = [{ id: 'falsetax', kind: 'estate', by: null }]; await E.resolveBedas(S);
-    eq(b.gold, 8, 'Самозваный мытарь без покупателя — у того, чей ход: 1🪙 за каждое Ремесло'); }
+    ok(a.gold === 10 && b.gold === 9 && c.gold === 10, 'втроём: 2, 2, 5 — перебрасывают двое (4 и 3), беда у второго', `${a.gold} ${b.gold} ${c.gold}`); eq(S._bedaDice.length, 0, 'втроём: третий не перебрасывал'); }
+  { // открылась от покупки, но меньше у соперника — бьёт соперника
+    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; addEst(S, a, 'mine'); addEst(S, b, 'mine'); S.estateRow = ['field']; S.estateDeck = ['bakery', 'blight']; S._bedaDice = [6, 2];
+    await E.buy(S, a, 'estate', 0); ok(!a.estates.find(e => e.id === 'mine').ruined && b.estates.find(e => e.id === 'mine').ruined, 'беда от покупки: у соперника меньше — в руинах его Земля'); }
+  { // без покупки (обновление ряда) — тоже кубик: меньше у второго — бьёт его
+    const S = mk(), [a, b] = S.players; S.cur = 0; S._bedaDice = [5, 2]; b.gold = 10; addEst(S, b, 'shop'); addEst(S, b, 'bakery'); S.estateRow = []; S.estateDeck = ['field', 'falsetax'];
+    S.bedaQ = [{ id: 'falsetax', kind: 'estate', by: null }]; await E.resolveBedas(S);
+    eq(b.gold, 8, 'Самозваный мытарь без покупателя — у того, у кого меньше: 1🪙 за каждое Ремесло'); }
   { // каждая беда
     const hit = (S, t, id, kind = 'estate') => E.bedaHit(S, t, { id, kind });
     { const S = mk(), [a] = S.players; addEst(S, a, 'shop'); addEst(S, a, 'bakery', { ruined: true }); addEst(S, a, 'field'); a.gold = 5; hit(S, a, 'falsetax'); eq(a.gold, 4, 'Самозваный мытарь: 1🪙 за целое Ремесло'); ok(a.wronged, 'беда — условие Гнева'); }
@@ -789,8 +798,8 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // «Чёрная порча»: в начале хода владение соперника — в руинах; беды вас не трогают
     const S = mk(), [a, b] = S.players; miracle(S, a, 'coven'); est(S, b, 'shop', 'mine'); ans = (q) => (q.type === 'capture' ? b.estates.find(e => e.id === 'mine').uid : null); await T.hexRuin(S, a); ans = null;
     ok(b.estates.find(e => e.id === 'mine').ruined && !b.estates.find(e => e.id === 'shop').ruined, 'Чёрная порча: Рудник соперника в руинах');
-    S.cur = 0; S.bedaQ = [{ id: 'plaguehouse', kind: 'estate', by: null }]; await T.resolveBedas(S); ok(!a.estates.some(e => e.id === 'plaguehouse') && !(a.stats.bedaHits || 0), 'Чёрная порча: беда не тронула');
-    const S2 = mk(), [c] = S2.players; S2.cur = 0; S2.bedaQ = [{ id: 'plaguehouse', kind: 'estate', by: null }]; await T.resolveBedas(S2); eq(c.stats.bedaHits, 1, 'без чуда — беда ударила (счёт для Чёрного Ковена)'); }
+    S.cur = 0; S._bedaDice = [1, 6]; S.bedaQ = [{ id: 'plaguehouse', kind: 'estate', by: null }]; await T.resolveBedas(S); ok(!a.estates.some(e => e.id === 'plaguehouse') && !(a.stats.bedaHits || 0), 'Чёрная порча: беда не тронула');
+    const S2 = mk(), [c] = S2.players; S2.cur = 0; S2._bedaDice = [1, 6]; S2.bedaQ = [{ id: 'plaguehouse', kind: 'estate', by: null }]; await T.resolveBedas(S2); eq(c.stats.bedaHits, 1, 'без чуда — беда ударила (счёт для Чёрного Ковена)'); }
   { // «Неудержимое войско»: нападения +2⚔️; в начале хода — бесплатное нападение +3⚔️
     const S = mk(), [a, b] = S.players; est(S, b, 'shop'); const A0 = E.siegeOdds(S, a, b, 0).A; miracle(S, a, 'blade'); ok(E.siegeOdds(S, a, b, 0).A - A0 >= 2, 'Неудержимое войско: +2⚔️ к нападению (и Завет I)');
     let q0 = null; ans = (q) => (q.type === 'freeSiege' ? (q0 = q, -1) : null); await T.startOfTurn(S, a); ans = null; ok(q0 && q0.bonus === 3, 'Неудержимое войско: бесплатное нападение +3⚔️'); }

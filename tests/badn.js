@@ -1,4 +1,4 @@
-// 11.24: «Беды» по 1, 2 или 3 копии — переключатель под модулем «Беды» в «Новой партии».
+// 11.24: «Беды» по 1, 2 или 3 копии (по умолчанию по 3) — переключатель под модулем «Беды» в «Новой партии».
 // Виден только с включёнными «Бедами», выбор запоминается, партия создаётся с нужным числом копий; «Правила» модуля говорят, сколько копий в партии.
 // node tests/badn.js [i15|mini]
 const { chromium } = require('playwright');
@@ -15,15 +15,15 @@ const isBad = (id) => !!((D.ESTATES[id] && D.ESTATES[id].t === 'bad') || (D.COUR
   // настройки стираются один раз за прогон: метка — в localStorage (sessionStorage у file:// при перезагрузке иногда теряется)
   await p.addInitScript(() => { try { if (!localStorage.getItem('badn-test')) { localStorage.clear(); localStorage.setItem('badn-test', '1'); localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, v25: 1, house: 'deer', opps: 1, speed: 'turbo', mods: ['lords', 'plots'], tut: 0, coins: true })); } } catch (e) { /* нет хранилища */ } });
   const open = async () => {
-    await p.waitForSelector('#splash', { state: 'detached', timeout: 5000 }).catch(() => {});
-    await p.click('[data-act="setup"]'); await p.waitForTimeout(300);
+    await p.waitForSelector('#splash', { state: 'detached', timeout: 15000 }).catch(() => {}); // под нагрузкой заставка уходит дольше
+    await p.click('[data-act="setup"]', { timeout: 15000 }); await p.waitForSelector('details.mods', { timeout: 15000 }); await p.waitForTimeout(300);
     if (!(await p.evaluate(() => document.querySelector('details.mods').open))) { await p.click('details.mods > summary'); await p.waitForTimeout(200); }
   };
   const pick = () => p.evaluate(() => [...document.querySelectorAll('.badn button')].map(x => x.textContent + (x.classList.contains('on') ? '*' : '')).join(' '));
   await p.goto('file://' + SP + 'test-embed.html'); await open();
   ok('без «Бед» переключателя нет', !(await p.$('.badn')));
   await p.click('.mod[data-k="bad"]'); await p.waitForTimeout(250);
-  ok('включили «Беды» — переключатель «по 1 / по 2 / по 3», выбрано «по 1»', (await pick()) === 'по 1* по 2 по 3', await pick());
+  ok('включили «Беды» — переключатель «по 1 / по 2 / по 3», по умолчанию «по 3»', (await pick()) === 'по 1 по 2 по 3*', await pick());
   await p.click('.badn button[data-k="2"]'); await p.waitForTimeout(250);
   ok('выбрали «по 2»', (await pick()) === 'по 1 по 2* по 3', await pick());
   const fit = await p.evaluate(() => { const r = document.querySelector('.badn').getBoundingClientRect(), m = document.querySelector('.modlist').getBoundingClientRect(); return r.left >= m.left && r.right <= m.right + 0.5 && [...document.querySelectorAll('.badn button')].every(x => x.scrollWidth <= x.clientWidth + 1) && [...document.querySelectorAll('.badn button')].every(x => x.getBoundingClientRect().height >= 36); });
@@ -38,6 +38,18 @@ const isBad = (id) => !!((D.ESTATES[id] && D.ESTATES[id].t === 'bad') || (D.COUR
   const cnt = {}; for (const id of g.pool.filter(isBad)) cnt[id] = (cnt[id] || 0) + 1;
   ok('партия: badN = 3', g.badN === 3, String(g.badN));
   ok('партия: каждой беды — 3 копии', Object.keys(cnt).length >= 8 && Object.values(cnt).every(n => n === 3), JSON.stringify(cnt));
+  // 11.24: беда — все бросают кубик; во всплывающем окне видно, кто что выбросил
+  await p.evaluate(() => { const S = window.__VD.S; S._bedaDice = [1, 6]; S.bedaQ = [{ id: 'blight', kind: 'estate', by: null }]; Engine._t.resolveBedas(S); });
+  // окно может ждать, пока игрок заберёт доход начала хода, — жмём основную кнопку, пока не появится
+  for (let k = 0; k < 25 && !(await p.evaluate(() => [...document.querySelectorAll('.cpop')].some(x => /Беда/.test(x.innerText)))); k++) { await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(b => /Забрать|Дальше/.test(b.innerText) && b.offsetParent); if (x) x.click(); }); await p.waitForTimeout(200); }
+  const [pop, popFit] = await p.evaluate(() => { const el = [...document.querySelectorAll('.cpop')].find(x => /Беда/.test(x.innerText)); if (!el) return ['', null]; const r = el.getBoundingClientRect(), s = el.querySelector('.cp-s');
+    return [el.innerText.replace(/\s+/g, ' '), { ok: r.left >= -0.5 && r.right <= innerWidth + 0.5 && !!el.querySelector('.cp-d') && (!s || s.scrollHeight <= s.clientHeight + 1), info: `${Math.round(r.left)}–${Math.round(r.right)} из ${innerWidth}; текст ${s ? s.scrollHeight + '/' + s.clientHeight : '—'}` }]; });
+  await p.screenshot({ path: SP + 'badn-dice-' + (process.argv[2] || 'i15') + '.png' });
+  const lg = await p.evaluate(() => window.__VD.S.log.map(x => x.t).filter(t => /🎲 Кого бьёт беда/.test(t)).pop() || '');
+  ok('беда: в журнале — кто что выбросил', /1/.test(lg) && /6/.test(lg) && /меньше всех/.test(lg), lg);
+  ok('беда: окно с бросками — «вы ⚀1», у соперника 6, бьёт вас', /вы ⚀1/.test(pop) && /⚅6/.test(pop) && /бьёт вас/.test(pop), pop.slice(0, 140));
+  ok('беда: окно помещается на экране, броски — своей строкой, текст беды не обрезан', popFit && popFit.ok, popFit && popFit.info);
+  await p.evaluate(() => document.querySelectorAll('.cpop').forEach(x => x.click())); await p.waitForTimeout(600);
   // «Правила» модуля «Беды» в партии
   await p.evaluate(() => { const m = [...document.querySelectorAll('[data-act="menu"]')].find(x => x.offsetParent !== null); if (m) m.click(); }); await p.waitForTimeout(400);
   await p.evaluate(() => { const r = [...document.querySelectorAll('[data-m="rules"]')].find(x => x.offsetParent !== null); if (r) r.click(); }); await p.waitForTimeout(700);
@@ -45,6 +57,7 @@ const isBad = (id) => !!((D.ESTATES[id] && D.ESTATES[id].t === 'bad') || (D.COUR
   const note = await p.evaluate(() => { const pg = [...document.querySelectorAll('.page')].pop(); return pg ? pg.innerText.replace(/\s+/g, ' ') : ''; });
   ok('«Правила» «Бед» в партии: «Каждой беды — по три копии»', /Каждой беды — по три копии/.test(note), note.slice(0, 160));
   ok('«Правила» «Бед»: копий — по одной, по две или по три', /по одной, по две или по три/.test(note));
+  ok('«Правила» «Бед»: кого бьёт беда — кубик, у кого меньше', /бросают по кубику/.test(note) && /у кого меньше/.test(note));
   ok('ошибок нет', !errs.length, errs.slice(0, 3).join(' | '));
   console.log(res.join('\n'));
   await b.close();

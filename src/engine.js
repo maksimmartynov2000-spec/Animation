@@ -2502,8 +2502,8 @@ const Engine = (() => {
   }
 
   // ---------- беды (11.3, модуль «Беды») ----------
-  // Беда открылась в ряду рынка — бьёт один раз того, чья покупка её открыла (иначе — того, чей ход), и уходит из игры.
-  // Беда за бедой бьёт того же. Ведана — раз в ход беда от вашей покупки уходит без вреда; Лукреция — беда от вашей покупки бьёт соперника
+  // Беда открылась в ряду рынка — все бросают кубик, бьёт один раз того, у кого меньше (11.24; было: покупателя, иначе того, чей ход), и уходит из игры.
+  // Ведана — раз в ход беда от вашей покупки без броска уходит без вреда; Лукреция — беда от вашей покупки без броска бьёт соперника
   // на ваш выбор, вам +2🪙; Морена — покупка соперника открыла беду: карта и +2🪙
   const ruinable = (e) => { const d = ES(e); return !d.fixed && !e.ruined && !d.bad; };
   async function resolveBedas(S) {
@@ -2511,7 +2511,7 @@ const Engine = (() => {
       const b = S.bedaQ.shift(), def = bedaDef(b);
       (S.bedaGone = S.bedaGone || []).push(b.id);
       const buyer = b.by != null ? S.players[b.by] : null;
-      let t = buyer || S.players[S.cur];
+      let t = buyer || S.players[S.cur], rolls = null;
       log(S, `⬛ Открылась беда «${def.name}»${buyer ? ` — её открыла покупка ${nmG(buyer)}` : ''}: ${def.badText}`, t.i, 'beda');
       if (buyer) for (const o of opps(S, buyer)) { // Морена Шёпот
         const m = mods(S, o), g = m.bedaGold || 0, dr = m.bedaDraw || 0;
@@ -2535,19 +2535,34 @@ const Engine = (() => {
         emit(S, 'change');
         continue;
       }
+      else if (R.bedaDice) { // 11.24: кого бьёт беда — решает кубик: бросают все, меньший получает; ничья среди меньших — перебрасывают они
+        const r = bedaRoll(S); t = r.t; rolls = r.rolls;
+        log(S, `   🎲 Кого бьёт беда: ${rolls.map(rr => rr.map(x => `${nm(S.players[x.i])} ${x.v}`).join(', ')).join(' → переброс: ')} — меньше всех у ${nmG(t)}`, t.i, 'beda');
+      }
       if (miracleOn(t, 'bedaImmune')) { // 11.4: чудо «Чёрная порча» — беды вас не трогают
         log(S, `   ${miracleName('bedaImmune')}: беда ${nmG(t)} не трогает — уходит из игры`, t.i, 'quiet');
-        emit(S, 'beda', { p: t.i, id: b.id, kind: b.kind, by: b.by, ward: true });
+        emit(S, 'beda', { p: t.i, id: b.id, kind: b.kind, by: b.by, ward: true, immune: true, rolls });
         emit(S, 'change');
         continue;
       }
       t.stats.bedaHits = (t.stats.bedaHits || 0) + 1; // 11.4: условие Чёрного Ковена
       const res = bedaHit(S, t, b);
-      emit(S, 'beda', Object.assign({ p: t.i, id: b.id, kind: b.kind, by: b.by, redirect: !!(buyer && buyer !== t) }, res));
+      emit(S, 'beda', Object.assign({ p: t.i, id: b.id, kind: b.kind, by: b.by, redirect: !!(buyer && buyer !== t && !rolls), rolls }, res));
       if (HOOKS.collect && !S.sim) await HOOKS.collect(S, Object.assign({ kind: 'beda', p: t.i, id: b.id, bkind: b.kind, by: b.by }, res));
       emit(S, 'change');
     }
     sinCheck(S);
+  }
+  // 11.24 (решение владельца): все бросают по кубику; беда бьёт того, у кого меньше; ничья среди меньших — перебрасывают только они
+  function bedaRoll(S) {
+    let pool = S.players.map(q => q.i); const rolls = [];
+    for (let k = 0; k < 50; k++) {
+      const rr = pool.map(i => ({ i, v: S._bedaDice && S._bedaDice.length ? S._bedaDice.shift() : d6(S) })); rolls.push(rr); // S._bedaDice — заданные броски, только для тестов
+      const mn = Math.min(...rr.map(x => x.v)), low = rr.filter(x => x.v === mn);
+      if (low.length === 1) return { t: S.players[low[0].i], rolls };
+      pool = low.map(x => x.i);
+    }
+    return { t: S.players[pool[0]], rolls };
   }
   function bedaHit(S, t, b) {
     const key = b.kind === 'estate' ? D.ESTATES[b.id].bad : D.COURT[b.id].scheme;

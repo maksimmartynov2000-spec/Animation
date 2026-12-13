@@ -218,9 +218,9 @@ const dealt = (mods, seed = 3, badCopies) => {
     eq(a.vassals.length, 0, 'содержание — раньше дохода начала хода: вассал ушёл'); eq(a.gold, 4, '…а доход начала хода пришёл после');
     // беда открылась покупкой: бьёт покупателя один раз и уходит, на рынке и у игрока её нет
     const S2 = mk(), [p] = S2.players; p.turn.rolled = true; p.gold = 50; est(S2, p, 'field');
-    S2.estateDeck = S2.estateDeck.filter(id => id !== 'blight'); S2.estateRow = ['bakery', ...S2.estateRow.filter(id => id !== 'blight' && id !== 'bakery')].slice(0, R.estateRow); S2.estateDeck.push('blight');
+    S2.estateDeck = S2.estateDeck.filter(id => id !== 'blight'); S2.estateRow = ['bakery', ...S2.estateRow.filter(id => id !== 'blight' && id !== 'bakery')].slice(0, R.estateRow); S2.estateDeck.push('blight'); S2._bedaDice = [1, 6];
     const rb = await E.buy(S2, p, 'estate', 0); ok(rb.ok, 'покупка, которая открыла беду');
-    ok(p.estates.find(e => e.id === 'field').ruined, 'беда ударила покупателя'); eq(p.stats.bedaHits, 1, 'беда бьёт один раз');
+    ok(p.estates.find(e => e.id === 'field').ruined, 'беда ударила покупателя (у него меньше на кубике)'); eq(p.stats.bedaHits, 1, 'беда бьёт один раз');
     ok(!S2.estateRow.includes('blight') && !p.estates.some(e => e.id === 'blight') && (S2.bedaGone || []).includes('blight'), 'беда ушла из игры: не в ряду и не у игрока');
     eq(S2.estateRow.length, R.estateRow, 'ряд владений добран');
   }
@@ -300,15 +300,15 @@ const dealt = (mods, seed = 3, badCopies) => {
     }
   }
 
-  // A10. Движок: «Бурный рынок» и беды — открытая беда не застревает в ряду, а бьёт того, чей ход
+  // A10. Движок: «Бурный рынок» и беды — открытая беда не застревает в ряду, а бьёт того, у кого меньше на кубике (11.24)
   { const S = E.newGame({ seed: 5, modules: ['bad', 'anom'], players: [{ house: 'deer' }, { house: 'owl' }], first: 0, anom: 'flow' });
     const k = S.estateDeck.findIndex(id => D.ESTATES[id].bad); const [c] = S.estateDeck.splice(k, 1); S.estateDeck.push(c);
     S.cur = 1; E.endTurn(S, S.players[1]);
     eq(S.cur, 0, 'Бурный рынок: новый круг'); ok(!S.estateRow.some(id => D.ESTATES[id].bad), 'Бурный рынок: беда не легла в ряд'); eq(S.estateRow.length, R.estateRow, 'Бурный рынок: ряд владений полный');
     ok((S.bedaQ || []).some(b => b.id === c && b.by == null), 'Бурный рынок: открытая беда — в очереди бед');
-    hooks({ humanTurn: async () => {} }); await E.runTurn(S); hooks();
+    S._bedaDice = [1, 6]; hooks({ humanTurn: async () => {} }); await E.runTurn(S); hooks();
     eq((S.bedaQ || []).length, 0, 'Бурный рынок: очередь бед разобрана в начале хода'); ok((S.bedaGone || []).includes(c), 'Бурный рынок: беда ушла из игры');
-    eq(S.players[0].stats.bedaHits || 0, 1, 'Бурный рынок: беда ударила того, чей ход'); eq(S.players[1].stats.bedaHits || 0, 0, 'Бурный рынок: другого — нет');
+    eq(S.players[0].stats.bedaHits || 0, 1, 'Бурный рынок: беда ударила того, у кого меньше на кубике'); eq(S.players[1].stats.bedaHits || 0, 0, 'Бурный рынок: другого — нет');
   }
 
   // A11. Движок: странник не тратит скидку «следующее знамя» (Учёный совет Сов, Зодчий) — его цена без скидок

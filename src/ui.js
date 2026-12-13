@@ -36,7 +36,7 @@
   const CS_KEY = 'pretendenty-csets-v1';
   let csets = (() => { try { const x = JSON.parse(localStorage.getItem(CS_KEY) || 'null'); if (x && Array.isArray(x.sets)) return x; } catch (e) { /* нет хранилища */ } return { v: 1, sets: [], use: null }; })();
   let csetEdit = null, csSim = false;
-  let setup = { house: 'deer', seats: [{ type: 'bot', house: 'random' }, { type: 'bot', house: 'random' }], mods: D.PRESETS.basic.modules.slice(), skill: 'normal', seating: 'pass', badN: 1 }; // badN (11.24) — копий каждой беды: 1, 2 или 3
+  let setup = { house: 'deer', seats: [{ type: 'bot', house: 'random' }, { type: 'bot', house: 'random' }], mods: D.PRESETS.basic.modules.slice(), skill: 'normal', seating: 'pass', badN: 3 }; // badN (11.24) — копий каждой беды: 1, 2 или 3; по умолчанию по 3 (решение владельца)
   let NETG = null;      // партия по сети: { role: 'host' | 'guest', … }
   let coverReq = null;  // игра на одном устройстве: «передайте устройство» { p, why, res }
   let evCur = null;     // у гостя: чей ход шёл, когда случилось событие (события приходят пачкой)
@@ -335,7 +335,9 @@
       case 'beda': { // 11.3: беда открылась на рынке
         const def = d.kind === 'estate' ? D.ESTATES[d.id] : D.COURT[d.id], who = d.p === ME ? 'вас' : esc(E.shortG(S.players[d.p]));
         if (sound) Sfx.card();
-        cardPop({ p: d.p, kind: d.kind === 'estate' ? 'estate' : 'court', id: d.id, title: d.ward ? `Беда «${esc(def.name)}» — Ведана: без вреда` : `Беда «${esc(def.name)}» бьёт ${who}`, sub: d.ward ? 'карта уходит из игры' : `${esc(def.badText)}${d.redirect ? ' — Лукреция перевела беду' : ''}` });
+        // 11.24: кто что выбросил — меньший получает беду; ничья — переброс
+        const dice = (d.rolls || []).map(rr => rr.map(x => `${x.i === ME ? 'вы' : esc(H(S.players[x.i]).short)} ${DIE[x.v] || ''}${x.v}`).join(' · ')).join(' → переброс: ');
+        cardPop({ p: d.p, kind: d.kind === 'estate' ? 'estate' : 'court', id: d.id, title: d.ward ? `Беда «${esc(def.name)}» — без вреда` : `Беда «${esc(def.name)}» бьёт ${who}`, pre: dice ? `🎲 ${dice}` : '', sub: (d.ward ? (d.immune ? `чудо: беды ${d.p === ME ? 'вас' : 'их'} не трогают — карта уходит из игры` : 'открыта покупкой — уходит из игры без броска') : `${esc(def.badText)}${d.redirect ? ' — Лукреция перевела беду' : ''}`) });
         break;
       }
       case 'ritual': {
@@ -961,6 +963,7 @@
   const popQ = [];
   let popBusy = false;
   const seeOthers = (pi) => WATCH || pi !== ME;
+  const DIE = [null, '⚀', '⚁', '⚂', '⚃', '⚄', '⚅']; // 11.24: грани кубика в окне беды
   function cardPop(o) {
     if (!S) return;
     // одинаковые карты подряд («Подать», «Подать», «Подать») — одной стопкой «×3» с общей суммой
@@ -993,7 +996,7 @@
       el.className = 'cpop duel ' + (u.win ? 'win' : 'lose');
       el.innerHTML = `<div class="du"><span class="du-s a"><img src="${crestOf(q)}" alt=""><b>${u.A}</b><small>${u.la}</small></span><span class="du-x" aria-hidden="true">${u.icon}</span><span class="du-s d"><b>${u.D}</b><img src="${crestOf(T)}" alt=""><small>${u.ld}</small></span></div><div class="du-r">${u.res}</div>`;
     } else
-    el.innerHTML = `<div class="cp-c">${card}</div><div class="cp-t"><span class="cp-who"><img src="${crestOf(q)}" alt="">${o.mine ? 'Вы' : esc(H(q).short)}</span><b>${o.title}</b>${o.sub ? `<span class="cp-s">${o.sub}</span>` : ''}</div>`;
+    el.innerHTML = `<div class="cp-c">${card}</div><div class="cp-t"><span class="cp-who"><img src="${crestOf(q)}" alt="">${o.mine ? 'Вы' : esc(H(q).short)}</span><b>${o.title}</b>${o.pre ? `<span class="cp-d">${o.pre}</span>` : ''}${o.sub ? `<span class="cp-s">${o.sub}</span>` : ''}</div>`; // pre (11.24) — броски кубика у беды, отдельной строкой
     el.addEventListener('click', () => { el.classList.add('out'); });
     popRoot.appendChild(el);
     perfMark('pop', 600);
@@ -3864,7 +3867,7 @@
   function estateRows(id) {
     const d = D.ESTATES[id];
     if (!d || d.t !== 'bad') return [];
-    return [['Что это', 'Беда: не покупается. Открылась в ряду владений — один раз бьёт того, чья покупка её открыла (или того, чей ход), и уходит из игры. Беда за бедой бьёт того же.']];
+    return [['Что это', 'Беда: не покупается. Открылась в ряду владений — все бросают кубик: один раз бьёт того, у кого меньше (ничья — перебрасывают), и уходит из игры.']];
   }
 
   // v10.9 (разбор листов с владельцем): в листе карты двора — только то, чего нет на самой карте.
@@ -3872,7 +3875,7 @@
   // Остаются: у карт нападения — как начать атаку; у козней — что карта уходит в колоду двора.
   function courtRows(id) {
     const c = D.COURT[id], atk = attackOf(id);
-    if (c && c.scheme) return [['Что это', 'Беда: не покупается. Открылась в ряду двора — один раз бьёт того, чья покупка её открыла (или того, чей ход), и уходит из игры.', 'hl']];
+    if (c && c.scheme) return [['Что это', 'Беда: не покупается. Открылась в ряду двора — все бросают кубик: один раз бьёт того, у кого меньше (ничья — перебрасывают), и уходит из игры.', 'hl']];
     if (c && c.sin) { const me = S && S.players[ME], ok = me && !WATCH && E.sinTake(S, me, c.sin); return [['Как взять', `Грех лежит открыто. Условие выполнено у кого-то — он уходит в колоду двора; из ряда двора его берёт только тот, у кого условие выполнено: 0🪙, без действия.${S && !WATCH ? ` Сейчас у вас условие ${ok ? 'выполнено' : 'не выполнено'}.` : ''}`, 'hl'], ['Потом', 'Взяли — «Сейчас», и грех замешивается в вашу колоду. Сыграли — эффект сверху карты. Наказание — пока грех ваш: в колоде, руке или сбросе. Отставка не убирает; убрать — только «уберите из игры», и грех снова лежит открыто.']]; }
     if (atk === 'spy') return [['Нападение', 'Подсылает шпиона: сыграйте в свой ход — игра спросит, к кому.', 'hl']];
     if (atk) return [['Нападение', 'Начинает осаду: сыграйте в свой ход — игра спросит, кого осаждать.', 'hl']];

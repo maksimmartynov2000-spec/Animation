@@ -24,7 +24,7 @@ async function run() {
   const t0 = Date.now();
   // кому попала беда — по событиям журнала (сам журнал партии хранит только последние 500 записей)
   let cur = null; const hit = [0, 0];
-  E.setHooks({ event(S, type, d) { if (S === cur && type === 'log' && d && d.kind === 'beda' && !d.edit && /^⬛ Открылась беда/.test(d.text) && (d.pi === 0 || d.pi === 1)) hit[d.pi]++; } });
+  E.setHooks({ event(S, type, d) { if (S === cur && type === 'beda' && d && !d.ward && !d.hex && (d.p === 0 || d.p === 1)) hit[d.p]++; } }); // кого ударила (11.24: с кубиком — не обязательно тот, кто открыл; порча Воронов — не в счёт)
   for (const mods of SETS) {
     const m = { mod: Object.fromEntries(D.MODULE_KEYS.map(k => [k, mods.includes(k)])) };
     const pool = Object.keys(D.HOUSES).filter(h => E.cardOn(m, 'house', h));

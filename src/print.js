@@ -358,7 +358,7 @@ function passport(decks) {
   const bl = decks.flatMap(d => d.stacks.flatMap(s => s.items.filter(it => it.beda).map(it => ({ d, s, it }))));
   const NUM = { 1: 'одной', 2: 'две', 3: 'три' }, nw = (n) => NUM[n] || String(n);
   const bedaRows = bl.map(({ d, s, it }) => `<tr><td class="cd">${it.code}</td><td>${esc(it.name)}${s.key !== 'bad' ? ` <small>(${s.key.includes('|') ? esc(s.title) : `нужен ещё модуль ${s.key.split('&').filter(k => k !== 'bad').map(k => `«${esc(mname(k))}»`).join(', ')}`})</small>` : ''}</td><td>${esc(d.title)}: ${D.ESTATES[it.id] ? 'проклятие' : 'козни'}</td><td class="c">×${it.n}</td></tr>`).join('');
-  const bedaHow = BAD_N.map(n => `<li><b>«по ${n}»</b> — ${n === BAD_PRINT ? `кладите все ${nw(n)} копии` : `уберите по ${nw(BAD_PRINT - n)} копии каждой беды, останется по ${nw(n)}`}${n === 1 ? '. Так играют обычно' : ''}</li>`).join('');
+  const bedaHow = BAD_N.map(n => `<li><b>«по ${n}»</b> — ${n === BAD_PRINT ? `кладите все ${nw(n)} копии` : `уберите по ${nw(BAD_PRINT - n)} копии каждой беды, останется по ${nw(n)}`}${n === BAD_PRINT ? '. Так в игре по умолчанию' : ''}</li>`).join('');
   const bedas = bl.length ? `<h3>⚠️ Беды: сколько копий класть в партию</h3>
 <p class="lead">Каждая беда напечатана в ${BAD_PRINT} копиях. В игре под модулем «Беды» выбирают, сколько копий каждой беды в партии — так настраивают, насколько часто беды приходят:</p>
 <ol class="do">${bedaHow}</ol>
