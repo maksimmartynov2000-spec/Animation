@@ -396,16 +396,20 @@ a.opt { text-decoration: none; color: inherit; }
 .aid .key { background: var(--or-soft); border-radius: 8px; padding: 6px 10px; font-weight: 700; text-align: center; }
 .aid .rule { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: start; }
 .aid .rule > img.ic { width: 26px; height: 26px; margin: 0; }
-.aid .bsq { display: inline-block; width: 1.05em; height: 1.05em; border-radius: 0.2em; background: #3b3436; vertical-align: -0.16em; margin-right: 4px; }
+.aid table.who td.span { text-align: left; font-weight: 400; white-space: normal; line-height: 1.3; } /* 11.25: беда — строка во всю таблицу */
+.aid .rule.goal { background: var(--or-soft); border-radius: 8px; padding: 6px 10px; }
+.aid .rule.dice { color: var(--muted); }
+.aid .rule .fl { display: block; white-space: nowrap; padding-left: 0.5em; }
 .aid .sub { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--or); margin-top: 2px; }
 .aid .igrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; }
+.aid .igrid.one { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); } /* 11.25: значки с пояснением — шире, чтобы подпись не рвалась */
 .aid .ii { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; line-height: 1.25; }
 .aid .ii.wide { grid-column: 1 / -1; grid-template-columns: auto auto auto auto minmax(0, 1fr); gap: 3px; }
 .aid .ii > img.ic { width: 22px; height: 22px; margin: 0; }
 .aid.terms dl { margin: 0; display: grid; gap: 6px; }
 .aid.terms dt { display: inline; font-weight: 700; }
 .aid.terms dd { display: inline; margin: 0; }
-.aid .rule span, .aid ol.steps li span, .aid.terms dl > div { text-wrap: pretty; }
+.aid .rule > span, .aid ol.steps li > span, .aid.terms dl > div { text-wrap-style: pretty; } /* 11.25: только стиль переноса — краткое text-wrap на вложенных .icw отменяло их nowrap: число отрывалось от значка */
 
 /* ---------- модули: набор правил и переключатели ---------- */
 .seg.presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; overflow: visible; }

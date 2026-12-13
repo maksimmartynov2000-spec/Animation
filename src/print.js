@@ -220,41 +220,56 @@ html, body { margin: 0; padding: 0; background: #fff; -webkit-print-color-adjust
 /* памятка: две карты рядом (133 × 88,9 мм в обрез), та же рамка, что у карт; текст — из src/aid.js (один текст с листом «Памятка» в игре), в две колонки */
 .pa { position: relative; width: ${AW}mm; height: ${SH}mm; padding: 5.4mm; background: #6e5a3c; font: 400 2.6mm/1.3 'Lora', Georgia, serif; color: #241d14; }
 .pa2 { background: #3f5f6e; }
-.pa-in { position: relative; height: 100%; border-radius: 1.6mm; background: #f3ead6; padding: 2mm 2.6mm 2.6mm; box-shadow: 0 0 0 0.45mm #e7c66b, 0 0 0 0.8mm #2a2216; overflow: hidden; }
+.pa-in { position: relative; height: 100%; border-radius: 1.6mm; background: #f3ead6; padding: 2mm 2.6mm 3.2mm; box-shadow: 0 0 0 0.45mm #e7c66b, 0 0 0 0.8mm #2a2216; overflow: hidden; }
 .pa .pc-code { position: absolute; left: 0; right: 0; bottom: 0.4mm; text-align: center; font: 700 1.5mm/1 Inter, sans-serif; letter-spacing: .1em; color: rgba(36,29,20,.5); }
 .pa .aid { height: 100%; column-count: 2; column-gap: 5mm; column-rule: 0.25mm solid #e0d2b2; column-fill: balance; }
 .pa .aid > * { break-inside: avoid; }
 .pa .aid > dl, .pa .aid > .igrid { break-inside: auto; }
 .pa .aid > .sub { break-after: avoid; }
 .pa .aid > * + * { margin-top: 1.4mm; }
+/* 11.25: «Ход» — сетка вместо колонок: шагам хода нужна ширина, таблице дохода — нет (шрифт вырос с 2,9 до 3,2 мм) */
+.pa .aid.front { column-count: auto; display: grid; grid-template-columns: 1.3fr 1fr; grid-template-rows: auto auto auto 1fr; column-gap: 5mm; align-content: start; }
+.pa .aid.front > * + * { margin-top: 0; }
+.pa .aid.front > .ah { grid-column: 1 / -1; }
+.pa .aid.front > ol.steps { grid-column: 1; grid-row: 2 / span 3; border-right: 0.25mm solid #e0d2b2; padding-right: 2.5mm; margin-right: -2.5mm; }
+.pa .aid.front > table.who { grid-column: 2; grid-row: 2; align-self: start; }
+.pa .aid.front > .rule.dice { grid-column: 2; grid-row: 3; align-self: start; margin-top: 1.6mm; color: #5a4a2e; }
+.pa .aid.front > .rule.goal { grid-column: 2; grid-row: 4; align-self: start; }
 .pa .ah { column-span: all; display: flex; align-items: baseline; justify-content: space-between; border-bottom: 0.45mm solid #a8781c; padding-bottom: 0.6mm; margin-bottom: 1.6mm; }
 .pa .ah span { font-size: 1.9mm; letter-spacing: .14em; text-transform: uppercase; color: #8a5f12; font-weight: 700; }
 .pa .ah b { font-size: 5mm; font-weight: 700; line-height: 1.1; }
 .pa img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
 .pa ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: st; }
-.pa ol.steps li { counter-increment: st; display: grid; grid-template-columns: 3.4mm minmax(0, 1fr); gap: 1.2mm; align-items: start; break-inside: avoid; }
-.pa ol.steps li + li { margin-top: 0.9mm; }
-.pa ol.steps li::before { content: counter(st); width: 3.4mm; height: 3.4mm; border-radius: 50%; background: #a8781c; color: #fff; font-weight: 700; font-size: 2mm; line-height: 1; display: grid; place-items: center; margin-top: 0.1mm; }
+.pa ol.steps li { counter-increment: st; display: grid; grid-template-columns: 1.2em minmax(0, 1fr); gap: 0.42em; align-items: start; break-inside: avoid; }
+.pa ol.steps li + li { margin-top: 0.36em; }
+.pa ol.steps li::before { content: counter(st); width: 1.72em; height: 1.72em; border-radius: 50%; background: #a8781c; color: #fff; font-weight: 700; font-size: 0.7em; line-height: 1; display: grid; place-items: center; margin-top: 0.06em; }
 .pa table.who { width: 100%; border-collapse: collapse; }
-.pa table.who th { font-size: 1.75mm; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6c5a3a; padding: 0 0.6mm 0.6mm; text-align: center; line-height: 1.15; }
-.pa table.who td { border-top: 0.25mm solid #d6c6a2; padding: 0.8mm 0.6mm; text-align: center; vertical-align: middle; font-weight: 700; line-height: 1.1; }
+.pa table.who th { font-size: max(1.8mm, 0.62em); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #6c5a3a; padding: 0 0.6mm 0.6mm; text-align: center; line-height: 1.15; }
+.pa table.who td { border-top: 0.25mm solid #d6c6a2; padding: 0.3em 0.6mm; text-align: center; vertical-align: middle; font-weight: 700; line-height: 1.1; }
 .pa table.who td:first-child { text-align: left; font-weight: 400; white-space: nowrap; }
 .pa table.who td img.ic { margin-right: 0.6mm; }
-.pa table.who td small { display: block; font-size: 1.8mm; font-weight: 400; color: #6c5a3a; }
+.pa table.who td small { display: block; font-size: max(1.9mm, 0.68em); font-weight: 400; color: #6c5a3a; line-height: 1.15; margin-top: 0.08em; }
 .pa table.who td.no { color: #9a8a6a; font-weight: 400; }
-.pa .bsq { display: inline-block; width: 1em; height: 1em; border-radius: 0.2em; background: #3b3436; vertical-align: -0.15em; margin-right: 0.6mm; }
-.pa .rule { display: grid; grid-template-columns: 3.8mm minmax(0, 1fr); gap: 1.2mm; align-items: start; }
-.pa .rule > img.ic { width: 3.8mm; height: 3.8mm; margin: 0; }
+.pa table.who td.span { text-align: left; font-weight: 400; line-height: 1.2; white-space: normal; padding-top: 0.36em; } /* беда: строка во всю таблицу — она открывается в любой ход */
+.pa .rule { display: grid; grid-template-columns: 1.3em minmax(0, 1fr); gap: 0.42em; align-items: start; }
+.pa .rule > img.ic { width: 1.3em; height: 1.3em; margin: 0; }
+.pa .rule .fl { display: block; white-space: nowrap; padding-left: 0.5em; } /* формула боя: строка на сторону */
+.pa .rule > span, .pa ol.steps li > span, .pa dl > div { text-wrap-style: pretty; } /* только стиль переноса: краткое text-wrap на вложенных .icw отменило бы их nowrap (число отрывалось от монеты) */
+.pa .rule.goal { background: #f0dfb4; border-radius: 1mm; padding: 0.4em 0.5em; margin-top: 2mm; } /* цель партии — плашкой под таблицей дохода */
 .pa .key { background: #f0dfb4; border-radius: 1mm; padding: 0.7mm 1.3mm; font-weight: 700; text-align: center; }
 .pa .foot { font-size: 2.2mm; color: #6c5a3a; border-top: 0.25mm dashed #c9b68e; padding-top: 0.8mm; }
-.pa .sub { font-size: 1.9mm; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8a5f12; }
-.pa .sub + .igrid { margin-top: 0.8mm; }
-.pa .igrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7mm 1.6mm; }
-.pa .ii { display: grid; grid-template-columns: 3.6mm minmax(0, 1fr); gap: 0.9mm; align-items: center; line-height: 1.18; }
-.pa .ii > img.ic { width: 3.6mm; height: 3.6mm; }
-.pa .ii.wide { grid-column: 1 / -1; grid-template-columns: auto auto auto auto minmax(0, 1fr); gap: 0.6mm; }
-.pa .ii.wide > img.ic { width: 3.2mm; height: 3.2mm; }
-.pa .ii.wide > span { margin-left: 0.8mm; }
+.pa .sub { font-size: max(1.9mm, 0.64em); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #8a5f12; border-bottom: 0.2mm solid #d6c6a2; padding-bottom: 0.4mm; }
+.pa .aid > .sub.brk { break-before: column; margin-top: 0; } /* «Знамёна» и «На картах» — вторая колонка */
+.pa .aid > .ah + * { margin-top: 0; } /* верх обеих колонок — на одной высоте (отступ у первого блока был только слева) */
+.pa .aid > .igrid + .sub:not(.brk) { margin-top: 0.85em; } /* перед следующим разделом — воздух */
+.pa .sub + .igrid { margin-top: 1mm; }
+.pa .igrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.28em 1.6mm; }
+.pa .igrid.one { grid-template-columns: 1fr; } /* с пояснениями — по одному в строке: названия не рвутся */
+.pa .ii { display: grid; grid-template-columns: 1.22em minmax(0, 1fr); gap: 0.34em; align-items: center; line-height: 1.18; }
+.pa .ii > img.ic { width: 1.22em; height: 1.22em; }
+.pa .ii.wide { grid-column: 1 / -1; grid-template-columns: auto auto auto auto minmax(0, 1fr); gap: 0.2em; }
+.pa .ii.wide > img.ic { width: 1.1em; height: 1.1em; }
+.pa .ii.wide > span { margin-left: 0.3em; }
 .pa dl { margin: 0; }
 .pa .icw { white-space: nowrap; }
 .pa dl > div { line-height: 1.24; break-inside: avoid; }
@@ -322,14 +337,16 @@ function deckPages(d) {
   return pages;
 }
 // подгонка в странице; готовность — body[data-ready]
-//   памятки: самый крупный шрифт, при котором текст влезает (от 3 мм ≈ 8,5 pt вниз);
+//   памятки: самый крупный шрифт, при котором текст влезает (от 3,5 мм ≈ 10 pt вниз; 11.25: было от 3 мм — на редких сторонах оставалась пустая треть);
 //   карты (11.25): рисунок сам уступает место тексту (сетка карты, 34,3 → 25 мм); мало и этого — текст эффектов ужимается шагами по 1 %
 //   (--k; на карте остаётся data-k). Ниже KMIN не ужимаем — такая карта попадёт в замечания: её текст надо сокращать.
 const KMIN = 0.86;
 const FIT_JS = `document.fonts.ready.then(() => {
   for (const a of document.querySelectorAll('.pa .aid')) {
-    const over = () => a.scrollHeight > a.clientHeight + 0.5 || a.scrollWidth > a.clientWidth + 0.5;
-    let f = 3; a.style.fontSize = f + 'mm';
+    // 11.25: шаги хода, таблица, правило, строка словаря не должны рваться между колонками (у разорванного блока несколько прямоугольников)
+    const whole = [...a.querySelectorAll('ol.steps, table.who, .rule, .ii, dl > div')];
+    const over = () => a.scrollHeight > a.clientHeight + 0.5 || a.scrollWidth > a.clientWidth + 0.5 || whole.some(e => e.getClientRects().length > 1);
+    let f = 3.5; a.style.fontSize = f + 'mm';
     while (f > 2.2 && over()) { f = +(f - 0.05).toFixed(2); a.style.fontSize = f + 'mm'; }
   }
   for (const c of document.querySelectorAll('.pcard:not(.pc-spare)')) {
