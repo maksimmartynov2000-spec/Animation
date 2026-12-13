@@ -72,7 +72,7 @@
 
   // 11.25: «и» и «или» в одной плашке: «Открытия + ⚔ / 🗝» (было «💡 ⚔ 🗝 любой» — будто любой из трёх); «любой» — только когда выбор из трёх и больше
   const mtagOf = (need) => { if (!need) return ''; const M = (k) => D.MODULES[k], groups = String(need).split('&').map(g => [...new Set(g.split('|').filter(M).map(k => M(k).member || k))]).filter(g => g.length); if (!groups.length) return '';
-    const full = (k) => `${M(k).icon} ${M(k).short}`, one = (g) => (g.length === 1 ? full(g[0]) : groups.length > 1 ? g.map(k => M(k).icon).join(' / ') : g.length === 2 ? g.map(full).join(' / ') : `${g.map(k => M(k).icon).join(' ')} любой`);
+    const full = (k) => `${M(k).icon} ${M(k).short}`, one = (g) => (g.length === 1 ? full(g[0]) : groups.length > 1 ? g.map(k => M(k).icon).join(' / ') : g.length === 2 ? g.map(full).join(' / ') : `любой из ${g.map(k => M(k).icon).join(' ')}`); // 11.25: «любой из ⚔ 🗝 💀» — было «⚔ 🗝 💀 любой» (слово в конце читалось как название модуля)
     return `<span class="pc-mtag" title="${groups.flat().map(k => M(k).name).join(', ')}">${groups.map(one).join(' + ')}</span>`; };
   // v10.13: у карт основы — такая же плашка, как у модулей: «🏰 Основа» (раньше — «×2 в колоде», «вассал», «дом»)
   const BASE_TAG = '<span class="pc-mtag pc-base">🏰 Основа</span>';
@@ -190,18 +190,19 @@
       const pr = Object.assign({}, b.prod); if (b.tier !== 'w') pr[b.dir] = (pr[b.dir] || 0) + 1; // странник значка не даёт
       // 11.2: срабатывание знамени — условие словами и что даёт (как у замысла)
       const R11 = typeof RULES11 !== 'undefined' ? RULES11 : require('./rules11.js');
-      const trg = b.on && b.fx ? `<div class="pc-blk pc-trig"><span class="pc-lbl">${ico(b.on.dice || b.on.sum ? 'dice' : b.on.ev === 'rite' ? 'faith' : /Hire/i.test(b.on.ev) ? 'banner' : 'tag')}</span><span class="pc-bx"><span class="pc-cond">${R11.trigShort(b.on).replace(/^./, (x) => x.toUpperCase())}</span>${chips(FX.fx(b.fx).map((x, k) => (b.fx[k] && b.fx[k][0] === 'ambush' ? Object.assign({}, x, { c: /Buy/.test(b.on.ev) ? 'у купившего' : 'у бросившего' }) : x)))}</span></div>` : '';
+      const trg = b.on && b.fx ? `<div class="pc-blk pc-trig"><span class="pc-bx"><span class="pc-cond">${ico(b.on.dice || b.on.sum ? 'dice' : b.on.ev === 'rite' ? 'faith' : /Hire/i.test(b.on.ev) ? 'banner' : 'tag')} ${R11.trigShort(b.on).replace(/^./, (x) => x.toUpperCase())}</span>${chips(FX.fx(b.fx).map((x, k) => (b.fx[k] && b.fx[k][0] === 'ambush' ? Object.assign({}, x, { c: /Buy/.test(b.on.ev) ? 'у купившего' : 'у бросившего' }) : x)))}</span></div>` : '';
       // условия найма — одной строкой: награда, содержание, надбавка (пояснения — в памятке и правилах)
       // условия найма — строками: скидка за значки, награда, содержание, надбавка
       const TW = { v: 'вассалы', l: 'бароны', g: 'герцоги' };
       const line = (k, t) => `<div class="pc-tline"><b>${k}</b> ${t}</div>`;
       const takeTxt = b.take ? b.take.map(op => op[0] === 'gold' ? `+${op[1]}🪙` : op[0] === 'draw' ? `возьмите ${D.cards(op[1])}` : op[0] === 'unseat' ? 'опала — прогоните одного придворного соперника в его сброс' : D.fxLine(op)).join(', ') : '';
       const terms = [
-        b.take ? line('При найме', takeTxt) : '',
         b.upkeep ? line('Содержание', `в начале вашего хода −${b.upkeep}🪙`) : '',
         ...(b.tax ? ['v', 'l', 'g'].filter(t => b.tax[t]).map(t => line('Надбавка', `пока он у вас, ваши следующие ${TW[t]} дороже на ${b.tax[t]}🪙`)) : []),
       ].filter(Boolean);
-      const take = terms.length ? `<div class="pc-terms2">${terms.join('')}</div>` : '', upk = '', tax = '';
+      // 11.25: «При найме» — рамкой, как срабатывание (было мелкой строкой над «Содержанием», хотя это и есть свойство знамени — Сестра Беата)
+      const hireB = b.take ? `<div class="pc-blk pc-trig"><span class="pc-bx"><span class="pc-cond">${ico('banner')} При найме</span><span class="pc-fxs"><span class="pc-fx pc-txt"><span class="pc-fx-c">${takeTxt}</span></span></span></span></div>` : '';
+      const take = hireB + (terms.length ? `<div class="pc-terms2">${terms.join('')}</div>` : ''), upk = '', tax = '';
       const seat = b.tier === 'l' && on(o, 'seats') ? chips([{ v: '+1', i: 'seat', c: 'место при дворе' }]) : '';
       const need = D.NEEDS.ban[id];
       const left = b.heir ? startTag(b.heir, 'Наследник') : b.tier === 'w' ? (String(need).includes('&') ? mtag(...String(need).split('&')) : mtagOf(need)) : (need && String(need).includes('|') && !oneMod(need) && b.tier === 'v' ? mtagOf(need) : mtag(b.tier === 'l' ? 'lords' : b.tier === 'g' ? 'great' : null, oneMod(need))) || BASE_TAG;
@@ -379,6 +380,12 @@
 .pc-cond { font-size: 2.2mm; line-height: 1.15; color: #6c5a3a; text-align: center; font-style: italic; }
 .pc-cond img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.22em; }
 .pc-blk.pc-sinb { grid-template-columns: 11.6mm minmax(0, 1fr); } /* 11.25: у греха метки короткие — тексту шире колонка */
+.pc-blk.pc-trig { grid-template-columns: minmax(0, 1fr); padding: 0.7mm 1.6mm 0.8mm; } /* 11.25: срабатывание знамени — одна колонка по центру: значок стоит в строке условия, а не один в пустой колонке слева */
+.pc-trig .pc-cond { font-size: 2.4mm; }
+.pc-trig .pc-cond img.ic { width: 1.35em; height: 1.35em; vertical-align: -0.3em; margin-right: 0.1em; }
+.pc-blk.pc-trig .pc-fx-m { font-size: 4.2mm; } /* награда за срабатывание — главное свойство знамени: крупнее, чем в других рамках */
+.pc-blk.pc-trig .pc-fx-m img.ic { width: 4.9mm; height: 4.9mm; }
+.pc-blk.pc-trig .pc-fx-c { font-size: 2.5mm; }
 .pc-blk.pc-on { background: #e2efd6; border-radius: 1.2mm; box-shadow: 0 0 0 0.45mm #4f8a3a; border-top-color: transparent; }
 .pc-req { display: inline-flex; align-items: center; gap: 0.8mm; font-size: 2.5mm; font-weight: 600; color: #5d5140; }
 .pc-req .pc-k { font-size: 2.05mm; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cd); }
