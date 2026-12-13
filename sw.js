@@ -3,7 +3,7 @@
 // Первый запуск с интернетом: файлы игры (index.html — в нём всё: код, рисунки, шрифты), «Учебник» и его снимки
 // ложатся в память устройства. Дальше страница сначала берётся из сети (так приходят обновления), а если сети нет
 // или она молчит дольше 4 секунд — из памяти. Проверка обновлений (?upd=…) и игра по сети идут мимо: им нужна сеть.
-const CACHE = 'pretendenty-11.24·caf2bfa0';
+const CACHE = 'pretendenty-11.24·31047a57';
 const FILES = ["./", "tutorial.html", "tutorial/banners.jpg", "tutorial/board.jpg", "tutorial/court.jpg", "tutorial/estate.jpg", "tutorial/hand.jpg", "tutorial/market.jpg", "tutorial/menu.jpg", "tutorial/opp.jpg", "tutorial/roll.jpg", "tutorial/rules.jpg", "tutorial/setup.jpg"];
 const WAIT = 4000;
 

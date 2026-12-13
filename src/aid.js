@@ -9,6 +9,8 @@
   else root.Aid = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   const ALL = (k) => k !== 'balance' && k !== 'unions' && k !== 'holds' && k !== 'seats' && k !== 'faith'; // печатная памятка — для всех модулей игры; «Вера» спрятана, Твердыни и Придворные убраны (11.0)
+  // убранные модули (R.off11) не показываем никогда — что бы ни ответил on()
+  const live = (R, on) => (k) => !((R && R.off11) || []).includes(k) && on(k);
   const head = (n, title) => `<div class="ah"><span>Памятка ${n}</span><b>${title}</b></div>`;
   const pl = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; };
   // свита ролей — числа из правил (rules11.js): в игре это глобальная RULES11, при сборке печати — модуль
@@ -18,6 +20,7 @@
 
   // ---------- карта 1, лицо: ход ----------
   function front(R, ico, on = ALL) {
+    on = live(R, on);
     // порядок начала хода — как в движке (startOfTurn): содержание → свойства «в начале хода» → подготовки (проверяет аудит A7)
     // значок и его слово не разрываются переносом (.icw — nowrap и в печати, и в игре)
     const dawn = ['содержание знамён', `<span class="icw">${ico('dawn')} свойства</span> (держите их отдельным рядом)`];
@@ -57,6 +60,7 @@
 
   // ---------- карта 1, оборот: рынок, знамёна, значки, бой ----------
   function back(R, ico, on = ALL) {
+    on = live(R, on);
     const sg = on('sieges'), sp = on('spy'); // 11.25: бросок «🔗 против стражи» остался только у Шпионажа — беды с 11.24 решает кубик
     const rules = [
       [ico('tag'), `<b>Рынок:</b> ${R.estateRow} владения и ${R.courtRow} карты двора${on('holds') ? `, ${R.holdRow} 🟪 Твердыни` : ''}. Купленное владение кладёте перед собой, карту двора — ${R.gainTo === 'deck' ? 'замешиваете в свою колоду' : 'в свой сброс'}. На её место открывается новая.`],
@@ -82,6 +86,7 @@
 
   // ---------- карта 2, лицо: значки ----------
   function icons(R, ico, on = ALL) {
+    on = live(R, on);
     const it = (k, name, what) => `<div class="ii">${ico(k)}<span><b>${name}</b>${what ? ` — ${what}` : ''}</span></div>`;
     const sg = on('sieges'), sp = on('spy');
     // [заголовок, класс сетки, значки]: one — в один столбец (с пояснениями), brk — с новой колонки на печатной карте
@@ -136,6 +141,7 @@
 
   // ---------- карта 2, оборот: словарь ----------
   function terms(R, ico, on = ALL) {
+    on = live(R, on);
     const sg = on('sieges'), sp = on('spy');
     const A = allyOf(), ally = [`⚖️ +${A.merchant}🪙`, `📜 +${A.scholar} ${pl(A.scholar, 'карта', 'карты', 'карт')}`];
     if (sg) ally.push(`⚔️ +${A.knight}🪙 за удачную осаду`);

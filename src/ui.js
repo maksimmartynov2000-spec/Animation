@@ -113,7 +113,8 @@
   const MODK = D.MODULE_PICK || D.MODULE_KEYS; // бароны — в основе, «Баланс» убран
   // объединённый модуль («Двор») включён, когда включены все его части
   const setupOn = (k) => D.modMembers(k).every(x => setup.mods.includes(x));
-  const modOn = (k) => D.modMembers(k).every(x => (S ? E.on(S, x) : setup.mods.includes(x)));
+  // 11.25: убранные модули (R.off11 — Твердыни, Придворные) выключены всегда: старые настройки ещё хранят их в списке, и «Памятка» с главного экрана показывала Твердыни
+  const modOn = (k) => D.modMembers(k).every(x => !(R.off11 || []).includes(x) && (S ? E.on(S, x) : setup.mods.includes(x)));
   // v10.25: бросок «🔗 против стражи» — у Шпионажа и Бед; защита — при Осадах, Шпионаже или Бедах
   const spyModOn = () => modOn('spy') || modOn('bad');
   const fightModOn = () => modOn('sieges') || spyModOn();
