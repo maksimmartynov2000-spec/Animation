@@ -44,8 +44,8 @@ const page = (k, on = () => true) => txt(M.page(D, k, on).html);
 const dblSeed = (from = 1) => { for (let s = from; ; s++) { const Q = { seed: s }; const x = 1 + Math.floor(E.rnd(Q) * 6), y = 1 + Math.floor(E.rnd(Q) * 6); if (x === y) return s; } };
 const noDblSeed = (from = 1) => { for (let s = from; ; s++) { const Q = { seed: s }; const x = 1 + Math.floor(E.rnd(Q) * 6), y = 1 + Math.floor(E.rnd(Q) * 6); if (x !== y) return s; } }; // 11.18
 // что разложено в партии (колоды, ряды, очередь бед и ушедшие беды) — для счёта проклятий, козней и чёрных знамён
-const dealt = (mods, seed = 3) => {
-  const S = E.newGame({ seed, modules: mods, players: [{ house: 'deer' }, { house: 'owl' }], first: 0 });
+const dealt = (mods, seed = 3, badCopies) => {
+  const S = E.newGame({ seed, modules: mods, players: [{ house: 'deer' }, { house: 'owl' }], first: 0, badCopies });
   const pool = [...S.estateDeck, ...S.estateRow, ...S.courtDeck, ...S.courtRow, ...(S.bedaQ || []).map(b => b.id), ...(S.bedaGone || []), ...(S.destroyed || [])];
   const bans = [S.vDeck, S.vRow, S.lDeck, S.lRow, S.gDeck, S.gRow].flatMap(x => x || []);
   const curses = pool.filter(id => D.ESTATES[id] && D.ESTATES[id].t === 'bad');
@@ -182,6 +182,24 @@ const dealt = (mods, seed = 3) => {
     ok((S.bedaGone || []).includes('blight') && !a.estates.some(e => e.id === 'blight'), 'Неурожай: уходит из игры, у игрока не остаётся');
   }
 
+  // A5б (11.24). «Беды» по 1, 2 или 3 копии (настройка партии): каждого проклятия и каждой козни — N, остальные карты — как были; по 1 — поля в партии нет (как в старых)
+  { const isBad = (id) => !!((D.ESTATES[id] && D.ESTATES[id].t === 'bad') || (D.COURT[id] && D.COURT[id].scheme));
+    const cnt = (xs) => xs.reduce((m, id) => { m[id] = (m[id] || 0) + 1; return m; }, {});
+    const mods = ['bad', 'sieges', 'lords'], base = dealt(mods), c1 = cnt(base.pool);
+    ok(base.curses > 0 && base.schemes > 0 && Object.keys(c1).filter(isBad).every(id => c1[id] === 1), 'Беды по 1: каждой беды — одна копия');
+    for (const n of [2, 3]) {
+      const x = dealt(mods, 3, n), cn = cnt(x.pool);
+      eq(x.S.badN, n, `Беды ×${n}: настройка записана в партию`); eq(E.badCopies(x.S), n, `Беды ×${n}: E.badCopies`);
+      eq(x.curses, base.curses * n, `Беды ×${n}: проклятий`); eq(x.schemes, base.schemes * n, `Беды ×${n}: козней`);
+      const bad = Object.keys(c1).filter(id => cn[id] !== c1[id] * (isBad(id) ? n : 1));
+      ok(!bad.length && Object.keys(cn).length === Object.keys(c1).length, `Беды ×${n}: каждой беды — по ${n}, остальные карты — как были${bad.length ? ' — ' + bad.join(', ') : ''}`);
+    }
+    const one = dealt(mods, 3, 1); ok(!('badN' in one.S) && E.badCopies(one.S) === 1, 'Беды по 1: поля в партии нет — как в старых сохранениях');
+    ok(E.badCopies({}) === 1 && E.badCopies({ badN: 7 }) === 1, 'Беды: неверное число копий — по 1');
+    eq(dealt(mods, 3, 4).curses, base.curses, 'Беды: «по 4» не бывает — по 1');
+    has(page('bad'), 'по одной, по две или по три', 'Беды (страница): про число копий');
+  }
+
   // A6. «Аномалии» (страница): пример — «Урожайный год» + Дом Медведя (+ открытие «Плодородные почвы»), без спрятанной «Веры»
   { const P = page('anom');
     if (hid('faith')) { hasNot(P, 'Мать-Земля', 'Аномалии: пример без спрятанной веры'); has(P, `«${D.ANOM.harvest.name}» и ${D.HOUSES.bear.name} вместе дают 🟦 Землям +2🪙`, 'Аномалии: пример с Домом'); has(P, `«${D.DISC.soil.name}» — +3🪙`, 'Аномалии: пример с открытием'); }
@@ -200,9 +218,9 @@ const dealt = (mods, seed = 3) => {
     eq(a.vassals.length, 0, 'содержание — раньше дохода начала хода: вассал ушёл'); eq(a.gold, 4, '…а доход начала хода пришёл после');
     // беда открылась покупкой: бьёт покупателя один раз и уходит, на рынке и у игрока её нет
     const S2 = mk(), [p] = S2.players; p.turn.rolled = true; p.gold = 50; est(S2, p, 'field');
-    S2.estateDeck = S2.estateDeck.filter(id => id !== 'blight'); S2.estateRow = ['bakery', ...S2.estateRow.filter(id => id !== 'blight' && id !== 'bakery')].slice(0, R.estateRow); S2.estateDeck.push('blight');
+    S2.estateDeck = S2.estateDeck.filter(id => id !== 'blight'); S2.estateRow = ['bakery', ...S2.estateRow.filter(id => id !== 'blight' && id !== 'bakery')].slice(0, R.estateRow); S2.estateDeck.push('blight'); S2._bedaDice = [1, 6];
     const rb = await E.buy(S2, p, 'estate', 0); ok(rb.ok, 'покупка, которая открыла беду');
-    ok(p.estates.find(e => e.id === 'field').ruined, 'беда ударила покупателя'); eq(p.stats.bedaHits, 1, 'беда бьёт один раз');
+    ok(p.estates.find(e => e.id === 'field').ruined, 'беда ударила покупателя (у него меньше на кубике)'); eq(p.stats.bedaHits, 1, 'беда бьёт один раз');
     ok(!S2.estateRow.includes('blight') && !p.estates.some(e => e.id === 'blight') && (S2.bedaGone || []).includes('blight'), 'беда ушла из игры: не в ряду и не у игрока');
     eq(S2.estateRow.length, R.estateRow, 'ряд владений добран');
   }
@@ -254,7 +272,7 @@ const dealt = (mods, seed = 3) => {
     hasNot(ex, 'скидку на вассалов', 'пример: скидки за значки на знамёна нет (11.2)'); eq(E.banCost(S, a, Object.keys(D.BAN).find(id => D.BAN[id].tier === 'v' && D.BAN[id].dir === 'trade' && !D.BAN[id].off)).disc, 0, 'движок: скидки за ⚖️ нет');
   }
   { // каталог: проклятия — по одной копии, владения — по 3; Странники — до R.wandMax; Твердыни выключены
-    has(UI, '(проклятия — по 1)', 'Каталог: проклятия — по 1'); hasNot(UI, 'плохие — по 2', 'Каталог: не «плохие — по 2»');
+    has(UI, '(проклятия — по 1, 2 или 3: настройка под модулем «Беды»)', 'Каталог: проклятия — по 1, 2 или 3 (11.24)'); has(UI, 'козни — по 1, 2 или 3', 'Каталог: козни — по 1, 2 или 3 (11.24)'); hasNot(UI, 'плохие — по 2', 'Каталог: не «плохие — по 2»');
     const d = dealt(['bad', 'sieges']), cnt = {}; for (const id of d.pool) if (D.ESTATES[id]) cnt[id] = (cnt[id] || 0) + 1;
     ok(Object.keys(cnt).every(id => cnt[id] === (D.ESTATES[id].t === 'bad' ? 1 : 3)), 'в партии: владения по 3, проклятия по 1');
     has(UI, '🥾 Странники — не в счёт цели, не больше ${R.wandMax || 2}', 'Каталог: предел странников — из правил'); hasNot(UI, 'не в счёт цели, не больше 2\'', 'Каталог: не «не больше 2»');
@@ -282,15 +300,15 @@ const dealt = (mods, seed = 3) => {
     }
   }
 
-  // A10. Движок: «Бурный рынок» и беды — открытая беда не застревает в ряду, а бьёт того, чей ход
+  // A10. Движок: «Бурный рынок» и беды — открытая беда не застревает в ряду, а бьёт того, у кого меньше на кубике (11.24)
   { const S = E.newGame({ seed: 5, modules: ['bad', 'anom'], players: [{ house: 'deer' }, { house: 'owl' }], first: 0, anom: 'flow' });
     const k = S.estateDeck.findIndex(id => D.ESTATES[id].bad); const [c] = S.estateDeck.splice(k, 1); S.estateDeck.push(c);
     S.cur = 1; E.endTurn(S, S.players[1]);
     eq(S.cur, 0, 'Бурный рынок: новый круг'); ok(!S.estateRow.some(id => D.ESTATES[id].bad), 'Бурный рынок: беда не легла в ряд'); eq(S.estateRow.length, R.estateRow, 'Бурный рынок: ряд владений полный');
     ok((S.bedaQ || []).some(b => b.id === c && b.by == null), 'Бурный рынок: открытая беда — в очереди бед');
-    hooks({ humanTurn: async () => {} }); await E.runTurn(S); hooks();
+    S._bedaDice = [1, 6]; hooks({ humanTurn: async () => {} }); await E.runTurn(S); hooks();
     eq((S.bedaQ || []).length, 0, 'Бурный рынок: очередь бед разобрана в начале хода'); ok((S.bedaGone || []).includes(c), 'Бурный рынок: беда ушла из игры');
-    eq(S.players[0].stats.bedaHits || 0, 1, 'Бурный рынок: беда ударила того, чей ход'); eq(S.players[1].stats.bedaHits || 0, 0, 'Бурный рынок: другого — нет');
+    eq(S.players[0].stats.bedaHits || 0, 1, 'Бурный рынок: беда ударила того, у кого меньше на кубике'); eq(S.players[1].stats.bedaHits || 0, 0, 'Бурный рынок: другого — нет');
   }
 
   // A11. Движок: странник не тратит скидку «следующее знамя» (Учёный совет Сов, Зодчий) — его цена без скидок
