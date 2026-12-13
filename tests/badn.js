@@ -1,0 +1,51 @@
+// 11.24: «Беды» по 1, 2 или 3 копии — переключатель под модулем «Беды» в «Новой партии».
+// Виден только с включёнными «Бедами», выбор запоминается, партия создаётся с нужным числом копий; «Правила» модуля говорят, сколько копий в партии.
+// node tests/badn.js [i15|mini]
+const { chromium } = require('playwright');
+const SP = require('path').join(__dirname, '..', '.work') + '/';
+const D = require('../src/data.js');
+const VP = { i15: { width: 393, height: 852 }, mini: { width: 744, height: 1133 } }[process.argv[2] || 'i15'] || { width: 393, height: 852 };
+const isBad = (id) => !!((D.ESTATES[id] && D.ESTATES[id].t === 'bad') || (D.COURT[id] && D.COURT[id].scheme));
+(async () => {
+  const b = await chromium.launch();
+  const ctx = await b.newContext({ viewport: VP, deviceScaleFactor: 1, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+  const p = await ctx.newPage(); p.setDefaultTimeout(5000);
+  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  const res = []; const ok = (name, cond, info) => res.push(`${cond ? 'OK ' : 'FAIL'} ${name}${info ? ' — ' + info : ''}`);
+  await p.addInitScript(() => { try { if (!sessionStorage.getItem('badn')) { sessionStorage.setItem('badn', '1'); localStorage.clear(); localStorage.setItem('velikie-doma-prefs-v1', JSON.stringify({ v2: 1, v3: 1, v10: 1, v25: 1, house: 'deer', opps: 1, speed: 'turbo', mods: ['lords', 'plots'], tut: 0, coins: true })); } } catch (e) { /* нет хранилища */ } });
+  const open = async () => {
+    await p.waitForSelector('#splash', { state: 'detached', timeout: 5000 }).catch(() => {});
+    await p.click('[data-act="setup"]'); await p.waitForTimeout(300);
+    if (!(await p.evaluate(() => document.querySelector('details.mods').open))) { await p.click('details.mods > summary'); await p.waitForTimeout(200); }
+  };
+  const pick = () => p.evaluate(() => [...document.querySelectorAll('.badn button')].map(x => x.textContent + (x.classList.contains('on') ? '*' : '')).join(' '));
+  await p.goto('file://' + SP + 'test-embed.html'); await open();
+  ok('без «Бед» переключателя нет', !(await p.$('.badn')));
+  await p.click('.mod[data-k="bad"]'); await p.waitForTimeout(250);
+  ok('включили «Беды» — переключатель «по 1 / по 2 / по 3», выбрано «по 1»', (await pick()) === 'по 1* по 2 по 3', await pick());
+  await p.click('.badn button[data-k="2"]'); await p.waitForTimeout(250);
+  ok('выбрали «по 2»', (await pick()) === 'по 1 по 2* по 3', await pick());
+  const fit = await p.evaluate(() => { const r = document.querySelector('.badn').getBoundingClientRect(), m = document.querySelector('.modlist').getBoundingClientRect(); return r.left >= m.left && r.right <= m.right + 0.5 && [...document.querySelectorAll('.badn button')].every(x => x.scrollWidth <= x.clientWidth + 1) && [...document.querySelectorAll('.badn button')].every(x => x.getBoundingClientRect().height >= 36); });
+  ok('переключатель помещается, кнопки не ниже 36 px', fit);
+  // запоминается после перезапуска
+  await p.reload(); await open();
+  ok('после перезапуска — «по 2»', (await pick()) === 'по 1 по 2* по 3', await pick());
+  await p.click('.badn button[data-k="3"]'); await p.waitForTimeout(250);
+  // новая партия: каждой беды — по 3
+  await p.click('[data-act="start"]'); await p.waitForTimeout(900);
+  const g = await p.evaluate(() => { const S = window.__VD.S; return { badN: S.badN, pool: [...S.estateDeck, ...S.estateRow, ...S.courtDeck, ...S.courtRow, ...(S.bedaGone || []), ...(S.destroyed || []), ...(S.bedaQ || []).map(x => x.id)] }; });
+  const cnt = {}; for (const id of g.pool.filter(isBad)) cnt[id] = (cnt[id] || 0) + 1;
+  ok('партия: badN = 3', g.badN === 3, String(g.badN));
+  ok('партия: каждой беды — 3 копии', Object.keys(cnt).length >= 8 && Object.values(cnt).every(n => n === 3), JSON.stringify(cnt));
+  // «Правила» модуля «Беды» в партии
+  await p.evaluate(() => { const m = [...document.querySelectorAll('[data-act="menu"]')].find(x => x.offsetParent !== null); if (m) m.click(); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { const r = [...document.querySelectorAll('[data-m="rules"]')].find(x => x.offsetParent !== null); if (r) r.click(); }); await p.waitForTimeout(700);
+  await p.evaluate(() => { const x = document.querySelector('.page [data-mr="bad"]'); if (x) x.click(); }); await p.waitForTimeout(700);
+  const note = await p.evaluate(() => { const pg = [...document.querySelectorAll('.page')].pop(); return pg ? pg.innerText.replace(/\s+/g, ' ') : ''; });
+  ok('«Правила» «Бед» в партии: «Каждой беды — по три копии»', /Каждой беды — по три копии/.test(note), note.slice(0, 160));
+  ok('«Правила» «Бед»: копий — по одной, по две или по три', /по одной, по две или по три/.test(note));
+  ok('ошибок нет', !errs.length, errs.slice(0, 3).join(' | '));
+  console.log(res.join('\n'));
+  await b.close();
+  process.exit(res.some(x => x.startsWith('FAIL')) ? 1 : 0);
+})().catch(e => { console.error(e); console.log('FAIL тест упал: ' + e.message); process.exit(1); });

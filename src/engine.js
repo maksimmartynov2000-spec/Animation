@@ -277,6 +277,9 @@ const Engine = (() => {
   const fairLimit = (S, p) => { const m = mods(S, p); return m.freeCheap ? m.freeCheap + (m.fairPlus || 0) : 0; };
   const canSeat = (S, id) => !!(on(S, 'seats') && D.COURT[id] && D.COURT[id].seat);
 
+  // 11.24: сколько копий каждой беды (проклятия в колоде владений, козни в колоде двора) — настройка партии: по 1, 2 или 3
+  const BAD_N = [1, 2, 3];
+  const badCopies = (S) => (S && BAD_N.includes(S.badN) ? S.badN : 1);
   function freshTurn() {
     return { rolled: false, played: [], roles: {}, buysUsed: 0, buys: 0, discount: 0, regDiscount: 0, fairCourt: 0, built: false, rerolls: 0, extraTurn: false, retired: false, fetched: false, curse: {} };
   }
@@ -288,6 +291,7 @@ const Engine = (() => {
       log: [], winner: null, lastRoll: null, players: [], turnNo: 0, extraTaken: false, destroyed: [],
     };
     if (opts.cset) S.cset = opts.cset; // 11.8: набор конструктора карт — едет с партией (сохранение, гость по сети)
+    if (BAD_N.includes(opts.badCopies) && opts.badCopies > 1) S.badN = opts.badCopies; // 11.24: «Беды» по 2 или 3 копии каждой (по 1 — поля нет, как в старых партиях)
     // opts.modules: массив включённых модулей или объект {модуль: true/false}; нет — включено всё
     const om = opts.modules;
     S.mod = Object.fromEntries(D.MODULE_KEYS.map(k => [k, !(R.off11 || []).includes(k) && (!om ? true : Array.isArray(om) ? om.includes(k) : om[k] !== false)])); // 11.0: Придворные и Твердыни убраны
@@ -309,14 +313,14 @@ const Engine = (() => {
       S.players.push(p);
     });
     S.estateDeck = [];
-    for (const id in D.ESTATES) { const d = D.ESTATES[id]; if (!d.basic && !d.house && d.t !== 'hold' && cardOn(S, 'estate', id)) for (let k = 0; k < (d.copies || 3); k++) S.estateDeck.push(id); }
+    for (const id in D.ESTATES) { const d = D.ESTATES[id]; if (!d.basic && !d.house && d.t !== 'hold' && cardOn(S, 'estate', id)) for (let k = 0; k < (d.copies || 3) * (d.bad ? badCopies(S) : 1); k++) S.estateDeck.push(id); }
     shuffle(S, S.estateDeck);
     // веры партии (11.4): 4 случайные из 10 (без вер, чьих модулей нет: Завет — осады, Ковен — беды, Безликие — шпионаж)
     S.faithRow = [];
     if (on(S, 'faith')) S.faithRow = shuffle(S, Object.keys(D.FAITHS).filter(f => cardOn(S, 'faith', f))).slice(0, R.faithInGame || 4);
     S.courtDeck = [];
     S.faithPool = {}; for (const f of S.faithRow) S.faithPool[f] = (D.FAITHS[f].cards || []).filter(id => D.COURT[id]);
-    for (const id in D.COURT) { const c = D.COURT[id]; if (c.faith || c.sin) continue; /* карты вер — у веры; грехи — открыто рядом с рынком (11.3) */ if (!c.start && !c.sig && !c.rule && cardOn(S, 'court', id)) for (let k = 0; k < (c.copies || 2); k++) S.courtDeck.push(id); }
+    for (const id in D.COURT) { const c = D.COURT[id]; if (c.faith || c.sin) continue; /* карты вер — у веры; грехи — открыто рядом с рынком (11.3) */ if (!c.start && !c.sig && !c.rule && cardOn(S, 'court', id)) for (let k = 0; k < (c.copies || 2) * (c.scheme ? badCopies(S) : 1); k++) S.courtDeck.push(id); }
     shuffle(S, S.courtDeck);
     S.sinPool = Object.keys(D.COURT).filter(id => D.COURT[id].sin && cardOn(S, 'court', id)); // 11.3: открытые грехи
     // твердыни: копий каждой — по числу игроков; колода твердынь и открытый ряд из R.holdRow (купили — открывается следующая)
@@ -4868,6 +4872,7 @@ const Engine = (() => {
     rollPreview, RIT, ritualOn, ritualsFor, ritualsOf, ritualBlock, startRitual, doRitual, ritualProgress, ritualCost, ritualCardOpts, ritualCardsHave, ritualEstOpts, faithDone, ownCards, sinSafe,
     stageOf, hitsRoll, swapOwnOpts, swapRowOpts, swapDiff, // v10.22
     anomOf, anomOn, anomLeft, AR, discOf, discRounds, provCapOf, truceNow, discPick: (...a) => discPick(...a), // 11.7
+    BAD_N, badCopies, // 11.24
     houseActOf, houseActBlock, houseAct, takeLoan, loanBlock, cycleCard, cycleBlock, cycleTrashNext, swapMarket, swapBlock, swapRow, swapHand, freePurgeOn, delistBlock, delistCard, delistOptions, delistLeft, depositBlock, depositGold, miraclesOf, miraclesOn, miracleOn, deckTopOf, borrowIdx, handFree, upkeepCost, extraCost, goalShort, attackOdds, rite, riteBlock, faithStage, faithCandles, oathBuy, oathPlay, canSeat, seatFromDiscard, unseatOptions, handSize, siegeOdds, razeOdds, spyInfo, capturable, takeable, destroyable, targetsOf, sameFaith, truce, buyAction, canBuyAction, extraOn, behindLeader, hireFree, pRoll, estateIncome, nm, ES, Bot, rnd, PERSONAS, NATURAL,
   };
 })();

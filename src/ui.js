@@ -36,7 +36,7 @@
   const CS_KEY = 'pretendenty-csets-v1';
   let csets = (() => { try { const x = JSON.parse(localStorage.getItem(CS_KEY) || 'null'); if (x && Array.isArray(x.sets)) return x; } catch (e) { /* нет хранилища */ } return { v: 1, sets: [], use: null }; })();
   let csetEdit = null, csSim = false;
-  let setup = { house: 'deer', seats: [{ type: 'bot', house: 'random' }, { type: 'bot', house: 'random' }], mods: D.PRESETS.basic.modules.slice(), skill: 'normal', seating: 'pass' };
+  let setup = { house: 'deer', seats: [{ type: 'bot', house: 'random' }, { type: 'bot', house: 'random' }], mods: D.PRESETS.basic.modules.slice(), skill: 'normal', seating: 'pass', badN: 1 }; // badN (11.24) — копий каждой беды: 1, 2 или 3
   let NETG = null;      // партия по сети: { role: 'host' | 'guest', … }
   let coverReq = null;  // игра на одном устройстве: «передайте устройство» { p, why, res }
   let evCur = null;     // у гостя: чей ход шёл, когда случилось событие (события приходят пачкой)
@@ -157,12 +157,12 @@
   // ---------- настройки ----------
   // 12: «Вера» спрятана — в старых настройках она становится «Грехами»; oldFaith (пишут только тесты) оставляет «Веру», как в старой партии
   function loadPrefs() {
-    try { const x = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); if (x) { if (D.HOUSES[x.house]) setup.house = x.house; if (Array.isArray(x.seats) && x.seats.length) setup.seats = x.seats.filter(s => s && typeof s === 'object').map(s => ({ type: String(s.type), house: D.HOUSES[s.house] ? s.house : 'random' })); else if (x.opps >= 1) setup.seats = Array.from({ length: Math.min(x.opps, R.maxPlayers - 1) }, () => ({ type: 'bot', house: 'random' })); if (x.speed) speed = x.speed; if (Array.isArray(x.mods)) { if (!x.v3) { /* настройки v1: «Полная» → «Полная», остальное → «Базовая» */ setup.mods = (x.mods.includes('foreign') && x.mods.includes('sieges') ? D.PRESETS.full : D.PRESETS.basic).modules.slice(); } else setup.mods = x.mods.flatMap(k => (k === 'conflict' ? ['sieges', 'spy', 'bad', 'holds'] : k === 'faith' && !x.oldFaith ? ['sins'] : D.modMembers(k))).filter(k => D.MODULE_KEYS.includes(k) && !(D.MODULES[k] || {}).hidden || ['lords', 'great', 'sieges', 'spy', 'plots', 'seats'].includes(k) || (x.oldFaith && k === 'faith')); if (!x.v25) { /* v10.25: «Вражда» разделена на четыре модуля — где был шпионаж, будут и Беды; где осады или шпионаж — и Твердыни: партия прежняя */ if (setup.mods.includes('spy') && !setup.mods.includes('bad')) setup.mods.push('bad'); if ((setup.mods.includes('sieges') || setup.mods.includes('spy')) && !setup.mods.includes('holds')) setup.mods.push('holds'); } } pauseBots = x.v10 ? x.pause === true : false; if (x.hint === false) hintOn = false; if (E.SKILL_NAMES && E.SKILL_NAMES[x.skill]) setup.skill = x.skill; if (x.sound === false) sound = false; if (x.music === false) music = false; if (x.sfxVol >= 0 && x.sfxVol <= 100) sfxVol = +x.sfxVol; if (x.musVol >= 0 && x.musVol <= 100) musVol = +x.musVol; if (x.coins === false) manualCoins = false; if (x.rowTap === false) rowTap = false; } } catch (e) { /* хранилище недоступно */ }
+    try { const x = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); if (x) { if (D.HOUSES[x.house]) setup.house = x.house; if (Array.isArray(x.seats) && x.seats.length) setup.seats = x.seats.filter(s => s && typeof s === 'object').map(s => ({ type: String(s.type), house: D.HOUSES[s.house] ? s.house : 'random' })); else if (x.opps >= 1) setup.seats = Array.from({ length: Math.min(x.opps, R.maxPlayers - 1) }, () => ({ type: 'bot', house: 'random' })); if (x.speed) speed = x.speed; if (Array.isArray(x.mods)) { if (!x.v3) { /* настройки v1: «Полная» → «Полная», остальное → «Базовая» */ setup.mods = (x.mods.includes('foreign') && x.mods.includes('sieges') ? D.PRESETS.full : D.PRESETS.basic).modules.slice(); } else setup.mods = x.mods.flatMap(k => (k === 'conflict' ? ['sieges', 'spy', 'bad', 'holds'] : k === 'faith' && !x.oldFaith ? ['sins'] : D.modMembers(k))).filter(k => D.MODULE_KEYS.includes(k) && !(D.MODULES[k] || {}).hidden || ['lords', 'great', 'sieges', 'spy', 'plots', 'seats'].includes(k) || (x.oldFaith && k === 'faith')); if (!x.v25) { /* v10.25: «Вражда» разделена на четыре модуля — где был шпионаж, будут и Беды; где осады или шпионаж — и Твердыни: партия прежняя */ if (setup.mods.includes('spy') && !setup.mods.includes('bad')) setup.mods.push('bad'); if ((setup.mods.includes('sieges') || setup.mods.includes('spy')) && !setup.mods.includes('holds')) setup.mods.push('holds'); } } pauseBots = x.v10 ? x.pause === true : false; if (x.hint === false) hintOn = false; if (E.SKILL_NAMES && E.SKILL_NAMES[x.skill]) setup.skill = x.skill; if (E.BAD_N.includes(x.badN)) setup.badN = x.badN; if (x.sound === false) sound = false; if (x.music === false) music = false; if (x.sfxVol >= 0 && x.sfxVol <= 100) sfxVol = +x.sfxVol; if (x.musVol >= 0 && x.musVol <= 100) musVol = +x.musVol; if (x.coins === false) manualCoins = false; if (x.rowTap === false) rowTap = false; } } catch (e) { /* хранилище недоступно */ }
     fixSetup();
     // сохранение старой версии правил (v1) с новым движком несовместимо — забываем его
     try { const g = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (g && g.S) { const x = JSON.parse(g.S); if (x.v === 2 && saveFits(x)) savedGame = g; else { saveGone = x.v === 2; localStorage.removeItem(SAVE_KEY); } } } catch (e) { try { localStorage.removeItem(SAVE_KEY); } catch (e2) { /* нет доступа */ } }
   }
-  function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify({ v2: 1, v3: 1, v25: 1, house: setup.house, opps: setup.seats.length, seats: setup.seats, speed, mods: setup.mods, skill: setup.skill, v10: 1, pause: pauseBots, hint: hintOn, sound, music, sfxVol, musVol, coins: manualCoins, rowTap })); } catch (e) { /* ignore */ } }
+  function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify({ v2: 1, v3: 1, v25: 1, house: setup.house, opps: setup.seats.length, seats: setup.seats, speed, mods: setup.mods, skill: setup.skill, badN: setup.badN, v10: 1, pause: pauseBots, hint: hintOn, sound, music, sfxVol, musVol, coins: manualCoins, rowTap })); } catch (e) { /* ignore */ } }
   function saveSafe() {
     if (!S || guest()) return; // гость партию не хранит — она у хозяина
     lastSafe = JSON.stringify(S);
@@ -3593,7 +3593,7 @@
         <div class="seg presets">${Object.entries(D.LENGTHS).map(([k, x]) => `<button class="${lengthOf(setup.mods) === k ? 'on' : ''}" data-act="length" data-k="${k}">${x.name}</button>`).join('')}</div>
         <p class="pdesc">${D.LENGTHS[lengthOf(setup.mods)].desc} ${av.length} ${D.plural(av.length, 'Дом', 'Дома', 'Домов')}, до ${Math.min(av.length, R.maxPlayers)} игроков.</p>
         <details class="mods"${modsOpen || !pk ? ' open' : ''}><summary>Модули · включено ${nOn} из ${MODK.length}</summary>
-          <div class="modlist">${MODK.map(k => { const x = D.MODULES[k]; return `<button class="mod ${setupOn(k) ? 'on' : ''}" data-act="mod" data-k="${k}" role="switch" aria-checked="${setupOn(k)}"><span class="sw" aria-hidden="true"></span><span class="mi">${x.icon}</span><span><b>${x.name}</b><span class="muted">${x.desc}</span></span></button>`; }).join('')}</div>
+          <div class="modlist">${MODK.map(k => { const x = D.MODULES[k]; return `<button class="mod ${setupOn(k) ? 'on' : ''}" data-act="mod" data-k="${k}" role="switch" aria-checked="${setupOn(k)}"><span class="sw" aria-hidden="true"></span><span class="mi">${x.icon}</span><span><b>${x.name}</b><span class="muted">${x.desc}</span></span></button>${k === 'bad' && setupOn(k) ? badNPick() : ''}`; }).join('')}</div>
         </details>
         ${csets.sets.length || csUse() ? `<button class="cs-pick" data-act="cset-pick"><span aria-hidden="true">🛠</span><span><b>Набор карт: ${csUse() ? esc(csUse().name) : 'как в игре'}</b><small class="muted">${csUse() ? csCount(csUse()) : 'свои карты — в «Конструкторе»'}</small></span><i aria-hidden="true">›</i></button>` : ''}
         <h2 class="lbl">Ваш Дом</h2>
@@ -3609,6 +3609,9 @@
     barEl.dataset.focus = '';
     barEl.innerHTML = `<div class="in"><button class="btn primary" data-act="start">${hasRemote() ? (wifiNext ? 'Создать — по Wi‑Fi' : 'Создать комнату') : `Начать партию · ${esc(D.HOUSES[setup.house].name)}`}</button></div>`;
   }
+  // 11.24: сколько копий каждой беды — под переключателем модуля «Беды»
+  const BAD_WORD = { 1: 'по одной копии', 2: 'по две копии', 3: 'по три копии' };
+  const badNPick = () => `<div class="badn"><span class="badn-l">Копий каждой беды — больше копий, беды чаще</span><div class="seg wide" role="radiogroup" aria-label="Копий каждой беды">${E.BAD_N.map(n => `<button role="radio" aria-checked="${setup.badN === n}" class="${setup.badN === n ? 'on' : ''}" data-act="badn" data-k="${n}">по ${n}</button>`).join('')}</div></div>`;
   const SKILL_DESC = { novice: 'Часто ошибается: покупает наугад и не спешит со знамёнами. Для первых партий.', normal: 'Играет по простым правилам — каждый ход выбирает самое выгодное сейчас.', strong: 'Перед каждым действием просчитывает несколько кругов вперёд.', expert: 'Просчитывает дальше и больше вариантов; думает до полутора секунд за ход.' };
   // одно место за столом: кто играет и каким Домом
   function seatEditor(s, k, av) {
@@ -3674,7 +3677,7 @@
     const players = playersOf(seats);
     const cs = opts.tut ? null : csGame(csUse()); // 11.8: набор карт из конструктора — едет в партию целиком
     if (CSET.apply(cs)) cardsChanged();
-    S = E.newGame(opts.tut ? { players, seed: TUT_SEED, first: 0, modules: D.PRESETS.basic.modules } : { players, modules: setup.mods, cset: cs });
+    S = E.newGame(opts.tut ? { players, seed: TUT_SEED, first: 0, modules: D.PRESETS.basic.modules } : { players, modules: setup.mods, cset: cs, badCopies: setupOn('bad') ? setup.badN : 1 });
     S.players.forEach((p, i) => { p.seat = seats[i].type; if (seats[i].cid) p.cid = seats[i].cid; if (seats[i].nick) p.nick = seats[i].nick; });
     fixNames();
     if (opts.net && NETG) S.net = NETG.wifi ? { code: NETG.code, wifi: true } : { code: NETG.code };
@@ -4513,7 +4516,8 @@
   function showModRules(k) {
     if (k === '__ov') { openPage({ title: '🧩 Как собрать набор', body: `<div class="rules">${ModRules.overview(D)}</div>` }); return; }
     const pg = ModRules.page(D, k, modOn);
-    const st = modOn(k) ? `Модуль включён ${S ? 'в этой партии' : 'в выбранном наборе'}.` : `Модуль выключен ${S ? 'в этой партии' : 'в выбранном наборе'} — эти правила сейчас не действуют.`;
+    const st = (modOn(k) ? `Модуль включён ${S ? 'в этой партии' : 'в выбранном наборе'}.` : `Модуль выключен ${S ? 'в этой партии' : 'в выбранном наборе'} — эти правила сейчас не действуют.`)
+      + (k === 'bad' && modOn(k) ? ` Каждой беды — ${BAD_WORD[S ? E.badCopies(S) : setup.badN] || BAD_WORD[1]}.` : ''); // 11.24
     openPage({ title: `${pg.icon} ${pg.name}`, body: `<div class="rules"><p class="note">${st}</p>${pg.html}</div>` });
   }
   // «Все карты»: весь набор, как в печати. Фильтр — по наборам: основа, модули и герцоги включаются по отдельности (v10.13).
@@ -5057,9 +5061,9 @@
     let body;
     if (!host && !NETG.joined) body = NETG.status ? `<p class="note bad">${esc(NETG.status)}</p>` : `<p class="note">${NETG.pair ? `Ждём хозяина комнаты ${esc(NETG.code)}: он нажимает «Играть вдвоём» у себя. Как только откроет — вы войдёте сами.` : (wifiNet() ? 'Соединяемся с первым устройством по Wi‑Fi: покажите ему код-ответ (кнопка «Прочитать QR-код» выше — начать заново).' : `Ищем комнату ${esc(NETG.code)}… Если долго не находится, проверьте код и что у хозяина открыт экран комнаты.`)}</p>`;
     else body = `<h2 class="lbl">Игроки</h2><div class="lseats">${seats.map(s => lobbySeat(s, host)).join('')}</div>`;
-    const mods = host ? setup.mods : (NETG.mods || []);
+    const mods = host ? setup.mods : (NETG.mods || []), badN = host ? setup.badN : (NETG.badN || 1);
     const pk = presetOf(mods);
-    const rules = (host || NETG.joined) ? `<p class="goalnote">Партия: ${D.LENGTHS[lengthOf(mods)].name.toLowerCase()}${MODK.filter(k => D.modMembers(k).every(x => mods.includes(x))).length ? ` — ${MODK.filter(k => D.modMembers(k).every(x => mods.includes(x))).map(k => D.MODULES[k].name).join(', ')}` : ', без модулей'}.</p>` : '';
+    const rules = (host || NETG.joined) ? `<p class="goalnote">Партия: ${D.LENGTHS[lengthOf(mods)].name.toLowerCase()}${MODK.filter(k => D.modMembers(k).every(x => mods.includes(x))).length ? ` — ${MODK.filter(k => D.modMembers(k).every(x => mods.includes(x))).map(k => D.MODULES[k].name).join(', ')}` : ', без модулей'}${mods.includes('bad') && badN > 1 ? `; беды — ${BAD_WORD[badN]}` : ''}.</p>` : '';
     setApp(`<header class="nav"><button class="nav-back" data-act="lobby-leave">‹ ${host ? 'Назад' : 'Выйти'}</button><h1>${host ? 'Комната' : 'Партия по сети'}</h1><span class="nav-r"></span></header>
       <div class="startbox lobby">
         <div class="codebox">${wifiNet() ? `<span class="lbl">📶 По Wi‑Fi без интернета</span>${on ? '<span class="muted">Устройства соединены напрямую.</span>' : `<span class="muted">${host ? 'Покажите QR-код второму устройству.' : 'Прочитайте QR-код первого устройства.'}</span>`}<button class="btn small" data-act="wifi-link" style="margin-top:8px">${on ? 'Соединить заново' : host ? 'Показать QR-код' : 'Прочитать QR-код'}</button>` : `<span class="lbl">Код комнаты</span><b class="code">${esc(NETG.code)}</b>`}${!wifiNet() && host ? `<span class="muted">${NETG.pair ? 'Второй игрок нажимает «Играть вдвоём» у себя — комната та же, код не нужен.' : NETG.duo ? 'Второй игрок у себя: «Играть вдвоём» → «Войти по коду». В следующий раз код не понадобится.' : 'Друг открывает «Претендентов» у себя → «Друзья» → «Войти по коду» и вводит этот код.'}</span>` : ''}</div>
@@ -5412,7 +5416,7 @@
     if (NETG.wifi) setTimeout(() => toast('📶 Партия по Wi‑Fi: соедините устройства заново — 📡 → «Соединить по Wi‑Fi»', 4200), 900);
   }
   function lobbyMsg() {
-    return { code: NETG.code, gv: VERSION, seats: NETG.seats.map(s => ({ type: s.type, house: s.house, cid: s.cid || null, name: s.name || '', gv: s.gv || '', on: s.cid ? !peerOffCid(s.cid) : null })), mods: setup.mods, houses: availHouses() };
+    return { code: NETG.code, gv: VERSION, seats: NETG.seats.map(s => ({ type: s.type, house: s.house, cid: s.cid || null, name: s.name || '', gv: s.gv || '', on: s.cid ? !peerOffCid(s.cid) : null })), mods: setup.mods, badN: setup.badN, houses: availHouses() };
   }
   const lobbySend = () => NETG.room.send('lobby', lobbyMsg());
   function hostTick() {
@@ -5658,7 +5662,7 @@
     switch (m.t) {
       case 'lobby':
         if (S) break;
-        NETG.seats = m.seats || []; NETG.mods = m.mods || []; NETG.houses = m.houses || [];
+        NETG.seats = m.seats || []; NETG.mods = m.mods || []; NETG.badN = E.BAD_N.includes(m.badN) ? m.badN : 1; NETG.houses = m.houses || [];
         NETG.joined = NETG.seats.some(s => s.cid === NETG.cid); NETG.status = ''; NETG.hostGone = null;
         NETG.hostGv = String(m.gv || ''); if (NETG.joined && NETG.hostGv !== VERSION) verWarn(NETG.hostGv);
         schedule(); break;
@@ -5809,6 +5813,7 @@
     switch (a) {
       case 'pick': if (houseOk(el.dataset.h)) { setup.house = el.dataset.h; fixSetup(); savePrefs(); schedule(); } break;
       case 'skill': setup.skill = el.dataset.k; savePrefs(); schedule(); break;
+      case 'badn': setup.badN = E.BAD_N.includes(+el.dataset.k) ? +el.dataset.k : 1; savePrefs(); schedule(); break; // 11.24
       case 'preset': setup.mods = D.PRESETS[el.dataset.k].modules.slice(); fixSetup(); savePrefs(); schedule(); break;
       case 'length': setup.mods = [...D.LENGTHS[el.dataset.k].mods, ...MODK.filter(setupOn).flatMap(x => D.modMembers(x))]; fixSetup(); savePrefs(); schedule(); break;
       case 'mod': { const k = el.dataset.k; setup.mods = [...D.LENGTHS[lengthOf(setup.mods)].mods, ...(setupOn(k) ? MODK.filter(x => x !== k && setupOn(x)) : MODK.filter(x => x === k || setupOn(x))).flatMap(x => D.modMembers(x))]; fixSetup(); savePrefs(); schedule(); break; }
