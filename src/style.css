@@ -407,6 +407,7 @@ a.opt { text-decoration: none; color: inherit; }
 .aid .ii { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; align-items: center; line-height: 1.25; }
 .aid .ii.wide { grid-column: 1 / -1; grid-template-columns: auto auto auto auto minmax(0, 1fr); gap: 3px; }
 .aid .ii > img.ic { width: 22px; height: 22px; margin: 0; }
+.aid .ii.full { grid-column: 1 / -1; } /* 11.25: значок с длинной подписью — на всю ширину */
 .aid.terms dl { margin: 0; display: grid; gap: 6px; }
 .aid.terms dt { display: inline; font-weight: 700; }
 .aid.terms dd { display: inline; margin: 0; }

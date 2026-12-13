@@ -37,6 +37,7 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 // ---------- какие модули есть в игре ----------
 const MODS = D.MODULE_PICK.flatMap(k => D.modMembers(k)); // модули на выбор (замыслы — часть «Двора»)
 const INGAME = new Set([...MODS, 'lords', 'great']); // + длина партии: бароны и герцоги
+const pl = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; }; // 11.25: «63 листа», «32 карты» (было «63 листов», «32 карт»)
 const MODON = (k) => INGAME.has(k) || k === 'court'; // тексты карт — со строками всех модулей игры (без спрятанной «Веры»)
 const alts = (need) => String(need || '').split('|').map(a => a.split('&').filter(Boolean));
 const playable = (need) => alts(need).some(a => a.every(k => INGAME.has(k)));
@@ -270,6 +271,7 @@ html, body { margin: 0; padding: 0; background: #fff; -webkit-print-color-adjust
 .pa .ii.wide { grid-column: 1 / -1; grid-template-columns: auto auto auto auto minmax(0, 1fr); gap: 0.2em; }
 .pa .ii.wide > img.ic { width: 1.1em; height: 1.1em; }
 .pa .ii.wide > span { margin-left: 0.3em; }
+.pa .ii.full { grid-column: 1 / -1; } /* значок с длинной подписью — на всю ширину */
 .pa dl { margin: 0; }
 .pa .icw { white-space: nowrap; }
 .pa .icw > img.ic-faith { margin: 0 -0.14em; } /* свеча узкая — без дыр вокруг */
@@ -371,7 +373,7 @@ function passport(decks) {
   const rng = (items) => (items.length > 1 ? `${items[0].code}…${items[items.length - 1].code.slice(3)}` : items[0].code);
   const cnt = (s) => s.items.reduce((a, it) => a + it.n, 0);
   const files = decks.map(d => `<tr><td class="c">${d.file.slice(0, 2)}</td><td class="fn"><b>${d.file}.pdf</b></td><td>${swatch(d)}</td><td><b>${esc(d.title)}</b><br><small>${esc(d.use)}</small></td><td class="c">${d.cards}</td><td class="c">${d.sheets.length}</td></tr>`).join('');
-  const stacks = decks.map(d => `<div class="dk"><h3>${d.back ? swatch(d) : ''} ${d.file.slice(0, 2)} · ${esc(d.title)} — ${d.cards} карт${d.spare ? ` <small>(+ ${d.spare} запасных пустых)</small>` : ''}</h3><table class="st"><colgroup><col style="width:15mm"><col><col style="width:12mm"><col style="width:30mm"></colgroup>${d.stacks.filter(s => !s.house).map(s => `<tr><td class="ic">${s.icons}</td><td><b>${esc(s.title)}</b>${s.note ? `<br><small>${esc(s.note)}</small>` : ''}</td><td class="c">${cnt(s)}</td><td class="cd">${rng(s.items)}</td></tr>`).join('')}${d.stacks.some(s => s.house) ? `<tr><td class="ic"></td><td><b>Наборы Домов</b><br><small>по Дому: см. «Наборы Домов» ниже</small></td><td class="c">${d.stacks.filter(s => s.house).reduce((a, s) => a + cnt(s), 0)}</td><td class="cd">${rng(d.stacks.filter(s => s.house).flatMap(s => s.items))}</td></tr>` : ''}</table></div>`).join('');
+  const stacks = decks.map(d => `<div class="dk"><h3>${d.back ? swatch(d) : ''} ${d.file.slice(0, 2)} · ${esc(d.title)} — ${d.cards} ${pl(d.cards, 'карта', 'карты', 'карт')}${d.spare ? ` <small>(+ ${d.spare} ${pl(d.spare, 'запасная пустая', 'запасные пустые', 'запасных пустых')})</small>` : ''}</h3><table class="st"><colgroup><col style="width:15mm"><col><col style="width:12mm"><col style="width:30mm"></colgroup>${d.stacks.filter(s => !s.house).map(s => `<tr><td class="ic">${s.icons}</td><td><b>${esc(s.title)}</b>${s.note ? `<br><small>${esc(s.note)}</small>` : ''}</td><td class="c">${cnt(s)}</td><td class="cd">${rng(s.items)}</td></tr>`).join('')}${d.stacks.some(s => s.house) ? `<tr><td class="ic"></td><td><b>Наборы Домов</b><br><small>по Дому: см. «Наборы Домов» ниже</small></td><td class="c">${d.stacks.filter(s => s.house).reduce((a, s) => a + cnt(s), 0)}</td><td class="cd">${rng(d.stacks.filter(s => s.house).flatMap(s => s.items))}</td></tr>` : ''}</table></div>`).join('');
   const dk = (k) => decks.find(d => d.key === k);
   const hs = HKEYS.filter(h => dk('houses').stacks.some(s => s.house === h)).map(h => {
     const H = D.HOUSES[h], of = (k) => (dk(k).stacks.find(s => s.house === h) || { items: [] }).items;
@@ -446,7 +448,7 @@ h3 img.ic { width: 4.6mm; height: 4.6mm; }
   // 11.25: значки в паспорте — те же рисованные, что на картах (раньше — эмодзи системного шрифта)
   return page(`Паспорт печати — Претенденты ${VERSION}`, SYM.iconizeHTML(`
 <h1>Претенденты — печатный набор</h1>
-<p class="lead">Версия ${VERSION} · ${today} · на партию до ${PLAYERS} игроков · ${decks.length} файлов · <b>${sheets} листов A4</b> (печать с двух сторон) · <b>${all} карт</b>.
+<p class="lead">Версия ${VERSION} · ${today} · на партию до ${PLAYERS} игроков · ${decks.length} ${pl(decks.length, 'файл', 'файла', 'файлов')} · <b>${sheets} ${pl(sheets, 'лист', 'листа', 'листов')} A4</b> (печать с двух сторон) · <b>${all} ${pl(all, 'карта', 'карты', 'карт')}</b>.
 Состав — как в игре: «Вера» спрятана — её карт нет; Твердыни и Придворные убраны. Беды — по ${BAD_PRINT} копии каждой (сколько класть в партию — раздел 5).</p>
 <h2>1. Что отдать в копицентр</h2>
 <ol class="do">
@@ -488,7 +490,7 @@ function sizeProbe(decks) {
   const body = rows.map(([k, per, nm]) => {
     const w = (CW * k).toFixed(1).replace('.', ','), h = (CH * k).toFixed(1).replace('.', ',');
     const n = count(per);
-    return `<div class="row"><p><b>${Math.round(k * 100)} % — ${w} × ${h} мм</b>${nm ? ` (${nm})` : ''}: ${per} карт на лист A4, всего <b>${n} листов</b>${n < now ? ` — на ${now - n} меньше` : ''}</p><div class="cards">${sample.map(([kind, id, o]) => `<div class="pcw ${PC.scope(kind)}" style="--u0:${k}mm">${PC.card(kind, id, Object.assign({ mod: MODON, fit: false }, o))}</div>`).join('')}</div></div>`;
+    return `<div class="row"><p><b>${Math.round(k * 100)} % — ${w} × ${h} мм</b>${nm ? ` (${nm})` : ''}: ${per} ${pl(per, 'карта', 'карты', 'карт')} на лист A4, всего <b>${n} ${pl(n, 'лист', 'листа', 'листов')}</b>${n < now ? ` — на ${now - n} меньше` : ''}</p><div class="cards">${sample.map(([kind, id, o]) => `<div class="pcw ${PC.scope(kind)}" style="--u0:${k}mm">${PC.card(kind, id, Object.assign({ mod: MODON, fit: false }, o))}</div>`).join('')}</div></div>`;
   }).join('');
   return page('Проба размера', `<div class="probe"><h1>Проба размера карт</h1><p>Распечатайте на любом принтере в масштабе 100 % и посмотрите, какой текст ещё читается с расстояния вытянутой руки. Набор сейчас свёрстан в первом размере.</p>${body}</div>`,
     `@page { size: 210mm 297mm; margin: 8mm 7mm; } body { background: #fff; font: 400 3.2mm/1.35 Inter, sans-serif; color: #1e1a14; }
@@ -540,7 +542,7 @@ async function render(decks, { pdf, png }) {
       for (const [i, sec] of (await p.$$('.sheet')).entries()) { if (i > 3 && i < res.sheets - 2) continue; await sec.screenshot({ path: path.join(OUT, 'png', `${d.file}-${String(i + 1).padStart(2, '0')}.png`) }); }
     }
     await p.close();
-    console.log(`${d.file}: ${d.cards} карт, ${d.sheets.length} листов${res.bad.length ? ` — ${res.bad.length} замечаний` : ''}`);
+    console.log(`${d.file}: ${d.cards} ${pl(d.cards, 'карта', 'карты', 'карт')}, ${d.sheets.length} ${pl(d.sheets.length, 'лист', 'листа', 'листов')}${res.bad.length ? ` — замечаний: ${res.bad.length}` : ''}`);
   }
   for (const f of ['00-pasport-pechati', '99-proba-razmera']) {
     const p = await open(path.join(OUT, 'html', f + '.html'));
@@ -566,7 +568,7 @@ async function main() {
   const pdf = !arg('html'), png = !!arg('png');
   const { problems, made } = await render(decks, { pdf, png });
   const sheets = all.reduce((a, d) => a + d.sheets.length, 0), cards = all.reduce((a, d) => a + d.cards, 0);
-  console.log(`итого: ${all.length} колод, ${cards} карт, ${sheets} листов A4 (${sheets * 2} страниц)`);
+  console.log(`итого: колод — ${all.length}, ${cards} ${pl(cards, 'карта', 'карты', 'карт')}, ${sheets} ${pl(sheets, 'лист', 'листа', 'листов')} A4 (страниц — ${sheets * 2})`);
   if (pdf && !only) {
     const zip = path.join(OUT, `pretendenty-pechat-${VERSION}.zip`);
     try { fs.unlinkSync(zip); } catch (e) { /* нет — и ладно */ }

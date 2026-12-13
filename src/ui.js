@@ -3468,7 +3468,7 @@
     if (modOn('sins') && sins.length) {
       const where = (id) => (p.hand.includes(id) ? 'в руке' : p.deck.includes(id) ? 'в колоде' : 'в сбросе');
       const purge = my && E.mods(S, p).sinPurge;
-      h += `<div class="sec-h"><h3>😈 Грехи</h3><span>убрать — только «уберите из игры»${purge ? ' · Климент: из руки, раз в ход' : ''}</span></div><div class="pgrid mini">${sins.map(id => { const k = p.hand.indexOf(id), why = purge && k >= 0 ? E.sinPurgeBlock(S, p, k) : 'нет'; return pslot(pcard('court', id, { o: p.i }), purge && k >= 0 ? `<button class="btn small ${why ? '' : 'primary'}" data-act="sinpurge" data-k="${k}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : '✝️ Убрать из игры'}</button>` : `<span class="mmeta">${where(id)}</span>`); }).join('')}</div>`;
+      h += `<div class="sec-h"><h3>😈 Грехи</h3><span>убрать — только свойством «уберите из игры»${purge ? ' · Климент: из руки, раз в ход' : ''}</span></div><div class="pgrid mini">${sins.map(id => { const k = p.hand.indexOf(id), why = purge && k >= 0 ? E.sinPurgeBlock(S, p, k) : 'нет'; return pslot(pcard('court', id, { o: p.i }), purge && k >= 0 ? `<button class="btn small ${why ? '' : 'primary'}" data-act="sinpurge" data-k="${k}" ${why || busy || adjustReq ? 'disabled' : ''}>${why ? esc(why) : '✝️ Убрать из игры'}</button>` : `<span class="mmeta">${where(id)}</span>`); }).join('')}</div>`;
     }
     if (R.provCap && p.estates.length) {
       const g = provGroups(p);

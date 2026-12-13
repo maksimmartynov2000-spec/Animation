@@ -146,7 +146,7 @@
       <div class="pc-art">${artImg(CFG.art(c.sig ? 'f' : 'c', id))}<div class="pc-shield"><span>${icon}</span></div>${tag}</div>
       <div class="pc-name">${c.name}</div>
       <div class="pc-type">${type}</div>
-      <div class="pc-eff"${fit('c:' + id, o)}>${(f.bad ? FX.trig({ who: 'none', label: FX.BEDA_TRIG }, ico, { p: P }) + chips(f.bad) + `<div class="pc-stn pc-bnote">${FX.BEDA_NOTE}</div>` : chips(play)) + (spyRole ? `<div class="pc-stn">откуп: ${D.RULES.spyBuyoff}🪙 × разница 🔗</div>` : '') + blocks.join('') + (c.sin ? '<div class="pc-stn">убрать — только «уберите из игры»</div>' : c.steps ? '<div class="pc-stn">шаг не выполнить — покаяние сорвано, всё заново</div>' : '')}</div>
+      <div class="pc-eff"${fit('c:' + id, o)}>${(f.bad ? FX.trig({ who: 'none', label: FX.BEDA_TRIG }, ico, { p: P }) + chips(f.bad) + `<div class="pc-stn pc-bnote">${FX.BEDA_NOTE}</div>` : chips(play)) + (spyRole ? `<div class="pc-stn">откуп: ${D.RULES.spyBuyoff}🪙 × разница 🔗</div>` : '') + blocks.join('') + (c.sin ? '<div class="pc-stn">убрать — только свойством «уберите из игры»</div>' : c.steps ? '<div class="pc-stn">шаг не выполнить — покаяние сорвано, всё заново</div>' : '')}</div>
       <div class="pc-foot">${c.rule ? `<span class="pc-fl">${mtagOf('faith')}<span class="pc-basic">у каждой веры</span></span><span></span>` : left + right}</div>`));
   }
 
@@ -253,7 +253,7 @@
         return { key: 'm_sets', c: MODC.sets, icon: '🎲', name: 'Длина партии', type: 'Как собрать партию', fx: `<div class="pc-mod">
           ${row('Короткая', `Только вассалы (содержание ${R.vassalUpkeep}🪙). Цель — ${R.needV} вассалов.`)}
           ${row('Средняя', `+ бароны (содержание ${R.lordUpkeep}🪙). Цель — ${R.needV} вассалов и ${R.needL} барона.`)}
-          ${row('Длинная', `+ герцоги (содержание ${R.greatUpkeep}🪙). Цель — ещё ${R.needG} герцога.`)}
+          ${row('Длинная', `+ герцоги (содержание ${R.greatUpkeep}🪙). Цель — ${R.needV} вассалов, ${R.needL} барона и ${R.needG} герцога.`)}
           <p>Модули — с любой длиной: добавьте карты с их меткой.</p></div>`, left: 'памятка' }; // аудит 11.17: был список со спрятанными «Верой» и «Твердынями»
       }
       const M = D.MODULES[id];
@@ -270,7 +270,7 @@
         balance: 'карты «Зависть» и «Народная поддержка»',
         anom: `${Object.values(D.ANOM || {}).filter(liveX).length} карт аномалий`, disc: `${Object.values(D.DISC || {}).filter(d => d.size === 's' && liveX(d)).length} малых и ${Object.values(D.DISC || {}).filter(d => d.size === 'b' && liveX(d)).length} больших открытий`, // аудит 11.17: без карт спрятанной «Веры»
         seats: `${ids('court').filter(x => !D.COURT[x].sig).length} видов карт двора с меткой ${M.icon}, по 2 фамильных придворных на Дом`,
-        court: `${ids('court').filter(x => !D.COURT[x].sig && !D.COURT[x].fam).length} карт-замыслов с меткой ${M.icon}`, // аудит 11.17: фамильные придворные — в основе, не в модуле
+        court: `${ids('court').filter(x => !D.COURT[x].sig && !D.COURT[x].fam).reduce((n, x) => n + (D.COURT[x].copies || 2), 0)} карт-замыслов с меткой ${M.icon}`, // 11.25: число карт, а не видов (было «9» — в колоде их 18) // аудит 11.17: фамильные придворные — в основе, не в модуле
         wand: `колоду странников (${nT('w')}), в ряду открыто ${R.wRow}` };
       const tagged = ids('ban').length && id !== 'wand' ? `знамёна с меткой ${M.icon}` : ''; // у странников метка — сама колода
       const ctl = id === 'seats' || id === 'court' ? [] : id === 'faith' ? ids('court').filter(x => !D.COURT[x].faith).map(x => `«${D.COURT[x].name}»`) : ct.length > 4 ? [`${ct.length} карт двора с меткой ${M.icon}`] : ct;
@@ -287,7 +287,7 @@
         spy: `Число на карте шпиона прибавьте к своим 🔗; у соперника — его 🔗 и 🧱. Каждый бросает 🎲: больше — удача, поровну — провал. До броска жертва может откупиться: ${R.spyBuyoff}🪙 за каждую 🔗 разницы. От замка против шпиона — ${Math.floor(R.baseWalls * R.spyCastle)}🧱.`, // 11.25: ничья, цена откупа и Стены замка против шпиона — как в движке
         bad: `Беды не покупают. Открылась в ряду рынка — все бросают кубик: беда один раз бьёт того, у кого меньше (ничья — перебрасывают), и уходит из игры. В колоды кладите по 1, 2 или 3 копии каждой беды — решите перед партией.`, // 11.25: про копии (11.24) // аудит 11.17: с 11.3 беды не подбрасывают шпионажем
         holds: `Ряд из ${R.holdRow} твердынь. На вашем броске твердыня забирает золото у самого богатого соперника. Каждой — по одной у игрока, копий — по числу игроков.`,
-        anom: `Перемешайте ${Object.values(D.ANOM || {}).filter(liveX).length} карт аномалий (без тех, чьих модулей нет), откройте одну. Её правило действует для всех — всю партию, если на карте нет срока.`, // 11.19: сроки
+        anom: `Перемешайте аномалии (без тех, чьих модулей нет в партии) и откройте одну. Её правило действует для всех — всю партию, если на карте нет срока.`, // 11.25: число карт — только в строке «Добавьте» // 11.19: сроки
         disc: `На ${(R.discAt || [6, 9])[0]}-м круге в начале своего хода каждый берёт 4 малых открытия и оставляет одно, остальные — обратно в колоду. На ${(R.discAt || [6, 9])[1]}-м — так же большое. Открытие — ваше свойство до конца партии.`,
         sins: `Грехи лежат открыто. Чьё-то условие «Взять, если» выполнено — грех замешивают в колоду двора. Откроется в ряду — взять его может только тот, у кого условие выполнено в этот момент: 0🪙, без действия. Наказание — пока грех ваш. Все ${Object.values(D.COURT).filter(c => c.sin).length} у одного — призыв: до ${R.sinSummon || 7} знамён бесплатно.`, // 11.25: переписано по правилам модуля — подписи как на картах грехов
         wand: `Наём странника — действие, по напечатанной цене; у вас не больше ${R.wandMax || 2}. В начале хода — содержание каждого (1–4🪙); нечем платить — уходит. Для победы странники не считаются.`,
@@ -301,7 +301,8 @@
     if (kind === 'anom') { // 11.7: аномалия — особое правило партии; рисунок общий для вида (решение 8А); 11.19: со сроком — «после срока гаснет»
       const a = D.ANOM[id];
       return { key: `a_${id}`, art: `art/${a.art}.svg`, c: MODC.anom, icon: D.MODULES.anom.icon, name: a.name, type: a.kind === 'soft' ? 'Аномалия · числа' : 'Аномалия · правило',
-        fx: `<div class="pc-mod pc-anom"><p>${a.text}</p></div>`, post: a.to ? 'Для всех игроков; после срока гаснет.' : 'Для всех игроков, всю партию.', left: a.needs && !String(a.needs).includes('|') ? mtag('anom', a.needs) : mtagOf(a.needs ? `anom&${a.needs}` : 'anom') };
+        fx: `<div class="pc-mod pc-anom"><p>${a.text}</p></div>`, post: a.setup ? 'Для всех игроков — один раз, в начале партии.' : a.to ? 'Для всех игроков; после срока гаснет.' : 'Для всех игроков, всю партию.', // 11.25: у раздач в начале партии значилось «всю партию»
+        left: a.needs && !String(a.needs).includes('|') ? mtag('anom', a.needs) : mtagOf(a.needs ? `anom&${a.needs}` : 'anom') };
     }
     if (kind === 'disc') { // 11.7: открытие — ваше свойство до конца партии
       const d = D.DISC[id], R = D.RULES, at = R.discAt || [6, 9];
