@@ -34,7 +34,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   // 3. ряд вассалов: «содержание 1🪙 в ход»
   await p.click('.abar [data-act="drawer"][data-d="regalia"]'); await p.waitForTimeout(500);
   const rows = await p.evaluate(() => [...document.querySelectorAll('.drawer .drow .dlab')].map(x => x.innerText.replace(/\s+/g, ' ')));
-  ok('ряд вассалов: «содержание 1🪙 в ход», лордов — 2🪙, великих лордов — 4🪙', rows.some(x => /Вассал/.test(x) && /содержание 1/.test(x)) && rows.some(x => /Лорд/.test(x) && /содержание 2/.test(x)) && rows.some(x => /Великий лорд/.test(x) && /содержание 4/.test(x)), rows.join(' | '));
+  ok('ряд вассалов: «содержание 1🪙 в ход», лордов — 2🪙, великих лордов — 4🪙', rows.some(x => /Вассал/.test(x) && /содержание 1/.test(x)) && rows.some(x => /Лорд/.test(x) && /содержание 2/.test(x)) && rows.some(x => /Великие лорды/.test(x) && /содержание 4/.test(x)), rows.join(' | '));
   await p.evaluate(() => { const c = document.querySelector('.drawer [data-act="drawer-close"]'); if (c) c.click(); }); await p.waitForTimeout(300);
   // 4. правила игры: содержание всех знамён и замешивание при обновлении ряда
   await p.waitForTimeout(400);
