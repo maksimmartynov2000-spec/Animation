@@ -219,7 +219,7 @@ const startGain = async (S, p) => { const g0 = p.gold; p.turn = fresh(); S.cur =
     const S = mk(), [a] = S.players; S.cur = 0; a.vassals = ['vedana']; est(S, a, 'field', 'mine');
     S.bedaQ = [{ id: 'blight', kind: 'estate', by: 0 }]; await T.resolveBedas(S); ok(a.estates.every(e => !e.ruined), 'Ведана: первая беда от покупки — без вреда');
     ok((S.bedaGone || []).includes('blight'), 'Ведана: беда ушла из игры');
-    S.bedaQ = [{ id: 'blight', kind: 'estate', by: 0 }]; await T.resolveBedas(S); ok(a.estates.some(e => e.ruined), 'Ведана: вторая беда за ход — бьёт');
+    S._bedaDice = [1, 6]; /* вторая беда — кубик (11.24): задаём броски, чтобы била вас */ S.bedaQ = [{ id: 'blight', kind: 'estate', by: 0 }]; await T.resolveBedas(S); ok(a.estates.some(e => e.ruined), 'Ведана: вторая беда за ход — бьёт');
     a.turn = fresh(); S._bedaDice = [1, 6]; S.bedaQ = [{ id: 'blight', kind: 'estate', by: null }]; a.estates.forEach(e => (e.ruined = false)); await T.resolveBedas(S); ok(a.estates.some(e => e.ruined), 'Ведана: беда не от вашей покупки — кубик, у вас меньше — бьёт'); }
   { // Сестра-тень Ветта (чёрная): видит верхние карты колод владений и двора — свойство для интерфейса
     const S = mk(), [a] = S.players; a.vassals = ['vetta']; ok(E.mods(S, a).bedaPeek === 1, 'Ветта: bedaPeek'); eq(B('vetta').needs, 'bad', 'Ветта: нужен модуль «Беды»'); }

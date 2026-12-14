@@ -225,7 +225,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
       eq(E.buysLeft(S, a), E.buysLeft(S0, z) - 1, 'Клевета: на одно действие меньше'); }
     { const S = mk(), [a] = S.players; hit(S, a, 'poisonfeast', 'court'); a.hand = ['tax', 'tax', 'tax', 'tax']; S.cur = 0; await E.startOfTurn(S, a); eq(a.hand.length, 2, 'Отравленный пир: в начале хода сбросили 2'); } }
   { // Знахарка Ведана: раз в ход беда от вашей покупки уходит без вреда
-    const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.turn.buys = 3; a.vassals = ['vedana']; a.gold = 20; S.estateRow = ['field', 'pasture']; S.estateDeck = ['bakery', 'banditpost', 'shop', 'banditpost'];
+    const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.turn.buys = 3; a.vassals = ['vedana']; a.gold = 20; S.estateRow = ['field', 'pasture']; S.estateDeck = ['bakery', 'banditpost', 'shop', 'banditpost']; S._bedaDice = [1, 6]; // вторая беда — кубик: у вас меньше
     await E.buy(S, a, 'estate', 0); ok(a.gold === 17 && b.gold === 22, 'Ведана: из двух бед подряд первая — без вреда, вторая (тот же ход) бьёт'); }
   { // Лукреция: беда от вашей покупки — сопернику на выбор, вам +2🪙
     const S = mk(['tA', 'tB', 'tC']), [a, b, c] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.greats = ['lucrezia']; a.gold = 20; S.estateRow = ['field']; S.estateDeck = ['bakery', 'banditpost'];
@@ -563,8 +563,8 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const curses = (S) => deckOf(S).filter(x => D.ESTATES[x].t === 'bad').length, walls = (S) => deckOf(S).filter(x => x === 'wall').length;
     const has = (S, kind, id) => (kind === 'court' ? courtOf(S) : kind === 'ban' ? bansOf(S) : deckOf(S)).includes(id);
     const sb = MK(['lords', 'great', 'bad']);
-    ok(curses(sb) === 6 && walls(sb) === 3 && has(sb, 'court', 'arson') && !has(sb, 'court', 'blackmailer') && has(sb, 'ban', 'morena') && !has(sb, 'ban', 'maurice') && has(sb, 'ban', 'helga'),
-      'только «Беды»: 6 проклятий (без Пепелища и Реликвии), стена, козни, тёмные знамёна; карт шпионажа нет');
+    ok(curses(sb) === 6 * E.badCopies(sb) && E.badCopies(sb) === 3 && walls(sb) === 3 && has(sb, 'court', 'arson') && !has(sb, 'court', 'blackmailer') && has(sb, 'ban', 'morena') && !has(sb, 'ban', 'maurice') && has(sb, 'ban', 'helga'),
+      'только «Беды»: 6 проклятий по 3 копии (без Пепелища и Реликвии), стена, козни, тёмные знамёна; карт шпионажа нет');
     const ss = MK(['lords', 'great', 'spy']);
     ok(curses(ss) === 0 && walls(ss) === 3 && has(ss, 'court', 'blackmailer') && !has(ss, 'court', 'arson') && has(ss, 'ban', 'maurice') && !has(ss, 'ban', 'morena'),
       'только «Шпионаж»: карты шпионов и их знамёна, стена; ни проклятий, ни козней');

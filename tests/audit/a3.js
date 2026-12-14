@@ -134,10 +134,11 @@ const PER_SPY = ['whisperhouse']; // шпионаж без карты — дох
   R0.provCap = 0;
   // копии: сколько напечатано внизу карты (по умолчанию ×3 у владений и ×2 у карт двора) — столько и в колоде
   { const S = E.newGame({ seed: 5, modules: FULL, players: [{ house: 'tA' }, { house: 'tB' }], first: 0 });
-    const all = [...S.estateDeck, ...S.estateRow];
-    for (const id of ESTS) { const d = D.ESTATES[id]; if (d.house || d.basic || !E.cardOn(S, 'estate', id)) continue; eq(all.filter(x => x === id).length, d.copies || 3, `${id}: копий в колоде`); }
-    const allC = [...S.courtDeck, ...S.courtRow];
-    for (const id of COURT) { const c = D.COURT[id]; if (c.start || c.sig || c.sin || c.rule || !E.cardOn(S, 'court', id)) continue; eq(allC.filter(x => x === id).length, c.copies || 2, `${id}: копий в колоде двора`); } }
+    const gone = [...(S.destroyed || []), ...(S.bedaGone || []), ...(S.bedaQ || []).map(b => b.id)]; // беды из начальной раскладки уходят из игры (11.3)
+    const all = [...S.estateDeck, ...S.estateRow, ...gone.filter(x => D.ESTATES[x])];
+    for (const id of ESTS) { const d = D.ESTATES[id]; if (d.house || d.basic || !E.cardOn(S, 'estate', id)) continue; eq(all.filter(x => x === id).length, (d.copies || 3) * (d.bad ? E.badCopies(S) : 1), `${id}: копий в колоде`); }
+    const allC = [...S.courtDeck, ...S.courtRow, ...gone.filter(x => D.COURT[x])];
+    for (const id of COURT) { const c = D.COURT[id]; if (c.start || c.sig || c.sin || c.rule || !E.cardOn(S, 'court', id)) continue; eq(allC.filter(x => x === id).length, (c.copies || 2) * (c.scheme ? E.badCopies(S) : 1), `${id}: копий в колоде двора`); } }
   // аудит: текст проклятия — что делает беда (было «+0🪙», у Пепелища «стены +-2»)
   for (const id of ESTS.filter(x => D.ESTATES[x].t === 'bad')) { const d = D.ESTATES[id], t = D.estateText(d); ok(t && !/\+0🪙|\+-/.test(t) && d.badText.startsWith(t), `аудит: ${id} — текст «${t}»`); }
   ok(D.ESTATES.ashes.walls == null, 'аудит: у Пепелища нет мёртвого walls: -2');
