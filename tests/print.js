@@ -40,7 +40,7 @@ for (const F of ['A4', 'A3']) { // 11.26: два файла — A4 (8 карт, 
   ok(st('aid').length === 2 && st('aid').every(it => it.n === P.AID_COPIES && P.AID_COPIES === 2), 'памятки: 2 вида, по 2 копии');
 }
 
-// 2. состав — как в игре: все модули (кроме спрятанной «Веры»), бароны и герцоги, 4 игрока
+// 2. состав — как в игре: все модули (кроме спрятанной «Веры»), лорды и великие лорды, 4 игрока
 const mods = [...D.MODULE_PICK.flatMap(k => D.modMembers(k)), 'lords', 'great'];
 const HS = Object.keys(D.HOUSES);
 const BADMAX = E.BAD_COPIES; // беды в наборе — по 3 копии, как в партии (11.26: всегда 3)

@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.26'; // Беды — ровно 3 копии каждой (в игре, правилах и печати), выбора «по 1/2/3» больше нет; печатный набор — два PDF (A4 и A3). Было 11.25: Качество рисунков и надписей (печать и игра): около 70 слабых рисунков заменено, у каждой аномалии и малого открытия — свой, повторов нет; окно рисунка гибкое — фигура видна целиком; значки вместо эмодзи; памятки переписаны; вычитка текстов карт; типографика (предлоги, числа и тире не висят) — на картах, в памятке, правилах и каталоге; названия на плитках не обрезаются; окно беды по сопернику — что стало с ним; лимит index.html 3 МБ
+  const VERSION = '11.27'; // Бароны и герцоги снова лорды и великие лорды (рубашки и значки поменялись местами: великие — корона, лорды — шлем), «Наушник» → «Осведомитель», новая Похоть (любовное зелье), рубашки открытий: малые — оливковая с лупой, большие — медная с компасом. Было 11.26: Беды — ровно 3 копии каждой (в игре, правилах и печати), выбора «по 1/2/3» больше нет; печатный набор — два PDF (A4 и A3). Было 11.25: Качество рисунков и надписей (печать и игра): около 70 слабых рисунков заменено, у каждой аномалии и малого открытия — свой, повторов нет; окно рисунка гибкое — фигура видна целиком; значки вместо эмодзи; памятки переписаны; вычитка текстов карт; типографика (предлоги, числа и тире не висят) — на картах, в памятке, правилах и каталоге; названия на плитках не обрезаются; окно беды по сопернику — что стало с ним; лимит index.html 3 МБ
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -136,7 +136,7 @@
   const hotseat = () => !!S && !guest() && S.players.filter(isLocal).length >= 2;
   const pname = (p) => `${H(p).sigil} ${esc(p.i === ME && !hotseat() ? 'Вы' : H(p).short)}`;
   // ---------- модули: что включено в этой партии (или в настройке, пока партии нет) ----------
-  const MODK = D.MODULE_PICK || D.MODULE_KEYS; // бароны — в основе, «Баланс» убран
+  const MODK = D.MODULE_PICK || D.MODULE_KEYS; // лорды — в основе, «Баланс» убран
   // объединённый модуль («Двор») включён, когда включены все его части
   const setupOn = (k) => D.modMembers(k).every(x => setup.mods.includes(x));
   // 11.25: убранные модули (R.off11 — Твердыни, Придворные) выключены всегда: старые настройки ещё хранят их в списке, и «Памятка» с главного экрана показывала Твердыни
@@ -145,22 +145,22 @@
   const spyModOn = () => modOn('spy') || modOn('bad');
   const fightModOn = () => modOn('sieges') || spyModOn();
   const needOf = (kind, id) => D.NEEDS[kind] && D.NEEDS[kind][id];
-  // нужен модуль: 'a|b' — любой из них, 'a&b' — оба; знамёна баронов и великих — только со своим модулем
+  // нужен модуль: 'a|b' — любой из них, 'a&b' — оба; знамёна лордов и великих — только со своим модулем
   const needMet = (k) => !k || k.split('|').some(x => x.split('&').every(y => modOn(y)));
   const cardOk = (kind, id) => { if (!needMet(needOf(kind, id))) return false; if (kind === 'ban') { const t = D.BAN[id] && D.BAN[id].tier; if (t === 'l' && !modOn('lords')) return false; if (t === 'g' && !modOn('great')) return false; } return true; };
   const houseOk = (h) => { const k = needOf('house', h); return !k || setupOn(k); };
   const availHouses = () => Object.keys(D.HOUSES).filter(houseOk);
-  // длина партии: по баронам и герцогам
+  // длина партии: по лордам и великим лордам
   const lengthOf = (mods) => (mods.includes('great') ? 'long' : mods.includes('lords') ? 'medium' : 'short');
   const presetOf = (mods) => Object.keys(D.PRESETS).find(k => { const a = D.PRESETS[k].modules; return a.length === mods.length && a.every(x => mods.includes(x)); }) || null;
   const needT = (t) => (t === 'v' ? R.needV : t === 'l' ? (modOn('lords') ? R.needL : 0) : t === 'w' ? (modOn('wand') && S.wRow ? R.wandMax || 2 : 0) : (modOn('great') ? R.needG : 0)); // w — странники: не больше 2
   const needL = () => needT('l'), needF = () => needT('g');
   const goalNow = () => needT('v') + needT('l') + needT('g');
-  const goalTxt = () => { const a = [`${R.needV} вассалов`]; if (needL()) a.push(`${needL()} барона`); if (needF()) a.push(`${needF()} герцога`); return a.length > 2 ? `${a[0]}, ${a[1]} и ${a[2]}` : a.join(' и '); };
+  const goalTxt = () => { const a = [`${R.needV} вассалов`]; if (needL()) a.push(`${needL()} лорда`); if (needF()) a.push(`${needF()} великих лорда`); return a.length > 2 ? `${a[0]}, ${a[1]} и ${a[2]}` : a.join(' и '); };
   const tierOf = (id) => (D.BAN[id] ? D.BAN[id].tier : null);
-  const TIER_NAME = { v: 'вассал', l: 'барон', g: 'герцог' };
+  const TIER_NAME = { v: 'вассал', l: 'лорд', g: 'великий лорд' };
   const tierList = (p, t) => (t === 'v' ? p.vassals : t === 'l' ? p.lords : t === 'w' ? (p.wand || []) : p.greats);
-  // «12 знамён: 6 вассалов, 4 барона и 2 герцога»
+  // «12 знамён: 6 вассалов, 4 лорда и 2 великих лорда»
   const goalLine = () => `${D.banners(goalNow())}: ${goalTxt()}`;
   // части объединённых модулей называем общим именем: «Замыслы» и «Придворные» — «Двор»
   const modName = (k) => { const m = D.MODULES[k] || {}; return (D.MODULES[m.member] || m).name || k; };
@@ -533,7 +533,7 @@
         if (R.finishRound && E.meetsGoal(S, S.players[d.p]) && S.winner === null) { tutQueue('finish', { p: d.p }); toast(`🏁 ${d.p === ME ? 'Вы выполнили цель' : `${pname(S.players[d.p])} выполнили цель`}: ${D.banners(E.goal(S))}! Круг доигрывается до конца`, 4600); break; }
         {
           const p = S.players[d.p]; const def = D.BAN[d.id];
-          const what = def.tier === 'v' ? 'вассала' : def.tier === 'l' ? (def.heir ? 'Наследника' : 'барона') : def.tier === 'w' ? 'странника' : 'герцога';
+          const what = def.tier === 'v' ? 'вассала' : def.tier === 'l' ? (def.heir ? 'Наследника' : 'лорда') : def.tier === 'w' ? 'странника' : 'великого лорда';
           if (seeOthers(d.p)) cardPop({ p: d.p, kind: 'ban', id: d.id, jingle: true, title: `Наняли ${what} «${esc(D.regName(def))}» · ${def.tier === 'w' ? `🥾 ${(p.wand || []).length}/${R.wandMax || 2}` : `🚩 ${E.regCount(p)}/${E.goal(S)}`}`, sub: `Даёт им: ${regText(def)}`, to: () => flyTarget(d.p, 'ban', d.id) });
           else { if (music) Music.jingle(true, def.tier === 'v' ? 'vassal' : 'lord', d.id, p.house); drawer = null; flyMine('ban', d.id); }
         }
@@ -940,7 +940,7 @@
   }
   function stepDone() { const r = stepReq; stepReq = null; if (r) { if (r.d && r.d.kind === 'refresh') rfTapped = true; if (sound) Sfx.card(); r.res(); } schedule(); }
   // ↻ обновление рядов: в последний ход круга помечаем крайнюю карту ряда, из которого ещё ничего не взяли, — её замешают в колоду (10.24)
-  const RF_NAME = { estate: 'владений', court: 'двора', hold: 'твердынь', v: 'вассалов', l: 'баронов', g: 'герцогов', w: 'странников' };
+  const RF_NAME = { estate: 'владений', court: 'двора', hold: 'твердынь', v: 'вассалов', l: 'лордов', g: 'великих лордов', w: 'странников' };
   function rfSoon(k) {
     if (!S || S.winner !== null || (stepReq && stepReq.d.kind === 'refresh')) return false;
     if ((S.cur + 1) % S.players.length !== S.first) return false; // не последний ход круга
@@ -1195,9 +1195,9 @@
       case 'raze': return askRaze(p, q);
       case 'sinHire': return askPickBan(p, q, '😈 Гордыня: кого нанять?', () => 'бесплатно и без траты действия');
       case 'summon': return choiceSheet(`😈 Призыв семи грехов: осталось ${D.banners(q.left)}`, '<p class="note">Знамя из ряда — бесплатно и без действия, ряд пополняется после каждого. Выполните цель — победа в конце круга.</p>',
-        [...q.options.map(id => ({ icon: D.SYM[D.BAN[id].dir], value: id, right: D.BAN[id].tier === 'v' ? 'вассал' : D.BAN[id].tier === 'l' ? 'барон' : 'герцог', html: banLine(id) })), { icon: '✋', value: null, html: '<b>Хватит</b>' }]);
-      case 'sinBanner': return choiceSheet('😈 Зависть: какое знамя забрать?', '<p class="note">Знамя лидера переходит к вам бесплатно — вассал, барон или даже герцог.</p>',
-        q.options.map((o, k) => ({ icon: H(S.players[o.i]).sigil, value: k, right: D.BAN[o.id].tier === 'v' ? 'вассал' : D.BAN[o.id].tier === 'l' ? 'барон' : 'герцог', html: `${banLine(o.id)}<br><span class="muted">сейчас у ${esc(E.shortG(S.players[o.i]))}</span>` })));
+        [...q.options.map(id => ({ icon: D.SYM[D.BAN[id].dir], value: id, right: D.BAN[id].tier === 'v' ? 'вассал' : D.BAN[id].tier === 'l' ? 'лорд' : 'великий лорд', html: banLine(id) })), { icon: '✋', value: null, html: '<b>Хватит</b>' }]);
+      case 'sinBanner': return choiceSheet('😈 Зависть: какое знамя забрать?', '<p class="note">Знамя лидера переходит к вам бесплатно — вассал, лорд или даже великий лорд.</p>',
+        q.options.map((o, k) => ({ icon: H(S.players[o.i]).sigil, value: k, right: D.BAN[o.id].tier === 'v' ? 'вассал' : D.BAN[o.id].tier === 'l' ? 'лорд' : 'великий лорд', html: `${banLine(o.id)}<br><span class="muted">сейчас у ${esc(E.shortG(S.players[o.i]))}</span>` })));
       case 'lustTake': return askLustTake(p, q);
       case 'lustFrom': return choiceSheet(`😈 Похоть: итог ${q.total} — откуда ${esc(H(S.players[q.to]).short)} возьмут карту?`, `<p class="note">Соперник вслепую берёт одну вашу карту — она уходит в его сброс. Откуда — решаете вы.</p>`,
         [{ icon: '✋', value: 'hand', right: '', html: `<b>Из руки</b><br><span class="muted">в руке ${D.cards(q.hand)} — какая уйдёт, решит случай</span>` }, { icon: '🂠', value: 'discard', right: '', html: `<b>Из сброса</b><br><span class="muted">в сбросе ${D.cards(q.discard)}, с сыгранными в этот ход</span>` }]);
@@ -1219,14 +1219,14 @@
   // после найма: знамя — счёт к цели; странник — сколько их из двух (11.2)
   const hiredNote = (p, id, html) => { const b = D.BAN[id], n = html ? esc(D.regName(b)) : D.regName(b); return b.tier === 'w' ? `🥾 «${n}» теперь с вами — странников ${(p.wand || []).length} из ${R.wandMax || 2}` : `🚩 «${n}» теперь с вами — знамён ${E.regCount(p)} из ${E.goal(S)}`; };
   const banLine = (id) => { const b = D.BAN[id]; return `<b>${esc(D.regName(b))}</b><br><span class="muted">${esc(b.text)}</span>`; };
-  // содержание знамён (v10.24: вассалы, бароны, герцоги): золота не хватает — кого оставить (остальные уйдут и замешаются в свои колоды)
+  // содержание знамён (v10.24: вассалы, лорды, великие лорды): золота не хватает — кого оставить (остальные уйдут и замешаются в свои колоды)
   function askUpkeep(p, q) {
     const uc = (id) => (q.costs && q.costs[id] != null ? q.costs[id] : D.BAN[id].upkeep); // чудо «Верность до гроба»: по 1🪙
     return new Promise(res => {
       let keep = [];
       const cost = () => keep.reduce((s, id) => s + uc(id), 0) + (keep.length ? (q.extra || 0) : 0);
       const list = () => q.options.map(id => `<button class="opt" data-id="${id}"><span class="big">${keep.includes(id) ? '☑️' : '⬜'}</span><span>${banLine(id)}</span><span class="r">${uc(id)}🪙</span></button>`).join('');
-      const body = `<p class="note">Содержание знамён платится первым делом: вассал ${R.vassalUpkeep}🪙, барон ${R.lordUpkeep}🪙, герцог ${R.greatUpkeep}🪙${(p.wand || []).length ? ', странник — как на карте' : ''}. У вас ${q.gold}🪙 — на всех не хватает${q.extra ? ` (ещё ${q.extra}🪙 — смута)` : ''}. Отметьте, кого оставить; остальные уйдут — их замешают в свои колоды.</p><div class="optlist">${list()}</div><div class="acts"><button class="btn primary wide" data-ok>Оставить · ${cost()}🪙</button></div>`;
+      const body = `<p class="note">Содержание знамён платится первым делом: вассал ${R.vassalUpkeep}🪙, лорд ${R.lordUpkeep}🪙, великий лорд ${R.greatUpkeep}🪙${(p.wand || []).length ? ', странник — как на карте' : ''}. У вас ${q.gold}🪙 — на всех не хватает${q.extra ? ` (ещё ${q.extra}🪙 — смута)` : ''}. Отметьте, кого оставить; остальные уйдут — их замешают в свои колоды.</p><div class="optlist">${list()}</div><div class="acts"><button class="btn primary wide" data-ok>Оставить · ${cost()}🪙</button></div>`;
       const sh = openSheet({ title: '🪙 Содержание знамён', body, dismiss: false });
       sh.el.addEventListener('click', (e) => {
         const b = e.target.closest('[data-id]');
@@ -1386,7 +1386,7 @@
     }
     const mb = E.mods(S, p).stealBonus || 0;
     const steal = (n, g) => `украдёте ${Math.min(n + mb, g)}🪙${g < n + mb ? ` (у них всего ${g}🪙)` : ''}`;
-    const EFF = { grab: 'перехватить карту из сброса', burn: `сжечь ${D.cards(q.param)} из сброса`, poach: 'переманить вассала', distract: 'отвлечь барона', riot: `смута: содержание +${q.param}🪙`, lock: 'лишить найма на ход', tax: `смута: ${q.param}🪙 за каждое знамя`, arson: `поджог: −${q.param}🪙`, denounce: `донос: ${D.cards(q.param)} из руки — в сброс`, slander: 'клевета: ход без покупки карт двора', feast: `отравленный пир: карта из руки и −${q.param}🪙` };
+    const EFF = { grab: 'перехватить карту из сброса', burn: `сжечь ${D.cards(q.param)} из сброса`, poach: 'переманить вассала', distract: 'отвлечь лорда', riot: `смута: содержание +${q.param}🪙`, lock: 'лишить найма на ход', tax: `смута: ${q.param}🪙 за каждое знамя`, arson: `поджог: −${q.param}🪙`, denounce: `донос: ${D.cards(q.param)} из руки — в сброс`, slander: 'клевета: ход без покупки карт двора', feast: `отравленный пир: карта из руки и −${q.param}🪙` };
     const eff = q.effect === 'steal' ? `украсть ${q.param + mb}🪙` : q.effect === 'sabotage' ? (modOn('seats') ? 'сорвать замысел или устроить опалу' : 'сорвать замысел') : EFF[q.effect] || `забрать владение до ${q.param}🪙`;
     const opts = q.options.map(o => {
       const t = S.players[o.i];
@@ -1397,8 +1397,8 @@
       else if (q.effect === 'grab') gain = t.discard.length ? `карта из их сброса (там ${t.discard.length})` : 'сброс пуст — взять нечего';
       else if (q.effect === 'burn') gain = t.discard.length ? `сгорят ${Math.min(q.param, t.discard.length)} из их сброса` : 'сброс пуст — жечь нечего';
       else if (q.effect === 'poach') { const pr = (id) => (R.poachHalf ? Math.ceil(D.BAN[id].cost / 2) : D.BAN[id].cost); const ok = p.vassals.length < R.needV && t.vassals.some(id => pr(id) <= p.gold); gain = ok ? `вассал на выбор (у них ${t.vassals.length}), вы платите ${R.poachHalf ? 'в банк половину цены' : 'им его цену'}` : 'переманить некого'; }
-      else if (q.effect === 'distract') gain = t.lords.length ? `один их барон не действует их ход` : 'баронов нет — отвлекать некого';
-      else if (q.effect === 'riot') gain = t.greats.length ? `содержание их герцогов +${q.param}🪙 в их ход` : 'герцогов нет — смута ничего не даст';
+      else if (q.effect === 'distract') gain = t.lords.length ? `один их лорд не действует их ход` : 'лордов нет — отвлекать некого';
+      else if (q.effect === 'riot') gain = t.greats.length ? `содержание их великих лордов +${q.param}🪙 в их ход` : 'великих лордов нет — смута ничего не даст';
       else if (q.effect === 'lock') gain = 'в свой следующий ход они не нанимают знамён';
       else if (q.effect === 'arson') gain = g ? `они теряют ${Math.min(q.param, g)}🪙` : 'у них нет золота — терять нечего';
       else if (q.effect === 'denounce') gain = t.hand.length ? `${D.cards(Math.min(q.param, t.hand.length))} из их руки — в сброс, наугад` : 'рука пуста — сбрасывать нечего';
@@ -1450,9 +1450,9 @@
     const how = q.card && D.COURT[q.card] ? `карта «${esc(D.COURT[q.card].name)}»` : q.src ? `«${esc(q.src)}»` : 'шпион';
     const WHAT = {
       estate: (n) => `заберут одно ваше владение до ${n}🪙`, steal: (n) => `украдут ${Math.min(n + sb, p.gold)}🪙`,
-      poach: () => 'переманят вашего вассала (заплатив вам его цену)', distract: () => 'один ваш барон не будет действовать до конца вашего следующего хода',
+      poach: () => 'переманят вашего вассала (заплатив вам его цену)', distract: () => 'один ваш лорд не будет действовать до конца вашего следующего хода',
       lock: () => 'в свой следующий ход вы не сможете нанимать знамёна', tax: (n) => `вы отдадите в банк ${Math.min(p.gold, n * reg)}🪙 — по ${n}🪙 за каждое ваше знамя`,
-      riot: (n) => `в ваш следующий ход содержание герцогов на ${n}🪙 дороже`, sabotage: () => 'сорвут ваш замысел или прогонят придворного',
+      riot: (n) => `в ваш следующий ход содержание великих лордов на ${n}🪙 дороже`, sabotage: () => 'сорвут ваш замысел или прогонят придворного',
       grab: () => 'заберут карту из вашего сброса', burn: (n) => `сожгут ${D.cards(n)} из вашего сброса`, arson: (n) => `вы потеряете ${Math.min(n, p.gold)}🪙`,
       denounce: (n) => `вы сбросите ${D.cards(n)} из руки — наугад`, slander: () => 'в свой следующий ход вы не купите карты двора',
       feast: (n) => `вы сбросите случайную карту из руки и потеряете ${n}🪙`, handCard: () => 'заберут случайную карту из вашей руки' };
@@ -2011,7 +2011,7 @@
     ['attack', (p, my) => my && p.hand.some(id => D.COURT[id].fx.some(op => ['siege', 'raze', 'spy', 'plant'].includes(op[0]))) && { title: 'Карта нападения', text: `${ATTACK_RULE('war')} Перед выбором цели игра покажет шанс успеха.`, focus: 'hand' }],
     ['retire', (p, my) => my && R.retire !== false && S.tut.turns === 2 && !p.turn.retired && p.hand.includes('tax') && { title: 'Отставка', text: R.retireTo === 'discard' ? `Раз в ход, не тратя действие, можно сбросить карту и взять ${R.retireDraw || 2}: нажмите на карту → «Отставка». Обычно сбрасывают «Подать».` : 'Раз в ход можно убрать карту из игры и взять новую: нажмите на карту → «Отставка». Обычно убирают «Подать».', focus: 'hand' }],
     ['hact', (p, my) => my && S.tut.turns >= 2 && hactOf(p) && !E.houseActBlock(S, p) && { title: 'Способность Дома', text: `Печать ✦ рядом с гербом — способность вашего Дома «${esc(hactOf(p).name)}»: ${esc(D.fxText(hactOf(p).fx))}. Раз в ход, за ${hactOf(p).cost}🪙, действие не тратится.`, focus: 'hact' }], // 11.5
-    ['lords', (p) => modOn('lords') && p.vassals.length >= 3 && !p.lords.length && { title: 'Не забудьте баронов', text: `Для победы нужно ${R.needL} барона. Они дороже вассалов, но меняют правила лично для вас. Ряд баронов — в «Знамёнах».`, focus: 'tab-regalia' }],
+    ['lords', (p) => modOn('lords') && p.vassals.length >= 3 && !p.lords.length && { title: 'Не забудьте лордов', text: `Для победы нужно ${R.needL} лорда. Они дороже вассалов, но меняют правила лично для вас. Ряд лордов — в «Знамёнах».`, focus: 'tab-regalia' }],
     ['faith', (p, my) => my && modOn('faith') && !p.faiths.length && (S.faithRow || []).some(f => !E.canAdopt(S, p, f)) && { title: 'Можно принять веру', text: 'Значков хватает: ряд «Вера» — в «Знамёнах». Вера бесплатна: даёт благо и запрет.', focus: 'tab-regalia' }],
     ['done', (p, my) => my && S.tut.turns >= 3 && !p.turn.rolled && { title: 'Основы вы знаете', text: `Дальше подсказки — только при новых событиях. Выключить их можно в меню ☰.${MODK.some(k => !modOn(k)) ? ' Освоитесь — попробуйте партию с модулями.' : ''}` }],
     // 11.6: бонус провинции — после пошаговых ходов, когда у игрока уже есть провинция с бонусом
@@ -2792,7 +2792,7 @@
   }
   // 11.25: флажкам знамён на своей планке бывает тесно (длинная партия на телефоне, рядом встала монета дохода) — раньше они
   // наезжали на «Двор» и уходили за экран. Вид выбирает сама вёрстка по свободному месту (@container, обёртка .pipz):
-  // места хватает — строка флажков с подписью; меньше — две строки без подписи (вассалы / бароны и герцоги); ещё меньше — счётчик «n/g».
+  // места хватает — строка флажков с подписью; меньше — две строки без подписи (вассалы / лорды и великие лорды); ещё меньше — счётчик «n/g».
   // Пороги зависят от числа флажков в партии, поэтому правила пишутся здесь (ширины — как в board.css: флажки не уже 5, 6 и 7 px, зазор 3, черта 5).
   // У соперника (обёртка .who, @container fpip) флажки под именем: помещаются в строку — флажки, нет — счётчик «n/g» (раньше строка ехала под его золото и карты).
   let pipCssKey = '';
@@ -3051,7 +3051,7 @@
   // шрифт названия уменьшается ровно настолько, чтобы слово влезло (--nk). Таблицу считает node tests/fit.js --write, проверяет tests/cardfit.js.
   // Одно очень длинное слово переносится по мягкому переносу (NM_SHY) — иначе его пришлось бы уменьшать на треть
   const NM_SHY = { 'Церемониймейстер': 'Церемоний\u00adмейстер' };
-  const NM_FIT = {"Слепая прорицательница":0.72,"Пристань контрабандистов":0.75,"Лукреция Отравительница":0.77,"Странствующий рыцарь":0.78,"Контрабандист":0.84,"Хаген Железнобокий":0.85,"Хлеботорговец":0.85,"Алхимическая лаборатория":0.88,"Отравленный пир":0.91,"Звездочётная башня":0.92,"Поджигатели":0.92,"Корабельный лес":0.93,"Архиепископ Григорий":0.95,"Виноградник":0.95,"Гуго Неутомимый":0.95,"Разбойничий стан":0.95,"Королевский сад":0.96,"Подкопщики":0.96,"Аптекарский огород":0.97,"Ярмарочный староста":0.97,"Королевская житница":0.98,"Королевская канцелярия":0.98,"Королевская Лилия":0.98,"Королевская милость":0.98,"Чревоугодие":0.98,"Перекупщик":0.99};
+  const NM_FIT = {"Слепая прорицательница":0.72,"Пристань контрабандистов":0.75,"Лукреция Отравительница":0.77,"Странствующий рыцарь":0.78,"Контрабандист":0.84,"Хаген Железнобокий":0.85,"Хлеботорговец":0.85,"Осведомитель":0.87,"Алхимическая лаборатория":0.88,"Отравленный пир":0.91,"Звездочётная башня":0.92,"Поджигатели":0.92,"Корабельный лес":0.93,"Архиепископ Григорий":0.95,"Виноградник":0.95,"Гуго Неутомимый":0.95,"Разбойничий стан":0.95,"Королевский сад":0.96,"Подкопщики":0.96,"Аптекарский огород":0.97,"Ярмарочный староста":0.97,"Королевская житница":0.98,"Королевская канцелярия":0.98,"Королевская Лилия":0.98,"Королевская милость":0.98,"Чревоугодие":0.98,"Перекупщик":0.99};
   const nmSpan = (nm) => `<span class="nm"${NM_FIT[nm] ? ` style="--nk:${NM_FIT[nm]}"` : ''}>${esc(NM_SHY[nm] || nm)}</span>`;
   // 11.25: строка эффектов внизу плитки с тремя-четырьмя значками («осада +2⚔ · осада +1🪙») была на 2–10 px шире плитки и срезалась
   // по краям — такая строка набирается мельче (проверяет tests/cardfit.js)
@@ -3461,19 +3461,19 @@
       const cards = ids.map((id, k) => { const m = rfMark(t, k) || {}; const fd = dealOf(fg[k]); if (fd != null) dealing = true; return `<div class="mslot">${mcard('ban', id, { o: p.i, cls: [m.cls || '', done ? 'dim' : '', fd != null ? 'deal' : ''].join(' ').trim(), badge: m.badge ? `<span class="tag rf">${m.act ? '↻ в колоду' : '↻ уйдёт'}</span>` : '', act: m.act, fd })}${done ? '' : hire(id)}</div>`; }).join('')
         + (t === 'l' && p.heir && !done ? `<div class="mslot">${mcard('ban', p.heir, { o: p.i, cls: 'mine' })}${hire(p.heir)}</div>` : '')
         + (!WATCH && !done && E.mods(S, p).deckTop && E.deckTopOf(deck) ? `<div class="mslot">${mcard('ban', E.deckTopOf(deck), { o: p.i, cls: 'seer', badge: '<span class="tag eye">👁 верх колоды</span>' })}${hire(E.deckTopOf(deck))}</div>` : ''); // чудо «Ясновидение»
-      const ups = [...new Set(ids.concat(t === 'l' && p.heir ? [p.heir] : []).map(id => E.upkeepCost(p, id)))].filter(Boolean).sort((a, b) => a - b); // v10.27: своё содержание (Аделард — бароны и герцоги по 1🪙); 11.25: по возрастанию
+      const ups = [...new Set(ids.concat(t === 'l' && p.heir ? [p.heir] : []).map(id => E.upkeepCost(p, id)))].filter(Boolean).sort((a, b) => a - b); // v10.27: своё содержание (Аделард — лорды и великие лорды по 1🪙); 11.25: по возрастанию
       const sub = t === 'w' ? `у вас ${have} из ${need} · для победы не считаются${ups.length ? ` · содержание ${ups.join(', ')}${gico('gold')}` : ''}` : done ? `у вас уже ${have} из ${need}` : `у вас ${have} из ${need}${ups.length ? ` · содержание ${ups.join('–')}${gico('gold')} в ход` : ''}${rfNow(t) ? ' · ↻ обновляется' : rfSoon(t) ? ' · ↻ крайняя уйдёт' : ''}`;
       return `<div class="drow"><div class="dlab"><span class="dk">в колоде ${(deck || []).length}</span><b>${title}</b> <span>${sub}</span></div><div class="dcards">${cards || '<span class="mmeta">ряд пуст</span>'}</div></div>`;
     };
     let out = '';
     if (my && cuOn(p)) out += `<div class="cubox2"><b>Догоняющий наём:</b> ${cuWhy(p, true)} — в этот ход можно нанять ещё одного вассала без действия. <button class="link" data-act="cu-why">Почему?</button></div>`;
     if (!panel || panel.extra) { const pr = E.prod(S, p); out += `<div class="symline"><em>Ваши значки:</em>${SYMS5.map(s => `<button class="sy1${pr[s] ? '' : ' no'}" data-act="res" data-s="${s}" data-i="${p.i}" aria-label="${esc(D.SYM_NAME[s])}: ${pr[s]}">${gico(s)}<b>${pr[s]}</b></button>`).join('')}</div>`; }
-    out += block('v', 'Вассалы', S.vRow, S.vDeck) + block('l', 'Бароны', S.lRow, S.lDeck) + block('g', 'Герцоги', S.gRow, S.gDeck);
+    out += block('v', 'Вассалы', S.vRow, S.vDeck) + block('l', 'Лорды', S.lRow, S.lDeck) + block('g', 'Великие лорды', S.gRow, S.gDeck);
     out += block('w', 'Странники', S.wRow, S.wDeck); // 11.2: модуль «Странники»
     if (modOn('faith')) out += faithRow(p, my);
     if (dealing) dealSoon();
     if (panel) return drawerHead('Знамёна', p, panelSub(p, `${E.regCount(p)} из ${E.goal(S)}`), true) + `<div class="dbody ${panel.cls}">${out}</div>`;
-    return drawerHead('Знамёна', p, `${window.innerWidth < 360 ? '' : `${E.regCount(p)} из ${E.goal(S)} · `}${turnSub(p, 1)}`) + `<div class="dbody">${out}<p class="dnote">Нужно ${goalTxt()}. Наём тратит действие, цена — на карте.${needT('w') ? ` Странники — не знамёна: для победы не считаются, у вас их не больше ${R.wandMax || 2}.` : ''}${needT('l') && p.heir ? ' Карта в золотой рамке — ваш Наследник: он есть только у вас и считается бароном.' : ''}</p></div>`;
+    return drawerHead('Знамёна', p, `${window.innerWidth < 360 ? '' : `${E.regCount(p)} из ${E.goal(S)} · `}${turnSub(p, 1)}`) + `<div class="dbody">${out}<p class="dnote">Нужно ${goalTxt()}. Наём тратит действие, цена — на карте.${needT('w') ? ` Странники — не знамёна: для победы не считаются, у вас их не больше ${R.wandMax || 2}.` : ''}${needT('l') && p.heir ? ' Карта в золотой рамке — ваш Наследник: он есть только у вас и считается лордом.' : ''}</p></div>`;
   }
   // 11.4: условие веры коротко — «🟦 2/3», «12🪙», «😈»
   function reqShort(F, r) {
@@ -4150,7 +4150,7 @@
     if (modOn('plots') && qm.plotProtect) prot.push(`их замыслы нельзя сорвать — «${E.modSources(S, q, 'plotProtect').map(esc).join('», «')}»`);
     const body = `${lastRec && lastRec.p === i && i !== ME ? recHtml(true) : ''}<p class="muted" style="margin:0">${H(q).about}</p><p class="note">${D.houseAbility(q.house, modOn)}</p>${prot.length && q.i !== ME ? `<p class="note warn">🛡 Защита: ${prot.join('; ')}.</p>` : ''}
       <dl class="kv"><dt>Золото</dt><dd>${shownGold(q)}🪙${E.upkeepOf(q) ? ` · содержание ${E.upkeepOf(q)}🪙 в ход` : ''}</dd><dt>Значки</dt><dd>${SYMS5.map(s => `<button class="rsb" data-act="res" data-s="${s}" data-i="${q.i}">${D.SYM[s]} ${pr[s]}</button>`).join(' ')}${modOn('sieges') ? ` <button class="rsb" data-act="res" data-s="walls" data-i="${q.i}">🧱 ${E.walls(S, q)}</button>` : ''}</dd>${modOn('faith') ? `<dt>Вера</dt><dd>${(q.faiths || []).map(f => `${D.FAITHS[f].icon} ${esc(D.FAITHS[f].name)}`).join(', ') || 'нет'}</dd>` : ''}<dt>Карты</dt><dd>в руке ${q.hand.length}, всего ${q.deck.length + q.discard.length + q.hand.length + q.inPlay.length}</dd>${modOn('plots') ? `<dt>Замыслы</dt><dd>${q.plots.length ? (q.i === ME && !WATCH ? q.plots.map(pl => pl.kind === 'dice' ? `🎲 на ${pl.nums.join(', ')}` : '⏳').join(', ') : `${q.plots.length} рубашкой вверх — какие, не видно`) : 'нет'}</dd>` : ''}${R.provCap ? `<dt>Провинции</dt><dd>${provGroups(q).map(g => provTxt(g)).join(', ') || 'нет'}</dd>${S.disc && q.disc ? `<dt>Открытия</dt><dd>${E.discOf(q).map(id => `${D.DISC[id].icon} ${esc(D.DISC[id].name)} — ${esc(D.DISC[id].text.replace(/^./, x => x.toLowerCase()))}`).join('<br>') || 'пока нет'}</dd>` : ''}` : ''}</dl>
-      <div class="sec-h"><h3>Знамёна ${E.regCount(q)}/${E.goal(S)}</h3><span>вассалов ${q.vassals.length}${needL() ? `, баронов ${q.lords.length}` : ''}${needF() ? `, герцогов ${q.greats.length}` : ''}</span></div><div class="pgrid mini">${E.allBans(q).map(id => pcard('ban', id, { o: q.i, st: 'built', cls: 'built', badge: q.distracted && q.distracted.id === id ? '<span class="pcb tag">отвлечён</span>' : '<span class="pcb own">🚩</span>' })).join('')}${q.heir ? pcard('ban', q.heir, { o: q.i, cls: 'dim', badge: '<span class="pcb tag">Наследник ждёт</span>' }) : ''}</div>
+      <div class="sec-h"><h3>Знамёна ${E.regCount(q)}/${E.goal(S)}</h3><span>вассалов ${q.vassals.length}${needL() ? `, лордов ${q.lords.length}` : ''}${needF() ? `, великих лордов ${q.greats.length}` : ''}</span></div><div class="pgrid mini">${E.allBans(q).map(id => pcard('ban', id, { o: q.i, st: 'built', cls: 'built', badge: q.distracted && q.distracted.id === id ? '<span class="pcb tag">отвлечён</span>' : '<span class="pcb own">🚩</span>' })).join('')}${q.heir ? pcard('ban', q.heir, { o: q.i, cls: 'dim', badge: '<span class="pcb tag">Наследник ждёт</span>' }) : ''}</div>
       ${(q.wand || []).length ? `<div class="sec-h"><h3>Странники</h3><span>${q.wand.length}/${R.wandMax || 2}</span></div><div class="pgrid mini">${q.wand.map(id => pcard('ban', id, { o: q.i, st: 'built', cls: 'built' })).join('')}</div>` : ''}
       <div class="sec-h"><h3>Владения</h3><span>${q.estates.length}</span></div><div class="pgrid mini">${estStacks(q.estates, hit).map(g => stackCard(g, q.i)).join('')}</div>
       ${seatsHtml(q, false)}
@@ -4548,15 +4548,15 @@
     b += `<h3>Цель</h3><p>Первым собрать ${goalLine()}. Когда кто-то выполнил цель, круг доигрывается до конца — у всех поровну ходов. Побеждает тот, у кого цель выполнена в конце круга; если таких несколько — у кого больше золота, а при равном золоте — у кого больше владений. Если за ${R.maxRounds} кругов цель так никто и не выполнил, побеждает тот, у кого больше знамён (при равенстве — больше золота).</p>`;
     b += `<h3>Подготовка</h3><ul>
       <li>За престол борются 2–${R.maxPlayers} Дома. У каждого — три стартовых владения своего Дома; стартовое золото (${Math.min(...golds)}–${Math.max(...golds)}🪙, указано при выборе Дома${R.seatGold ? `; кто ходит не первым — ещё +${R.seatGold}🪙` : ''}); колода — ${R.startTax}× Подать и карты Дома: ${esc(D.COURT.collector.name)}, две фамильные карты и фамильный придворный${(() => { const no = Object.values(D.HOUSES).filter(x => x.deck && x.deck.length > 1 && !x.courtier).map(x => x.gen); return no.length ? ` (у ${no.join(' и ')} его нет)` : ''; })()}, в руке ${R.hand}.${on('lords') ? ' Наследник Дома лежит рядом с картой Дома.' : ''}</li>
-      <li>Рынок: открыты ${R.estateRow} владения и ${R.courtRow} карты двора. Знамёна: ряд из ${R.vRow} вассалов${on('lords') ? `, ${R.lRow} баронов` : ''}${on('great') ? `, ${R.gRow} герцогов` : ''} — каждый из своей колоды.</li></ul>`;
+      <li>Рынок: открыты ${R.estateRow} владения и ${R.courtRow} карты двора. Знамёна: ряд из ${R.vRow} вассалов${on('lords') ? `, ${R.lRow} лордов` : ''}${on('great') ? `, ${R.gRow} великих лордов` : ''} — каждый из своей колоды.</li></ul>`;
     // аудит: «Карта беды уходит из игры» при отставке — только до 11.3: беды открываются на рынке и в руку не попадают (bedaOnReveal)
     b += `<h3>Ход</h3><ol>
-      <li><b>Содержание:</b> первым делом заплатите за знамёна — вассал ${R.vassalUpkeep}🪙${on('lords') ? `, барон ${R.lordUpkeep}🪙` : ''}${on('great') ? `, герцог ${R.greatUpkeep}🪙` : ''}. Не хватает — выберите, кого оставить; остальные уходят, их замешивают в свои колоды.</li>
+      <li><b>Содержание:</b> первым делом заплатите за знамёна — вассал ${R.vassalUpkeep}🪙${on('lords') ? `, лорд ${R.lordUpkeep}🪙` : ''}${on('great') ? `, великий лорд ${R.greatUpkeep}🪙` : ''}. Не хватает — выберите, кого оставить; остальные уходят, их замешивают в свои колоды.</li>
       <li><b>Доход начала хода</b> от свойств знамён и Дома${R.faithStep ? ' и 🕯 Подаяния' : ''}.</li>
       <li><b>Карты двора</b> из руки можно играть до броска и после, сколько угодно. Сыгранная карта сразу уходит в ваш сброс. <b>Отставка:</b> ${R.retireTo === 'discard' ? `раз в ход, не тратя действие, сбросьте одну карту руки и возьмите ${R.retireDraw || 2} из колоды.${R.badOnce && !R.bedaOnReveal ? ' Карта беды при этом уходит из игры.' : ''}` : 'раз в ход уберите из игры одну карту руки и возьмите новую из колоды.'}</li>
       <li><b>Бросок:</b> 1 или 2 кубика — на выбор, с начала партии. Бросок обязателен.</li>
       <li><b>Доход по кубику:</b> сначала 🟥 Набеги соперников, потом 🟦 Земли у всех и 🟩 Ремёсла у вас${on('holds') ? ', потом ваши 🟪 Твердыни' : ''}. Владение в руинах в этот раз не платит, а отстраивается.</li>
-      <li><b>Действие:</b> одно за ход — купить карту на рынке или нанять знамя. Некоторые карты и бароны дают ещё действие.${on('great') ? ` В длинной партии (с герцогами) раз в ход можно купить <b>второе действие</b> за ${R.extraAction}🪙.` : ''} <b>Ярмарка</b> — покупка на рынке, которая действие не тратит: её дают некоторые бароны (и Наследница Оленей), карты и открытия.</li>
+      <li><b>Действие:</b> одно за ход — купить карту на рынке или нанять знамя. Некоторые карты и лорды дают ещё действие.${on('great') ? ` В длинной партии (с великими лордами) раз в ход можно купить <b>второе действие</b> за ${R.extraAction}🪙.` : ''} <b>Ярмарка</b> — покупка на рынке, которая действие не тратит: её дают некоторые лорды (и Наследница Оленей), карты и открытия.</li>
       <li><b>Конец:</b> остаток руки — в сброс, берёте ${R.hand} новые карты. Колода кончилась — перемешайте сброс; посреди хода карты, сыгранные в этот ход, в замес не идут.</li></ol>${R.gainTo === 'deck' ? '<p><b>Три стопки двора:</b> колода, сброс и ушедшие из игры. Купленные и полученные карты двора сразу замешиваются в колоду — их можно взять уже в этот ход.</p>' : ''}`;
     b += `<h3>Владения</h3><ul>
       <li>🟦 <b>Земля</b> — доход в ход любого игрока.</li><li>🟩 <b>Ремесло</b> — доход в ваш ход.</li>
@@ -4572,7 +4572,7 @@
       ${on('sieges') || on('spy') || on('bad') ? `<li>${on('sieges') ? '⚔️ — сила нападения' : ''}${on('sieges') && (on('spy') || on('bad')) ? ', ' : ''}${on('spy') || on('bad') ? '🔗 — сила шпионажа и стража' : ''}.</li>` : ''}</ul>`;
     b += `<h3>Знамёна</h3><ul>
       <li><b>Цена — только золото</b>, напечатанная на карте; наём — действие хода.</li>
-      <li><b>Вассалы</b> помогают зарабатывать (содержание ${R.vassalUpkeep}🪙 в ход). ${on('lords') ? `<b>Бароны</b> дороже и меняют правила лично для вас; ${on('seats') ? 'каждый даёт ещё место при дворе. ' : ''}Наследник Дома — ваш личный барон.` : ''}${on('great') ? ' <b>Герцоги</b> — власть над столом, но содержание каждый ход.' : ''}</li>${on('wand') ? `
+      <li><b>Вассалы</b> помогают зарабатывать (содержание ${R.vassalUpkeep}🪙 в ход). ${on('lords') ? `<b>Лорды</b> дороже и меняют правила лично для вас; ${on('seats') ? 'каждый даёт ещё место при дворе. ' : ''}Наследник Дома — ваш личный лорд.` : ''}${on('great') ? ' <b>Великие лорды</b> — власть над столом, но содержание каждый ход.' : ''}</li>${on('wand') ? `
       <li><b>Странники</b> (модуль «Странники»): свой ряд из ${R.wRow}, наём — действие, у вас не больше ${R.wandMax}. Содержание — на карте (1–4🪙); нечем платить — уходит в колоду странников. Для победы не считаются.</li>` : ''}
       <li>Любой ряд (рынка и знамён), из которого за круг ничего не взяли, в начале нового круга обновляется: крайнюю карту замешивают в колоду, колоду перемешивают.</li>${R.catchupGap ? `
       <li><b>Догоняющий наём.</b> Если в начале круга у лидера ${E.cuFrom(S)}+ знамён, каждый, у кого знамён меньше, в этом круге может нанять ещё одного вассала — сверх действия.${on('balance') ? ' В этой партии вместо него — Зависть и Поддержка (модуль «Баланс»).' : ''}</li>` : ''}</ul>`;
@@ -4610,12 +4610,12 @@
       + (k === 'bad' && modOn(k) ? ` Каждой беды — ${BAD_WORD[S ? E.badCopies(S) : E.BAD_COPIES] || BAD_WORD[1]}.` : ''); // 11.24
     openPage({ title: `${pg.icon} ${pg.name}`, body: readHTML(`<div class="rules"><p class="note">${st}</p>${pg.html}</div>`) });
   }
-  // «Все карты»: весь набор, как в печати. Фильтр — по наборам: основа, модули и герцоги включаются по отдельности (v10.13).
+  // «Все карты»: весь набор, как в печати. Фильтр — по наборам: основа, модули и великие лорды включаются по отдельности (v10.13).
   // catSel: null — весь набор (карты выключенных в партии модулей помечены), Set наборов ('base', модули, 'great') — только они.
   // Карта видна, если все её наборы отмечены: карта Бед — при «Бедах», карта «Беды + Вера» — когда отмечены обе.
   let catSel = null;
   // v10.25: Осады, Шпионаж, Беды и Твердыни — отдельные модули и отдельные кнопки фильтра
-  const CAT_SETS = () => [['base', '🏰', 'Основа'], ...MODK.map(k => [k, D.MODULES[k].icon, D.MODULES[k].short || D.MODULES[k].name]), ['great', D.MODULES.great.icon, 'Герцоги']];
+  const CAT_SETS = () => [['base', '🏰', 'Основа'], ...MODK.map(k => [k, D.MODULES[k].icon, D.MODULES[k].short || D.MODULES[k].name]), ['great', D.MODULES.great.icon, 'Великие лорды']];
   const gameSets = () => new Set(['base', ...CAT_SETS().map(([k]) => k).filter(k => k !== 'base' && k !== 'great' && modOn(k)), ...(modOn('great') ? ['great'] : [])]);
   // фильтры внутри вкладок: тип владения, роль карты двора, уровень знамени и направление (значок)
   const catSub = { estates: 'all', court: 'all', bans: 'all' };
@@ -4624,7 +4624,7 @@
   const SUBS = {
     estates: [['all', 'Все'], ['land', '🟦 Земли'], ['craft', '🟩 Ремёсла'], ['raid', '🟥 Набеги'], ...((R.off11 || []).includes('holds') ? [] : [['hold', '🟪 Твердыни']]), ['other', 'Стены и проклятия']], // 11.25: без кнопки убранного модуля
     court: [['all', 'Все'], ['merchant', '⚖️ Купцы'], ['scholar', '📜 Учёные'], ['knight', '⚔️ Рыцари'], ['spy', '🔗 Шпионы'], ['priest', '🕯 Жрецы'], ['scheme', '☠ Козни'], ['sin', '😈 Грехи']],
-    bans: [['all', 'Все'], ['v', 'Вассалы'], ['l', 'Бароны'], ['g', 'Герцоги'], ['w', '🥾 Странники']],
+    bans: [['all', 'Все'], ['v', 'Вассалы'], ['l', 'Лорды'], ['g', 'Великие лорды'], ['w', '🥾 Странники']],
   };
   const DIRS5 = [['all', 'Любое'], ['trade', '⚖️'], ['sci', '📜'], ['war', '⚔️'], ['int', '🔗'], ['faith', '🕯']];
   const subRow = (w) => {
@@ -4849,7 +4849,7 @@
         const mods = Object.entries(c.mods || {}).filter(([k]) => CSET.MODS[k] && CSET.MODS[k].pick), other = Object.keys(c.mods || {}).filter(k => !(CSET.MODS[k] && CSET.MODS[k].pick));
         const modOpts = Object.keys(CSET.MODS).filter(k => CSET.MODS[k].pick).map(k => [k, (CSET.modText(k, 1) || k).replace(/^./, x => x.toUpperCase()).slice(0, 60)]).sort((a, b) => a[1].localeCompare(b[1], 'ru'));
         form += csF('Титул', `<input class="cs-in" data-cs-title maxlength="40" value="${esc(c.title || '')}" aria-label="Титул">`)
-          + csF('Ярус', csSeg('tier', c.tier, CSET.TIERS.map(t => [t, D.TIERS[t].name])), c.tier === 'l' ? 'нужен модуль «Бароны»' : c.tier === 'g' ? 'нужен модуль «Герцоги»' : c.tier === 'w' ? 'странник: свойство есть, в счёт победы не идёт' : '')
+          + csF('Ярус', csSeg('tier', c.tier, CSET.TIERS.map(t => [t, D.TIERS[t].name])), c.tier === 'l' ? 'нужен модуль «Лорды»' : c.tier === 'g' ? 'нужен модуль «Великие лорды»' : c.tier === 'w' ? 'странник: свойство есть, в счёт победы не идёт' : '')
           + csF('Направление', csSeg('dir', c.dir, CSET.DIRS.map(d => [d, D.SYM[d] || d]), ), `${(D.DIRS[c.dir] || {}).name || ''}: значок на карте и цвет`)
           + csF('Цена', csStep('data-cs="num-f" data-f="cost"', c.cost || 0, '🪙')) + csF('Содержание', csStep('data-cs="num-f" data-f="upkeep"', c.upkeep || 0, '🪙'), 'в начале вашего хода')
           + csF('Свойства', `${mods.map(([k, v], i) => `<div class="cs-op"><div class="cs-oph">${csSel(`data-cs-mod="${i}" aria-label="Свойство ${i + 1}"`, modOpts, k)}<button type="button" class="cs-x" data-cs="mod-del" data-v="${k}" aria-label="Убрать свойство">✕</button></div>${CSET.MODS[k].num ? `<div class="cs-par">${csStep(`data-cs="mod-n" data-v="${k}"`, v)}</div>` : ''}</div>`).join('')}${mods.length < 4 ? '<button type="button" class="btn small" data-cs="mod-add">+ Свойство</button>' : ''}`,
@@ -5008,7 +5008,7 @@
     };
     const metIn = (k, has) => k.split('|').some(x => x.split('&').every(has));
     const okIn = (kind, id, has) => reqs(kind, id).every(k => metIn(k, has));
-    // набор карты: бароны — в основе; части «Двора» — по общему модулю
+    // набор карты: лорды — в основе; части «Двора» — по общему модулю
     const setOf = (m) => (m === 'lords' ? 'base' : (D.MODULES[m] && D.MODULES[m].member) || m);
     const inSel = (m) => catSel.has(setOf(m));
     // 12: «Вера» спрятана — её карты (веры, ритуалы, карты вер) в каталоге не показываем
@@ -5075,7 +5075,7 @@
       }
       if (w === 'bans') {
         const blk = (t, title, row) => { const ids = L.bans(t); return ids.length ? `${sec(title, `${cnt(ids.length)}, в ряду ${row}`)}${grid(ids.map(id => slot('ban', id)))}` : ''; };
-        const body = `${blk('v', 'Вассалы', R.vRow)}${blk('l', 'Бароны', R.lRow)}${blk('g', 'Герцоги', R.gRow)}${blk('w', `🥾 Странники — не в счёт цели, не больше ${R.wandMax || 2}`, R.wRow || 3)}`;
+        const body = `${blk('v', 'Вассалы', R.vRow)}${blk('l', 'Лорды', R.lRow)}${blk('g', 'Великие лорды', R.gRow)}${blk('w', `🥾 Странники — не в счёт цели, не больше ${R.wandMax || 2}`, R.wRow || 3)}`;
         return `<p class="note">Каждое знамя — в одном экземпляре: кто первым нанял, у того и остаётся; на его место выходит следующее из колоды. Цена — напечатанная. Наследники — во вкладке «Дома».</p>${body || empty}`;
       }
       const T = L.table(), part = (kind) => T.filter(x => x[0] === kind).map(x => x[1]);

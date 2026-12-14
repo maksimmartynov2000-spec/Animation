@@ -126,7 +126,7 @@ const Engine = (() => {
   const spyOn = (S) => on(S, 'spy') || on(S, 'bad');
   const fightOn = (S) => on(S, 'sieges') || spyOn(S);
   const wandOn = (S) => on(S, 'wand') && !!S.wDeck; // 11.2: странники; в партиях до 11.2 колоды странников нет
-  // сколько знамён яруса нужно для победы: вассалы — всегда, бароны и великие — если включён их модуль
+  // сколько знамён яруса нужно для победы: вассалы — всегда, лорды и великие — если включён их модуль
   const needOf = (S, t) => (t === 'v' ? R.needV + (AR(S, 'needV') || 0) : t === 'l' ? (on(S, 'lords') ? R.needL : 0) : (on(S, 'great') ? R.needG : 0));
   const goal = (S) => needOf(S, 'v') + needOf(S, 'l') + needOf(S, 'g');
   // сколько знамён не хватает до цели; чудо «Небесный стяг» (ритуал «Святое знамя») закрывает одно — того уровня, которого нет
@@ -134,7 +134,7 @@ const Engine = (() => {
   const meetsGoal = (S, p) => goalShort(S, p) <= (miracleOn(p, 'goalMinus') ? 1 : 0);
   const rowOf = (S, t) => (t === 'v' ? S.vRow : t === 'l' ? S.lRow : t === 'w' ? S.wRow : S.gRow);
   const deckOf = (S, t) => (t === 'v' ? S.vDeck : t === 'l' ? S.lDeck : t === 'w' ? S.wDeck : S.gDeck);
-  // карта нужна модулю: needs 'a|b' — достаточно любого из них; знамёна баронов и великих — только со своим модулем
+  // карта нужна модулю: needs 'a|b' — достаточно любого из них; знамёна лордов и великих — только со своим модулем
   const cardOn = (S, kind, id) => {
     const k = D.NEEDS && D.NEEDS[kind] && D.NEEDS[kind][id];
     if (k && !k.split('|').some(x => x.split('&').every(y => on(S, y)))) return false;
@@ -171,7 +171,7 @@ const Engine = (() => {
   // и без грехов — кроме веры с sinOk (Алая Чаша) и Магистра Целестина
   const RIT = D.RITUALS || {};
   const miraclesOf = (p) => ((p && p.miracles) || []).filter(id => RIT[id] && (p.faiths || []).includes(RIT[id].faith));
-  // свойство со знамён игрока без учёта отвлечённого барона (Куртизанка) — для правил, которые нельзя брать из mods(): там чудеса
+  // свойство со знамён игрока без учёта отвлечённого лорда (Куртизанка) — для правил, которые нельзя брать из mods(): там чудеса
   const banHas = (p, key) => !!p && allBans(p).some(id => id !== (p.distracted && p.distracted.id) && (D.BAN[id].mods || {})[key]);
   const sinSafe = (p) => banHas(p, 'sinSafe'); // Магистр Целестин: грехи не мешают ритуалам и чудесам
   const sinOkFaith = (f) => !!(D.FAITHS[f] && D.FAITHS[f].sinOk);
@@ -191,7 +191,7 @@ const Engine = (() => {
     const m = {};
     const add = (o) => { if (!o) return; for (const k in o) m[k] = (m[k] || 0) + o[k]; };
     add(D.HOUSES[p.house].mods);
-    // отвлечённый барон (Куртизанка) до конца своего хода не действует
+    // отвлечённый лорд (Куртизанка) до конца своего хода не действует
     const off = p.distracted && p.distracted.id;
     for (const id of allBans(p)) if (id !== off) add(D.BAN[id].mods);
     for (const id of wandOf(p)) add(D.BAN[id].mods); // 11.2: странники
@@ -271,7 +271,7 @@ const Engine = (() => {
   }
   const handSize = (S, p) => R.hand + (mods(S, p).hand || 0) + (mods(S, p).handBehind && behindLeader(S, p) ? mods(S, p).handBehind : 0) + (R.sciStep ? Math.floor(prod(S, p).sci / R.sciStep) : 0) - (sinned(p, 'gluttony') ? (R.gluttonyHand || 1) * sinMul(S) : 0); // 📜 Знания; грех Чревоугодие — на 1 меньше (с Морвеной — на 2)
   const plotSlots = (S, p) => (on(S, 'plots') ? R.plotSlots + (mods(S, p).plotSlots || 0) : 0);
-  // мест при дворе: 2 + 1 за каждого барона + свойства (Изольда, Леонора, Камергер)
+  // мест при дворе: 2 + 1 за каждого лорда + свойства (Изольда, Леонора, Камергер)
   const seatMax = (S, p) => (on(S, 'seats') ? (R.courtSeats || 2) + (p ? p.lords.length + (mods(S, p).seatSlots || 0) : 0) : 0);
   // предел «Ярмарки» Оленей: напечатанная цена карты двора, которую можно купить без траты действия (Сенешаль поднимает предел)
   const fairLimit = (S, p) => { const m = mods(S, p); return m.freeCheap ? m.freeCheap + (m.fairPlus || 0) : 0; };
@@ -328,7 +328,7 @@ const Engine = (() => {
     S.holdDeck = shuffle(S, Object.keys(D.ESTATES).filter(id => D.ESTATES[id].t === 'hold' && cardOn(S, 'estate', id)).flatMap(id => Array(Math.min(D.ESTATES[id].copies || 1, S.players.length)).fill(id)));
     S.holdRow = [];
     S.estateRow = []; S.courtRow = [];
-    // знамёна: общая колода вассалов (ряд 4), колоды баронов и герцогов (ряды по 3); Наследники — у планшетов
+    // знамёна: общая колода вассалов (ряд 4), колоды лордов и великих лордов (ряды по 3); Наследники — у планшетов
     const bans = (t) => shuffle(S, Object.keys(D.BAN).filter(id => D.BAN[id].tier === t && !D.BAN[id].heir && cardOn(S, 'ban', id)));
     S.vDeck = bans('v'); S.lDeck = on(S, 'lords') ? bans('l') : []; S.gDeck = on(S, 'great') ? bans('g') : [];
     S.vRow = []; S.lRow = []; S.gRow = [];
@@ -392,8 +392,8 @@ const Engine = (() => {
   }
   const goalText = (S) => {
     const parts = [`${needOf(S, 'v')} вассалов`];
-    if (needOf(S, 'l')) parts.push(`${needOf(S, 'l')} барона`);
-    if (needOf(S, 'g')) parts.push(`${needOf(S, 'g')} герцога`);
+    if (needOf(S, 'l')) parts.push(`${needOf(S, 'l')} лорда`);
+    if (needOf(S, 'g')) parts.push(`${needOf(S, 'g')} великих лорда`);
     return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' и ' + parts[parts.length - 1] : parts[0];
   };
   // 11.3: беда — проклятие (в колоде владений) или козни (в колоде двора). Открылась в ряду — в очередь S.bedaQ, на её место открывается следующая
@@ -448,11 +448,11 @@ const Engine = (() => {
   }
 
   // ---------- содержание знамён: первым делом в начале хода ----------
-  // v10.24 (решение владельца): платят все знамёна — вассал 1🪙, барон 2🪙, герцог 4🪙 (RULES)
+  // v10.24 (решение владельца): платят все знамёна — вассал 1🪙, лорд 2🪙, великий лорд 4🪙 (RULES)
   // не хватает золота — игрок выбирает, кого оставить; остальные уходят и замешиваются в свою колоду
   const upkeepList = (p) => [...p.vassals, ...p.lords, ...p.greats, ...wandOf(p)].filter(id => (D.BAN[id].upkeep || 0) > 0);
-  // чудо «Верность до гроба» (ритуал «Посвящение»): содержание каждого барона и герцога — 1🪙 (вассал и так 1🪙)
-  // v10.27: Аделард (наследник Сов) — содержание баронов и герцогов 1🪙; не действует, пока его «отвлёк» шпион (как и прочие свойства знамён)
+  // чудо «Верность до гроба» (ритуал «Посвящение»): содержание каждого лорда и великого лорда — 1🪙 (вассал и так 1🪙)
+  // v10.27: Аделард (наследник Сов) — содержание лордов и великих лордов 1🪙; не действует, пока его «отвлёк» шпион (как и прочие свойства знамён)
   const lordRelief = (p) => { const off = p.distracted && p.distracted.id; return [...p.vassals, ...p.lords, ...p.greats].some(b => b !== off && (D.BAN[b].mods || {}).lordUpkeep1); };
   const upkeepCost = (p, id) => { const u = D.BAN[id].upkeep || 0, t = D.BAN[id].tier; if (t === 'w') return u; if (t === 'v' && p.vasFree) return 0; /* 11.7: аномалия «Верные вассалы» */ /* 11.2: у странника своё содержание, льготы знамён его не касаются */ if (u > 0 && miracleOn(p, 'upkeepOne')) return 1; if (u > 1 && t !== 'v' && lordRelief(p)) return 1; return u; };
   const upkeepOf = (p) => upkeepList(p).reduce((s, id) => s + upkeepCost(p, id), 0);
@@ -476,13 +476,13 @@ const Engine = (() => {
     const pay = keep.length ? keep.reduce((s, id) => s + upkeepCost(p, id), 0) + extra : 0;
     const gone = list.filter(id => !keep.includes(id));
     p.greats = p.greats.filter(id => !gone.includes(id)); p.lords = p.lords.filter(id => !gone.includes(id)); p.vassals = p.vassals.filter(id => !gone.includes(id)); if (p.wand) p.wand = p.wand.filter(id => !gone.includes(id));
-    for (const id of gone) { if (!D.BAN[id].heir) mixIn(S, deckOf(S, D.BAN[id].tier), id); p.stats.released++; log(S, `${nm(p)}: не хватило золота на содержание — «${D.regName(D.BAN[id])}» уходит${D.BAN[id].heir ? '' : ` и замешивается в колоду ${({ v: 'вассалов', l: 'баронов', g: 'герцогов', w: 'странников' })[D.BAN[id].tier]}`}`, p.i, 'upkeep'); }
+    for (const id of gone) { if (!D.BAN[id].heir) mixIn(S, deckOf(S, D.BAN[id].tier), id); p.stats.released++; log(S, `${nm(p)}: не хватило золота на содержание — «${D.regName(D.BAN[id])}» уходит${D.BAN[id].heir ? '' : ` и замешивается в колоду ${({ v: 'вассалов', l: 'лордов', g: 'великих лордов', w: 'странников' })[D.BAN[id].tier]}`}`, p.i, 'upkeep'); }
     p.gold -= pay; p.stats.upkeep += pay;
     if (pay) log(S, `${nm(p)} платят содержание: −${pay}🪙`, p.i, 'upkeep');
     refill(S);
     emit(S, 'upkeep', { p: p.i, paid: pay, released: gone });
     await trimFaiths(S, p);
-    await trimSeats(S, p); // ушёл барон — мест при дворе меньше
+    await trimSeats(S, p); // ушёл лорд — мест при дворе меньше
   }
 
   // ---------- начало хода ----------
@@ -503,7 +503,7 @@ const Engine = (() => {
     if (m.redIncome) { const v = m.redIncome * Math.min(R.redIncomeMax || 4, est('raid')); if (v) { g += v; src.push(`за набеги +${v}`); } }
     if (m.seatIncome && on(S, 'seats') && (p.seats || []).length > 1) { const v = (p.seats.length - 1) * m.seatIncome; g += v; src.push(`за придворных +${v}`); } // Церемониймейстер: за каждого другого придворного
     if (m.banIncome) { const v = Math.floor(regCount(p) / 2) * m.banIncome; if (v) { g += v; src.push(`за знамёна +${v}`); } } // Братство Клинка III
-    if (m.lordIncome && (p.lords.length + p.greats.length)) { const v = (p.lords.length + p.greats.length) * m.lordIncome; g += v; src.push(`за баронов +${v}`); }
+    if (m.lordIncome && (p.lords.length + p.greats.length)) { const v = (p.lords.length + p.greats.length) * m.lordIncome; g += v; src.push(`за лордов +${v}`); }
     if (m.provIncome) { const v = new Set(p.estates.filter(e => !e.ruined).map(e => ES(e).p).filter(Boolean)).size * m.provIncome; if (v) { g += v; src.push(`за провинции +${v}`); } } // Отец Бенедикт: за каждую провинцию
     if (m.candleGold) { const v = prod(S, p).faith * m.candleGold; if (v) { g += v; src.push(`за 🕯 +${v}`); } } // Мать Ирмина
     if (m.estateGold) { const v = Math.floor(p.estates.filter(e => !e.ruined && !ES(e).bad).length / 2) * m.estateGold; if (v) { g += v; src.push(`казначейство +${v}`); } } // Дож Лоренцо
@@ -1213,7 +1213,7 @@ const Engine = (() => {
       return nothing();
     }
     if (effect === 'riot') {
-      if (t.greats.length) { // смута дорожит содержание герцогов — как на картах и в окнах (с 10.24 содержание платят и вассалы)
+      if (t.greats.length) { // смута дорожит содержание великих лордов — как на картах и в окнах (с 10.24 содержание платят и вассалы)
         t.upkeepExtra = (t.upkeepExtra || 0) + param;
         log(S, `   Смута: в следующий ход ${nm(t)} заплатят за содержание на ${param}🪙 больше`, a.i, 'steal');
         done({ riot: param }); return;
@@ -2282,7 +2282,7 @@ const Engine = (() => {
     if (c && c.role === 'spy') { const f = faithBan(S, p, 'no_role_spy'); if (f) return `Обет «${D.FAITHS[f].name}»: карты Шпионов играть нельзя`; }
     return null;
   }
-  // «Ярмарка» — покупка на рынке без траты действия (свойства баронов и карт). Возвращает вид или null
+  // «Ярмарка» — покупка на рынке без траты действия (свойства лордов и карт). Возвращает вид или null
   // какую «Ярмарку» владения потратит эта покупка: сначала узкую (Земля, Набег), потом общую — так они складываются
   function estFairSlot(S, p, def) {
     const m = mods(S, p), t = p.turn || {};
@@ -2348,7 +2348,7 @@ const Engine = (() => {
     const freeB = !freeC && !freeX && src === 'basic' && !def.fixed && (mods(S, p).freeBasic || 0) > 0 && !p.turn.basicUsed;
     // «Ярмарка» с карты двора (Оруженосец, Шептун, Послушник): на этот ход, тратится первой
     const freeT = (!sinBuy && !freeC && !freeX && !freeB && src === 'court' && (p.turn.fairCourt || 0) > 0) || (!freeC && !freeX && !freeB && isEstate && (p.turn.estateBuys || 0) > 0); // 11.15: и действие Старшины гильдии — только на владение
-    // бароны: Мартин Скупой — карта двора без действия, Леопольд Миротворец — владение без действия (раз в ход)
+    // лорды: Мартин Скупой — карта двора без действия, Леопольд Миротворец — владение без действия (раз в ход)
     const freeL = !sinBuy && !freeC && !freeX && !freeB && !freeT && src === 'court' && (mods(S, p).freeCourtBuy || 0) > 0 && !p.turn.freeCourtUsed;
     const estSlot = isEstate ? estFairSlot(S, p, def) : null;
     const freeE = !freeC && !freeX && !freeB && isEstate && !!estSlot; // Элинор — любое владение, Колос II — Земля, Робер — Набег
@@ -2364,7 +2364,7 @@ const Engine = (() => {
     else if (freeB) p.turn.basicUsed = true;
     else if (freeT) { if (isEstate) p.turn.estateBuys--; else p.turn.fairCourt--; }
     else if (freeP) p.turn.extraBuy--;
-    // бесплатную покупку барона тратим, только когда действия кончились — так игрок не теряет её зря
+    // бесплатную покупку лорда тратим, только когда действия кончились — так игрок не теряет её зря
     else if (freeL && buysLeft(S, p) <= 0) p.turn.freeCourtUsed = true;
     else if (freeE && buysLeft(S, p) <= 0) p.turn[estSlot] = true;
     else if (freeL && !p.turn.freeCourtUsed) p.turn.freeCourtUsed = true;
@@ -2398,7 +2398,7 @@ const Engine = (() => {
     return { ok: true };
   }
 
-  // ---------- знамёна: вассалы, бароны, герцоги ----------
+  // ---------- знамёна: вассалы, лорды, великие лорды ----------
   // цена = напечатанная + надбавки ваших знамён − способности; не меньше 1🪙 (11.2: скидки за значки нет — R.discCap 0)
   function banCost(S, p, id) {
     const b = D.BAN[id];
@@ -2458,7 +2458,7 @@ const Engine = (() => {
       emit(S, 'regalia', { p: p.i, id, tier: 'w', cost: c.total });
       return { ok: true };
     }
-    const what = b.tier === 'v' ? 'вассала' : b.tier === 'l' ? (b.heir ? 'Наследника' : 'барона') : 'герцога';
+    const what = b.tier === 'v' ? 'вассала' : b.tier === 'l' ? (b.heir ? 'Наследника' : 'лорда') : 'великого лорда';
     log(S, `🚩 ${nm(p)} наняли ${what} «${D.regName(b)}» за ${c.total}🪙${fromTop ? ' — верхнюю карту колоды, Ясновидение' : ''}${catchupH ? ' (догоняющий наём, без действия)' : ''}. Знамён: ${regCount(p)} из ${goal(S)}`, p.i, 'regalia');
     (p.turn.did = p.turn.did || {}).hire = true;
     // аудит 11.16: награда при найме — у всех ярусов (в 11.4 от удалённой строки ритуалов осталось «if (b.tier !== 'v')» — вассалы, Сестра Беата, награды не получали)
@@ -2480,7 +2480,7 @@ const Engine = (() => {
   // грех Зависть: соперник нанял знамя — завистник отдаёт 1🪙 в банк
   function envyHire(S, p, id) {
     const b = D.BAN[id];
-    if (b && (b.tier === 'l' || b.tier === 'g')) for (const o of opps(S, p)) o.envied = true; // 11.3: условие Зависти — соперник нанял барона или герцога
+    if (b && (b.tier === 'l' || b.tier === 'g')) for (const o of opps(S, p)) o.envied = true; // 11.3: условие Зависти — соперник нанял лорда или великого лорда
     const k = sinMul(S) * (R.envyFee || 1);
     for (const o of opps(S, p)) if (sinned(o, 'envy') && o.gold > 0) { const v = Math.min(k, o.gold); o.gold -= v; log(S, `   ${nm(o)}: Зависть — −${v}🪙, ${nm(p)} наняли знамя${sinMul(S) > 1 ? ' (Морвена: вдвое)' : ''}`, o.i, 'sin'); }
   }
@@ -2489,7 +2489,7 @@ const Engine = (() => {
     const b = D.BAN[id];
     tierList(p, b.tier).push(id);
     { const row = rowOf(S, b.tier); const k = row.indexOf(id); if (k >= 0) row.splice(k, 1); (S.rowHired = S.rowHired || {})[b.tier] = true; refill(S); }
-    const what = b.tier === 'v' ? 'вассала' : b.tier === 'l' ? 'барона' : 'герцога';
+    const what = b.tier === 'v' ? 'вассала' : b.tier === 'l' ? 'лорда' : 'великого лорда';
     log(S, `🚩 ${nm(p)}: ${why} — ${what} «${D.regName(b)}» бесплатно и без действия. Знамён: ${regCount(p)} из ${goal(S)}`, p.i, 'regalia');
     if (p.turn) (p.turn.did = p.turn.did || {}).hire = true;
     if (b.take) { await applyFx(S, p, b.take, {}); log(S, `${nm(p)}: награда «${b.name}» при найме`, p.i, 'gold'); } // аудит 11.16: и у вассалов
@@ -2667,7 +2667,7 @@ const Engine = (() => {
   // Гнев (11.3): владение соперника до R.wrathLoot🪙 — целым; не стартовое, не в руинах
   const wrathLoot = (S, t, a) => (mods(S, t).captureImmune || sinGuarded(S, t, 'wrath') ? [] : t.estates.filter(e => { const d = ES(e); return !d.fixed && !e.ruined && !d.bad && d.cost <= (R.wrathLoot || 8) && (d.t !== 'hold' || canOwnEstate(a, e.id)); }));
   async function sinNow(S, p, key) {
-    if (key === 'pride') { // Гордыня (11.3): любое знамя из рядов — вассал, барон или герцог — бесплатно и без действия
+    if (key === 'pride') { // Гордыня (11.3): любое знамя из рядов — вассал, лорд или великий лорд — бесплатно и без действия
       const opts = TIERS.flatMap(t => rowOf(S, t) || []).filter(id => !hireBlock(S, p, id));
       if (!opts.length) { log(S, `   Гордыня: нанять некого`, p.i, 'quiet'); return; }
       const ch = await ask(S, p, { type: 'sinHire', options: opts });
@@ -2685,7 +2685,7 @@ const Engine = (() => {
       const e0 = el.find(e => e.uid === uid) || el[0];
       const e = moveEstate(S, t, p, e0.uid);
       if (e) { p.stats.captured++; t.stats.lost++; log(S, `   Гнев: «${ES(e).name}» ${nmG(t)} — теперь у ${nmG(p)}, целое`, p.i, 'steal'); emit(S, 'capture', { a: p.i, t: t.i, id: e.id, wrath: true }); }
-    } else if (key === 'envy') { // Зависть: любое знамя лидера — ваше, даже герцог (из тех рядов, где вам ещё нужно)
+    } else if (key === 'envy') { // Зависть: любое знамя лидера — ваше, даже великий лорд (из тех рядов, где вам ещё нужно)
       const os = opps(S, p).filter(o => !sinGuarded(S, o, 'envy')), top = os.length ? Math.max(...os.map(regCount)) : 0;
       const opts = []; for (const o of os) if (regCount(o) === top) for (const t of TIERS) if ((!R.envyTiers || R.envyTiers.includes(t)) && tierList(p, t).length < needOf(S, t)) for (const id of tierList(o, t)) opts.push({ i: o.i, id }); // R.envyTiers — ярусы, которые может увести Зависть (замеры очереди 13)
       if (!opts.length) { log(S, `   Зависть: забрать нечего — у лидера нет знамён, которые вам нужны`, p.i, 'quiet'); return; }
@@ -2693,7 +2693,7 @@ const Engine = (() => {
       const o = (ch != null && opts[ch]) || opts[0], t = S.players[o.i], b = D.BAN[o.id];
       const from = tierList(t, b.tier); from.splice(from.indexOf(o.id), 1); tierList(p, b.tier).push(o.id);
       if (t.distracted && t.distracted.id === o.id) t.distracted = null;
-      log(S, `   Зависть: ${b.tier === 'v' ? 'вассал' : b.tier === 'l' ? 'барон' : 'герцог'} «${D.regName(b)}» ушёл от ${nmG(t)} к ${nmD(p)}`, p.i, 'steal');
+      log(S, `   Зависть: ${b.tier === 'v' ? 'вассал' : b.tier === 'l' ? 'лорд' : 'великий лорд'} «${D.regName(b)}» ушёл от ${nmG(t)} к ${nmD(p)}`, p.i, 'steal');
       emit(S, 'poach', { a: p.i, t: t.i, id: o.id, envy: true });
       checkGoal(S, p);
     } else if (key === 'gluttony') { // Чревоугодие (11.3): вся колода — в руку (сброс не замешивается)
@@ -2999,7 +2999,7 @@ const Engine = (() => {
   const cuFrom = (S) => (R.catchupFrom === 'half' ? Math.ceil(goal(S) / 2) : (R.catchupFrom || 0));
   // ---------- новый круг: обновление рядов ----------
   // ряд, из которого за круг ничего не взяли (ни купили, ни наняли), сдвигается: крайняя карта замешивается в свою колоду (с 10.24; было — под низ)
-  const ROWS = () => [['estate', 'владений'], ['court', 'двора'], ['hold', 'твердынь'], ['v', 'вассалов'], ['l', 'баронов'], ['g', 'герцогов'], ['w', 'странников']];
+  const ROWS = () => [['estate', 'владений'], ['court', 'двора'], ['hold', 'твердынь'], ['v', 'вассалов'], ['l', 'лордов'], ['g', 'великих лордов'], ['w', 'странников']];
   const rowPair = (S, k) => (k === 'estate' ? [S.estateRow, S.estateDeck] : k === 'court' ? [S.courtRow, S.courtDeck] : k === 'hold' ? [S.holdRow, S.holdDeck] : [rowOf(S, k), deckOf(S, k)]);
   function staleRows(S) {
     return ROWS().map(([k]) => k).filter(k => {
@@ -3329,9 +3329,9 @@ const Engine = (() => {
       let v = this.modValue(S, p, b.mods || {}, pr);
       if (b.on && b.fx) v += T * this.trigRate(S, p, b.on) * this.trigFxValue(S, p, b.fx); // 11.2: знамёна со срабатыванием
       if (b.take) for (const [k, a] of b.take) v += k === 'gold' ? a : k === 'draw' ? a * 1.2 : k === 'unseat' ? 2.5 : 1;
-      { const up = upkeepCost(p, id); if (up) v -= up * T * 0.95; } // своё содержание: с чудом или Аделардом барон стоит 1🪙
+      { const up = upkeepCost(p, id); if (up) v -= up * T * 0.95; } // своё содержание: с чудом или Аделардом лорд стоит 1🪙
       if (b.tax) for (const t of TIERS) if (b.tax[t]) { const left = needOf(S, t) - tierList(p, t).length - (t === b.tier ? 1 : 0); if (left > 0) v -= b.tax[t] * left; }
-      if (b.tier === 'l' && on(S, 'seats')) v += T * 0.35; // барон — ещё одно место при дворе
+      if (b.tier === 'l' && on(S, 'seats')) v += T * 0.35; // лорд — ещё одно место при дворе
       return v;
     },
     banScore(S, p, o) { const P = this.P(p), b = D.BAN[o.id]; return this.banWorth(S, p, o.id) - o.cost.total + (P.dir && b && b.dir === (D.HOUSES[p.house] || {}).dir ? P.dir : 0); }, // 11.9: характер тянет к направлению своего Дома
@@ -4472,7 +4472,7 @@ const Engine = (() => {
         if (!eb || !this.okToSpend(S, p, eb.price)) break;
         const r = await buy(S, p, eb.src, eb.key); if (!r.ok) break; await pause(S, 'buy');
       }
-      // бароны: бесплатная покупка карты двора (Мартин) и владения (Леопольд)
+      // лорды: бесплатная покупка карты двора (Мартин) и владения (Леопольд)
       for (const [flag, used, isEst] of [['freeCourtBuy', 'freeCourtUsed', false], ['freeLandBuy', 'freeLandUsed', 'land'], ['freeRaidBuy', 'freeRaidUsed', 'raid'], ['freeEstateBuy', 'freeEstUsed', true]]) {
         if (!(mods(S, p)[flag] > 0) || p.turn[used] || S.winner !== null) continue;
         const cb = this.bestPurchase(S, p, Infinity, typeof isEst === 'string' ? isEst : isEst ? 'estate' : 'court');
