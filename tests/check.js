@@ -9,7 +9,7 @@ const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
 const LOGS = path.join(ROOT, '.work', 'check');
-const MAX_HTML = 2 * 1024 * 1024; // index.html должен оставаться меньше 2 МБ (CLAUDE.md)
+const MAX_HTML = 3 * 1024 * 1024; // index.html должен оставаться меньше 3 МБ (CLAUDE.md; до 11.25 было 2 МБ)
 
 // [имя в итоге, файл, аргументы, таймаут в секундах]
 const FULL = [
@@ -19,7 +19,7 @@ const FULL = [
   ['faith:i15', 'faith.js', ['i15']], ['faith:mini', 'faith.js', ['mini']], ['faith:mac', 'faith.js', ['mac']],
   ['tab:i15', 'tab.js', ['i15']], ['tab:mini', 'tab.js', ['mini']], ['tut:i15', 'tut.js', ['i15']], ['tut:mini', 'tut.js', ['mini']],
   ['fly', 'fly.js', []], ['smooth', 'smooth.js', []], ['head', 'head.js', []], ['headbig', 'headbig.js', []],
-  ['upd', 'upd.js', []], ['prefs', 'prefs.js', []], ['badn:i15', 'badn.js', ['i15']], ['badn:mini', 'badn.js', ['mini']], ['save', 'save.js', []], ['catalog', 'catalog.js', []], ['curses', 'curses.js', []], ['sins', 'sins.js', []], ['rituals', 'rituals.js', []], ['hints', 'hints.js', []], ['houses', 'houses.js', []], ['upkeep', 'upkeep.js', []], ['split', 'split.js', []], ['pair', 'pair.js', []], ['net2', 'net2.js', []], ['netwin', 'netwin.js', [], 600], ['bans', 'bans.js', []], ['table3', 'table3.js', []],
+  ['upd', 'upd.js', []], ['prefs', 'prefs.js', []], ['bars', 'bars.js', []], ['badn:i15', 'badn.js', ['i15']], ['badn:mini', 'badn.js', ['mini']], ['save', 'save.js', []], ['catalog', 'catalog.js', []], ['curses', 'curses.js', []], ['sins', 'sins.js', []], ['rituals', 'rituals.js', []], ['hints', 'hints.js', []], ['houses', 'houses.js', []], ['upkeep', 'upkeep.js', []], ['split', 'split.js', []], ['pair', 'pair.js', []], ['net2', 'net2.js', []], ['netwin', 'netwin.js', [], 600], ['bans', 'bans.js', []], ['table3', 'table3.js', []],
   ['wand:i15', 'wand.js', ['i15']], ['wand:mini', 'wand.js', ['mini']],
   ['plots:i15', 'plots.js', ['i15']], ['plots:mini', 'plots.js', ['mini']],
   ['hact:i15', 'hact.js', ['i15']], ['hact:mini', 'hact.js', ['mini']], // 11.5: способность Дома
@@ -30,6 +30,7 @@ const FULL = [
   ['tutpage', 'tutpage.js', []], // 11.13: «Учебник» — страница сайта, снимки свежие, вёрстка iPhone и iPad
   ['cset', 'cset.js', []], // 11.8: конструктор карт — набор, правка, новая карта, партия с набором, сохранение, текст набора
   ['prov', 'prov.js', []], // 11.6: бонус провинции — полоска над своим рядом, плитки по провинциям, правила, карты провинций
+  ['trunc:i15', 'trunc.js', ['i15']], ['trunc:mini', 'trunc.js', ['mini']], // 11.25: надписи не обрезаются — обход экранов игры на iPhone 15 и iPad mini
   ['standalone', 'standalone.js', []],
   ['monkey', 'monkey.js', ['games=1', 'turns=100'], 500],
 ];

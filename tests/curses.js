@@ -1,5 +1,5 @@
-// 11.3: беды на экране партии. Проклятия и козни не покупаются: открылась в ряду рынка — бьёт один раз того, чья покупка её открыла
-// (иначе — того, чей ход), и уходит из игры; на её место — следующая карта. Окно «Беда … бьёт вас», листы карт без кнопки покупки.
+// 11.3: беды на экране партии. Проклятия и козни не покупаются: открылась в ряду рынка — бьёт один раз (с 11.24 — того, у кого меньше
+// на кубике) и уходит из игры; на её место — следующая карта. Окно «Беда … бьёт вас», листы карт без кнопки покупки.
 // node curses.js [file]
 const { chromium } = require('playwright');
 const SP = require('path').join(__dirname, '..', '.work') + '/';
@@ -20,12 +20,13 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   const idle = async () => { for (let i = 0; i < 80; i++) { if (await p.evaluate(() => !window.__VD.busy && !document.querySelector('.cpop.duel'))) return; await p.waitForTimeout(100); } };
   ok('мой ход', await myTurn());
   await p.waitForTimeout(400);
-  await p.evaluate(() => { window.__pops = []; new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('cpop')) window.__pops.push(n.innerText.replace(/\s+/g, ' ')); }).observe(document.body, { childList: true, subtree: true }); });
+  await p.evaluate(() => { window.__pops = []; new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.classList && n.classList.contains('cpop')) window.__pops.push(n.innerText.replace(/[\u2060\u00ad]/g, '').replace(/\s+/g, ' ')); }).observe(document.body, { childList: true, subtree: true }); });
   await p.evaluate(() => { const r = [...document.querySelectorAll('.abar [data-act="roll"]')].pop(); if (r) r.click(); }); await p.waitForTimeout(2500); await idle();
   for (let k = 0; k < 20; k++) { await p.evaluate(() => { const o = document.querySelector('[data-act="adj-ok"]'); if (o) o.click(); }); await p.waitForTimeout(100); }
   await p.evaluate(() => { for (const s of document.querySelectorAll('.page, .scrim')) if (s.close) s.close(); }); await p.waitForTimeout(300);
   // 1. купили владение — из колоды открылся «Разбойничий стан»: бьёт покупателя (по 2🪙 сопернику), уходит из игры, ряд пополнен
-  await p.evaluate(() => { const V = window.__VD, S = V.S, me = S.players[V.ME]; me.gold = 20; me.turn.buysUsed = 0; S.estateRow[0] = 'field'; S.estateDeck.push('bakery', 'banditpost'); const op = S.players[1 - V.ME]; op.plots = []; op.vassals = []; op.lords = []; op.greats = []; op.wand = []; V.redraw(); }); // отложенные карты и знамёна соперника («соперник купил — возьмите 🪙») сбивали счёт
+  // 11.25: с 11.24 беду решает кубик (меньший бросок получает) — бросок задан: у вас 1, у соперника 6, иначе тест проходил через раз
+  await p.evaluate(() => { const V = window.__VD, S = V.S, me = S.players[V.ME]; me.gold = 20; me.turn.buysUsed = 0; S.estateRow[0] = 'field'; S.estateDeck.push('bakery', 'banditpost'); S._bedaDice = V.ME === 0 ? [1, 6] : [6, 1]; const op = S.players[1 - V.ME]; op.plots = []; op.vassals = []; op.lords = []; op.greats = []; op.wand = []; V.redraw(); }); // отложенные карты и знамёна соперника («соперник купил — возьмите 🪙») сбивали счёт
   await p.waitForTimeout(300);
   const g0 = await p.evaluate(() => { const V = window.__VD; return [V.S.players[V.ME].gold, V.S.players[1 - V.ME].gold]; });
   await p.click('.abar [data-act="drawer"][data-d="market"]'); await p.waitForTimeout(450);
@@ -36,6 +37,12 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   const st1 = await p.evaluate(() => { const V = window.__VD, S = V.S; return { me: S.players[V.ME].gold, op: S.players[1 - V.ME].gold, gone: (S.bedaGone || []).includes('banditpost'), row: S.estateRow.includes('banditpost'), pops: window.__pops.slice(-4) }; });
   ok('беда от вашей покупки: −2🪙 вам, +2🪙 сопернику, ушла из игры', st1.me === g0[0] - 1 - 2 && st1.op === g0[1] + 2 && st1.gone && !st1.row, JSON.stringify(st1) + ' было ' + g0);
   ok('окно «Беда «Разбойничий стан» бьёт вас»', st1.pops.some(t => /Беда «Разбойничий стан» бьёт вас/.test(t)), st1.pops.join(' | '));
+  // 1б (11.25). беда бьёт соперника — в окне написано, что стало с ним («Вы забираете у Волков 2🪙»), а не текст карты «…у вас»
+  await p.evaluate(() => { const V = window.__VD, S = V.S, op = S.players[1 - V.ME]; window.__pops.length = 0; op.gold = 9; S._bedaDice = V.ME === 0 ? [6, 1, 6, 1] : [1, 6, 1, 6]; S.bedaQ = [{ id: 'banditpost', kind: 'estate', by: null }, { id: 'evileye', kind: 'estate', by: null }]; return Engine._t.resolveBedas(S).then(() => 1); });
+  await p.waitForTimeout(700); await idle();
+  const st1b = await p.evaluate(() => window.__pops.slice());
+  ok('беда бьёт соперника: в окне — что стало с ним, без «у вас»', st1b.some(t => /Беда «Разбойничий стан» бьёт (?!вас)/.test(t) && /Вы забираете у \S+ 2/.test(t) && !/у вас|ваш/i.test(t)), st1b.join(' | '));
+  ok('«Сглаз» по сопернику: «В следующий ход … бросают только один кубик»', st1b.some(t => /Беда «Сглаз» бьёт (?!вас)/.test(t) && /В следующий ход \S+ бросают только один кубик/.test(t)), st1b.join(' | '));
   // 2. листы: проклятие и козни — «Беда», что делает, не покупается
   const sheetOf = (d) => p.evaluate((d) => { const x = document.createElement('div'); const parts = window.__VD.infoParts(d); x.innerHTML = parts.body; return x.innerText.replace(/\s+/g, ' '); }, d);
   const ic = await sheetOf({ act: 'info-estate', id: 'falsetax' }), ik = await sheetOf({ act: 'info-court', id: 'denounce' });

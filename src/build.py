@@ -67,7 +67,7 @@ for p in used:
 def jsstr(t):
     return "'" + t.replace('\\', '\\\\').replace("'", "\\'").replace('\n', '\\n').replace('\r', '').replace('\u2028', ' ').replace('\u2029', ' ').replace('</script', '<\\/script') + "'"
 # одинаковые теги (общий фон, тени, рамки рисунков) хранятся один раз: в рисунке стоит метка «~x», словарь — в ASSET_DICT.
-# Это около 300 КБ: index.html остаётся далеко от 2 МБ, после которых GitHub не показывает файл на сайте.
+# Это около 300 КБ. Лимит index.html — 3 МБ (tests/check.js; до 11.25 был 2 МБ: тогда файл правили вставкой в редакторе GitHub).
 import collections
 assert not any('~' in v for v in assets.values()), 'в рисунках есть «~» — метки словаря нельзя'
 _cnt = collections.Counter()
@@ -98,7 +98,7 @@ touch_icon = 'data:image/png;base64,' + base64.b64encode((root/'appicon'/'icon-1
 favicon_svg = 'data:image/svg+xml,' + urllib.parse.quote(re.sub(r'\s+', ' ', (root/'appicon'/'icon.svg').read_text()).strip().replace('"', "'"), safe=" =:/'")
 favicon = "data:image/svg+xml," + "%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 6h44v26c0 14-10 22-22 28C20 54 10 46 10 32z' fill='%238a6309' stroke='%232a241c' stroke-width='3'/%3E%3Cpath d='M22 18h20l-4 8 4 8H22z' fill='%23f1e5c3'/%3E%3C/svg%3E"
 # код и стили отдельной сборки сжимаем (esbuild): без комментариев и отступов файл заметно меньше.
-# GitHub не показывает и не даёт править на сайте файлы больше ~2 МБ, а index.html обновляют именно так — вставкой в редакторе
+# Раньше index.html обновляли вставкой в редакторе GitHub (он не открывает файлы больше ~2 МБ); теперь сайт обновляется мерджем, лимит — 3 МБ
 def minify(text, loader):
     # esbuild: переменная ESBUILD, node_modules рядом с сайтом или с исходниками, общий каталог или PATH
     import os, shutil
@@ -118,6 +118,22 @@ def minify(text, loader):
         print('без сжатия:', e)
         return text
 js_src, css_src = js, css
+# адрес встроенной картинки — один код для index.html и для сборки-фрагмента (11.25: был записан дважды)
+asset_url_js = r"""const ASSET_X = (s) => s.replace(/~(.)/g, (m, c) => ASSET_DICT[c] || m);
+const ASSET_CACHE = {};
+// гербы Домов, вассалов, лордов (icons/h_*, v_*, g_*) — тот же рисунок, что на карте, только кадр по эмблеме
+const ICON_FROM_ART = /^icons\/([hvgstpbr]_[A-Za-z0-9]+\.svg)$/;
+// 11.25: artx/имя.svg — «гибкая» копия рисунка art/имя.svg для карт (PCards.flexArt): окно рисунка на карте бывает ниже обычного,
+// фигура при этом видна целиком, фон продолжается за края
+const ART_FLEX = /^artx\/(.+)$/;
+function ASSET_URL(p) {
+  if (ASSET_CACHE[p]) return ASSET_CACHE[p];
+  let svg = ASSETS[p] ? ASSET_X(ASSETS[p]) : null;
+  if (!svg) { const m = ICON_FROM_ART.exec(p); if (m && ASSETS['art/' + m[1]]) svg = ASSET_X(ASSETS['art/' + m[1]]).replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"'); }
+  if (!svg) { const m = ART_FLEX.exec(p); if (m && ASSETS['art/' + m[1]]) svg = PCards.flexArt(ASSET_X(ASSETS['art/' + m[1]])); }
+  if (!svg) return p;
+  return (ASSET_CACHE[p] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })));
+}"""
 assets_unpack_js = "const ASSET_PACK = '" + asset_pack + "';\n" + minify(inflate_src, 'js').strip() + "\nconst { a: ASSETS, d: ASSET_DICT } = JSON.parse(INFLATE(ASSET_PACK));" # распаковщик — тоже сжатый (esbuild)
 js = minify(js, 'js')
 css = minify(css, 'css')
@@ -158,17 +174,7 @@ window.PRETENDENTY_LINKS = {{ tutorial: 'tutorial.html' }}; // 11.13: «Учеб
 window.PRETENDENTY_NET = {{ brokers: ['wss://broker.emqx.io:8084/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://broker.hivemq.com:8884/mqtt'] }};
 // рисунки сжаты (DEFLATE + base64) и распаковываются здесь один раз; общие куски — в словаре: «~x» в рисунке — это ASSET_DICT.x
 {assets_unpack_js}
-const ASSET_X = (s) => s.replace(/~(.)/g, (m, c) => ASSET_DICT[c] || m);
-const ASSET_CACHE = {{}};
-// гербы Домов, вассалов, лордов (icons/h_*, v_*, g_*) — тот же рисунок, что на карте, только кадр по эмблеме
-const ICON_FROM_ART = /^icons\\/([hvgstpbr]_[A-Za-z0-9]+\\.svg)$/;
-function ASSET_URL(p) {{
-  if (ASSET_CACHE[p]) return ASSET_CACHE[p];
-  let svg = ASSETS[p] ? ASSET_X(ASSETS[p]) : null;
-  if (!svg) {{ const m = ICON_FROM_ART.exec(p); if (m && ASSETS['art/' + m[1]]) svg = ASSET_X(ASSETS['art/' + m[1]]).replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"'); }}
-  if (!svg) return p;
-  return (ASSET_CACHE[p] = URL.createObjectURL(new Blob([svg], {{ type: 'image/svg+xml' }})));
-}}
+{asset_url_js}
 </script>
 <script>
 {js}
@@ -206,16 +212,7 @@ if (root.parent/'.pretendenty-site').exists():
 # ---------- публикация на claude.ai: тот же фрагмент, что velikie-doma.html, но картинки встроены (без отдельных файлов) ----------
 asset_script = f'''<script>
 {assets_unpack_js}
-const ASSET_X = (s) => s.replace(/~(.)/g, (m, c) => ASSET_DICT[c] || m);
-const ASSET_CACHE = {{}};
-const ICON_FROM_ART = /^icons\\/([hvgstpbr]_[A-Za-z0-9]+\\.svg)$/;
-function ASSET_URL(p) {{
-  if (ASSET_CACHE[p]) return ASSET_CACHE[p];
-  let svg = ASSETS[p] ? ASSET_X(ASSETS[p]) : null;
-  if (!svg) {{ const m = ICON_FROM_ART.exec(p); if (m && ASSETS['art/' + m[1]]) svg = ASSET_X(ASSETS['art/' + m[1]]).replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"'); }}
-  if (!svg) return p;
-  return (ASSET_CACHE[p] = URL.createObjectURL(new Blob([svg], {{ type: 'image/svg+xml' }})));
-}}
+{asset_url_js}
 </script>
 '''
 embed = content.replace('<script>\n' + js, asset_script + '<script>\n' + js, 1)

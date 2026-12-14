@@ -10,7 +10,7 @@
 - `sw.js` в корне (игра без интернета, service worker) собирается той же командой из `src/sw.js` — коммитить вместе с `index.html`.
 - «Учебник» — `tutorial.html` в корне, собирается той же командой (`src/tutorial.js`: тексты из данных игры и `modrules.js`); снимки — `tutorial/`. Коммитить вместе с `index.html`.
 - Печатный набор (PDF для копицентра) — `npm run print` (`src/print.js`, около 20 с) → `.work/print/pdf/` и архив `.work/print/pretendenty-pechat-<версия>.zip`. Состав колод берётся из данных игры: после правок карт — пересобрать и отдать владельцу новый архив. Беды печатаются по 3 копии (в партии их 1, 2 или 3 — паспорт, раздел 5). `node src/print.js html` — только проверка, что всё влезло.
-- `index.html` должен оставаться меньше 2 МБ (сейчас ~1,79 МБ). Рисунки в нём сжаты (DEFLATE + base64) и распаковываются при запуске — `src/inflate.js`.
+- `index.html` должен оставаться меньше 3 МБ (сейчас ~1,88 МБ; до 11.25 лимит был 2 МБ). Рисунки в нём сжаты (DEFLATE + base64) и распаковываются при запуске — `src/inflate.js`.
 
 ## Выпуск версии
 1. Поднять `VERSION` в `src/ui.js` (например 10.7 → 10.8), в комментарии — что нового.
@@ -24,13 +24,13 @@
 `curl -s -r 0-8191 "https://maksimmartynov2000-spec.github.io/Animation/?chk=$(date +%s)" | grep -o 'pretendenty-build" content="[^"]*'` — метка должна совпасть с `index.html` из `main`. В `index.html` есть метка сборки `<meta name="pretendenty-build">`: игра на устройствах сама находит новую сборку и обновляется — на главном экране сразу, на итогах и в сетевой комнате кнопкой, во время партии молчит.
 
 ## Проверка
-- **Перед каждым PR — `npm run check`**: сборка (и лимит 2 МБ), движок и основные браузерные тесты по очереди; в конце — «ИТОГ: всё прошло»
+- **Перед каждым PR — `npm run check`**: сборка (и лимит 3 МБ), движок и основные браузерные тесты по очереди; в конце — «ИТОГ: всё прошло»
   или список упавших, полные логи — в `.work/check/`. Идёт около 15 минут. По ходу работы — `npm run check -- quick` (несколько минут)
   или только нужные тесты: `npm run check -- info cards`. Новый основной тест — добавить в список `FULL` в `tests/check.js`.
 - `npm run test:engine` — движок: каждое свойство карт (`tests/fxtest.js`) и аудит «что написано на карте — то и делает игра»
   (`tests/audit.js` запускает `tests/audit/*.js`: знамёна, владения, двор, Дома, модули, боты). Должно быть «0 не прошли».
   Новое свойство карты или правило — проверку в нужный файл `tests/audit/`.
-- Браузерные тесты (Playwright): при необходимости `npx playwright install chromium`, затем `python3 tests/make-page.py` и `node tests/<имя>.js`. Основные: `info.js`, `cardfit.js` (все карты помещаются — со шрифтами игры), `kb.js`, `buy.js i15|mini|mac`, `buy2.js`, `handplay.js`, `faith.js i15|mini|mac`, `tab.js i15|mini`, `tut.js i15|mini`, `fly.js`, `head.js`, `headbig.js`, `cards.js`, `upd.js`, `prefs.js`, `badn.js` (беды по 1/2/3 копии), `save.js`, `catalog.js`, `curses.js`, `sins.js`, `rituals.js`, `hints.js`, `houses.js`, `prov.js`, `anom.js`, `cset.js`, `upkeep.js`, `split.js`, `bans.js`, `pair.js`, `net2.js`, `netwin.js`, `table3.js`, `standalone.js`, `smooth.js` (тест плавности на «Проверке устройства»), `tutpage.js` («Учебник»), `print.js` (печатный набор: состав колод как в игре, всё влезает на листы). Прогон целой партии: `node tests/monkey.js games=1 turns=100` (размер окна — `w= h=`). Скриншоты и рабочие файлы — в `.work/`.
+- Браузерные тесты (Playwright): при необходимости `npx playwright install chromium`, затем `python3 tests/make-page.py` и `node tests/<имя>.js`. Основные: `info.js`, `cardfit.js` (все карты помещаются — со шрифтами игры), `kb.js`, `buy.js i15|mini|mac`, `buy2.js`, `handplay.js`, `faith.js i15|mini|mac`, `tab.js i15|mini`, `tut.js i15|mini`, `fly.js`, `head.js`, `headbig.js`, `cards.js`, `upd.js`, `prefs.js`, `bars.js` (планки игроков: знамёна не наезжают на соседей), `trunc.js i15|mini` (надписи не обрезаются: обход экранов игры), `badn.js` (беды по 1/2/3 копии), `save.js`, `catalog.js`, `curses.js`, `sins.js`, `rituals.js`, `hints.js`, `houses.js`, `prov.js`, `anom.js`, `cset.js`, `upkeep.js`, `split.js`, `bans.js`, `pair.js`, `net2.js`, `netwin.js`, `table3.js`, `standalone.js`, `smooth.js` (тест плавности на «Проверке устройства»), `tutpage.js` («Учебник»), `print.js` (печатный набор: состав колод как в игре, всё влезает на листы). Прогон целой партии: `node tests/monkey.js games=1 turns=100` (размер окна — `w= h=`). Скриншоты и рабочие файлы — в `.work/`.
 - Главные устройства: iPhone 15 (393×852) и iPad mini (744×1133); ещё iPhone 12 Pro Max, iPad 11", MacBook (1512×900), любая ориентация. Настоящий Safari в песочнице не проверить — для этого в игре есть «Меню → Проверка устройства» (отчёт одной кнопкой; во время партии там же — «Тест плавности» и замер кадров в партиях).
 
 ## Как работать с владельцем
@@ -42,5 +42,6 @@
 ## Устройство кода
 - `data.js` — карты, Дома, веры, правила; `engine.js` — движок и боты; `ui.js` — весь интерфейс; `pcards.js` — вид «печатных» карт; `cardfx.js` — значки эффектов; `net.js` — игра по сети (публичные MQTT-брокеры; так и оставляем — решение владельца от 22.11.2026: играют вдвоём, переписки нет); `p2p.js` — игра по Wi‑Fi без интернета (WebRTC напрямую, знакомство по QR-коду; тот же вид комнаты, что у `Net.room`); `vendor/` — QR-коды (qrcode-generator, MIT; jsQR, Apache 2.0); `style.css`, `board.css`, `menu.css` — стили (тема «сукно, дерево, золото»); `build.py` — сборка.
 - Рисунки карт — SVG в `src/dist/art` и `src/dist/icons`; в `index.html` они встраиваются при сборке.
+- Рисунки карт собираются из значков game-icons.net (CC BY 3.0): таблица «рисунок → значок» — `src/artmap.js`, генератор — `npm run art` (`src/mkart.js`; `npm run art -- имя …` — только названные, `npm run art -- --check` — проверка без записи). Один значок — одна печатная карта (кроме наследников: у них герб Дома). Фигура должна оставаться в поле x 32…188, y 28…144 (до края «гибкого» окна рисунка — зазор не меньше 6 единиц) — генератор за этим следит.
 - Решения по интерфейсу и история версий — `src/REDESIGN.md`.
 - Не использовать имена классов из старого `style.css`: `.opp, .opps, .me, .res, .feed, .dice, .die, .hand, .cnt, .chip, .fx, .fxs, .dot, .top, .card`. Правилам для `<button>` нужна специфичность не ниже `.board X`.

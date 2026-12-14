@@ -100,7 +100,7 @@ const SCOPE = IDS.filter(id => !FAITH_ONLY.includes(id));
   for (const [id, n] of [['gottfried', 1], ['heir_wolf', 2]]) { const c = chips(id).find(x => x.i === 'gold'); ok(c && c.v === `+${n}` && c.pre === 'siege' && /соперник/.test(c.c) && /осад/.test(c.c), `${D.BAN[id].name}: значок «+${n}🪙 с соперника за удачную осаду»: ${c && txt(c)}`); }
   { const c = chips('gottfried'); ok(c.length === 2 && c[0].i === 'war' && c[1].i === 'gold', 'Готфрид: сначала +2⚔️, потом золото с осады — как в тексте'); }
   { const c = chips('dietrich')[0]; ok(c && c.dawn && /руин/.test(c.c) && /отстраива/.test(c.c), `Дитрих: значок «в начале хода владение в руинах отстраивается»: ${c && c.c}`); }
-  { const c = chips('anno'); ok(c.length === 2 && c[0].i === 'wall' && c[1].i === 'gold', 'Анно: сначала оборона, потом +3🪙 — как в тексте'); }
+  { const c = chips('anno'); ok(c.length === 2 && c[0].i === 'war' && c[0].v === '−2' && /нападениям на вас/.test(c[0].c) && c[1].i === 'gold', 'Анно: сначала «−2⚔️ нападениям на вас» (11.25: не значок Стен — от шпионов не защищает), потом +3🪙 — как в тексте'); }
   { const c = chips('albin').find(x => x.i === 'gold'); ok(c && c.v === '+2' && /подготовк/.test(c.c), `Альбин: значок «+2🪙 за замысел или подготовку»: ${c && c.c}`); }
   { const c = chips('anselm').find(x => x.i === 'card' && !x.v); ok(c && /сыгранную в этот ход/.test(c.c), 'Ансельм: значок «даже сыгранную в этот ход»'); }
   for (const k of ['siegeLoot', 'repairStart', 'ruinedGold']) eq(CardFX.MOD_NEEDS[k], 'sieges', `${k}: без «Осад» значок бледный`);
