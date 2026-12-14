@@ -1,6 +1,6 @@
-// Печатный набор (src/print.js, 11.23): в колодах ровно те карты, что раскладывает игра (все модули, 4 игрока),
-// наборы Домов совпадают со стартом в движке, коды карт не повторяются, у каждой колоды своя рубашка,
-// и на листах всё влезает (текст карт и памяток, плашки, код карты) — с шрифтами игры, в настоящем Chromium.
+// Печатный набор (src/print.js, 11.23; 11.26 — два файла A4 и A3, без кодов и запасных): в колодах ровно те карты,
+// что раскладывает игра (все модули, 4 игрока), наборы Домов совпадают со стартом в движке, у каждой колоды своя рубашка,
+// порядок рубашек, правила по одной и памятки по две, и на листах всё влезает — с шрифтами игры, в настоящем Chromium.
 // node tests/print.js
 'use strict';
 global.self = global;
@@ -25,11 +25,20 @@ ok(codes.every(c => /^[А-Я]{2}-\d{3}$/.test(c)), 'коды вида «ДВ-012
 ok(new Set(decks.map(d => d.code)).size === decks.length && new Set(decks.map(d => d.file)).size === decks.length, 'у колод разные коды и файлы');
 ok(decks.every(d => !d.back || PC.BACKS[d.back]), 'у каждой колоды есть рубашка');
 ok(new Set(decks.filter(d => d.back).map(d => d.back)).size === decks.filter(d => d.back).length, 'рубашки колод не повторяются');
-for (const d of decks) {
-  const places = d.sheets.length * d.layout.length, used = d.sheets.reduce((a, sh) => a + sh.filter(Boolean).length, 0);
-  ok(used === d.cards && (d.key === 'aid' || places - used === d.spare) && d.sheets.every(sh => sh.length === d.layout.length), `${d.file}: ${d.cards} карт на ${d.sheets.length} листах, запасных ${d.spare}`);
+ok(decks.map(d => d.key).join() === 'estates,court,houses,vassals,lords,foreign,balance,wand,anom,disc_s,disc_b,aid', 'порядок рубашек: Владения → Двор → … → Правила и памятки');
+for (const F of ['A4', 'A3']) { // 11.26: два файла — A4 (8 карт, 4 памятки на листе) и A3 (18 и 9); запасных карт нет
+  const ds = P.buildDecks(P.FORMATS[F]), per = { A4: [8, 4], A3: [18, 9] }[F];
+  const bad = ds.filter(d => {
+    const n = d.layout.slots.length, used = d.sheets.reduce((a, sh) => a + sh.filter(Boolean).length, 0);
+    return n !== per[d.key === 'aid' ? 1 : 0] || used !== d.cards || d.spare || !d.sheets.every(sh => sh.length === n) || d.sheets.length !== Math.ceil(d.cards / n);
+  });
+  ok(!bad.length, `${F}: ${per[0]} карт и ${per[1]} памяток на листе, без запасных${bad.length ? ' — ' + bad.map(d => d.key).join(', ') : ''}`);
 }
-ok(decks.every(d => d.key === 'aid' || d.spare < d.layout.length), 'запасные карты только добивают последний лист');
+{ // правила — по одной, памятки — по AID_COPIES
+  const aid = deck('aid'), st = (k) => (aid.stacks.find(s => s.key === k) || { items: [] }).items;
+  ok(st('rules').length >= 2 && st('rules').every(it => it.n === 1), `карточки правил: ${st('rules').length}, по одной`);
+  ok(st('aid').length === 2 && st('aid').every(it => it.n === P.AID_COPIES && P.AID_COPIES === 2), 'памятки: 2 вида, по 2 копии');
+}
 
 // 2. состав — как в игре: все модули (кроме спрятанной «Веры»), бароны и герцоги, 4 игрока
 const mods = [...D.MODULE_PICK.flatMap(k => D.modMembers(k)), 'lords', 'great'];
@@ -44,14 +53,12 @@ ok(!diff.length, `«Владения»: рынок, беды и стена — �
 diff = same(printed(deck('court'), s => notHouse(s) && s.key !== 'tax'), count([...S.courtDeck, ...S.courtRow, ...(S.sinPool || []), ...gone(D.COURT)].map(idOf)));
 ok(!diff.length, `«Двор»: рынок двора, козни и грехи — как в игре${diff.length ? ' — ' + diff.join('; ') : ''}`);
 ok((printed(deck('court'), s => s.key === 'tax').tax || 0) === R.startTax * PLAYERS, `«Подать»: ${R.startTax} × ${PLAYERS} игрока`);
-{ // 11.24: каждая беда — BADMAX копий, у остальных карт число копий как в данных; в паспорте — сколько убрать для «по 1» и «по 2»
+{ // 11.24: каждая беда — BADMAX копий, у остальных карт число копий как в данных
   const items = decks.flatMap(d => d.stacks.flatMap(s => s.items));
   const isB = (it) => (it.kind === 'estate' && D.ESTATES[it.id].bad) || (it.kind === 'court' && D.COURT[it.id].scheme);
   const bs = items.filter(isB);
   ok(bs.length >= 10 && bs.every(it => it.n === BADMAX && it.beda), `беды: ${bs.length} видов, каждой по ${BADMAX} копии`);
   ok(items.filter(it => !isB(it)).every(it => !it.beda), 'пометка «беда» — только у бед');
-  const pas = require('fs').readFileSync(require('path').join(ROOT, 'src', 'print.js'), 'utf8');
-  ok(/Беды: сколько копий класть в партию/.test(pas) && /уберите по \$\{nw\(BAD_PRINT - n\)\} копии каждой беды/.test(pas), 'паспорт: раздел «Беды: сколько копий класть в партию»');
 }
 for (const [k, a, b] of [['vassals', 'vDeck', 'vRow'], ['lords', 'lDeck', 'lRow'], ['foreign', 'gDeck', 'gRow'], ['wand', 'wDeck', 'wRow']]) {
   diff = same(printed(deck(k)), count([...S[a], ...S[b]].map(idOf)));
@@ -80,8 +87,10 @@ for (const h of HS) {
 // 4. листы: всё влезло (сборка страниц и проверка в Chromium, без PDF)
 const r = cp.spawnSync(process.execPath, [path.join(ROOT, 'src', 'print.js'), 'html'], { cwd: ROOT, encoding: 'utf8', timeout: 240000 });
 const out = (r.stdout || '') + (r.stderr || '');
-ok(r.status === 0 && /всё влезло/.test(out), 'на листах всё влезло: текст карт и памяток, плашки, код карты');
+ok(r.status === 0 && /всё влезло/.test(out), 'на листах всё влезло: текст карт, правил и памяток, плашки');
 if (r.status !== 0) console.log(out.split('\n').filter(l => /ЗАМЕЧАНИЯ|^\s{2}\S/.test(l)).slice(0, 20).join('\n'));
+const html = ['A4', 'A3'].map(f => { try { return require('fs').readFileSync(path.join(ROOT, '.work', 'print', 'html', `pretendenty-${f}.html`), 'utf8'); } catch (e) { return ''; } });
+ok(html.every(h => h.length > 1e5 && !/class="[^"]*pc-code/.test(h) && !/[А-Я]{2}-\d{3}</.test(h)), 'листы A4 и A3 собраны, кодов на картах нет');
 const tot = out.match(/итого: .*/);
 if (tot) console.log('     ' + tot[0]);
 
