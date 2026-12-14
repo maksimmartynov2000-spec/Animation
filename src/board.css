@@ -354,10 +354,13 @@ body.staging .cmid, body.staging .cfoot { opacity: .12; transition: opacity .2s 
 .dnote { font-size: 12.5px; color: var(--mut); line-height: 1.3; margin: 0; }
 .dnote b { color: var(--txt); }
 .drow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
-.dlab { display: flex; align-items: baseline; gap: 8px; }
-.dlab b { font: 600 15px/1.1 var(--font-display); white-space: nowrap; }
-.dlab span { font-size: 11.5px; color: var(--mut); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dlab .dk { margin-left: auto; flex: none; overflow: visible; font-size: 11.5px; color: var(--mut); white-space: nowrap; } /* 11.25: счётчик не сжимается — раньше резался до «в колод…» */
+/* 11.25: подсказка ряда не обрезается многоточием. Помещается рядом с названием — стоит в той же строке, как раньше;
+   не помещается — целиком уходит на свою строку (и там переносится, если длиннее листа). Счётчик «в колоде N» всегда в первой строке справа:
+   он плавающий и в разметке идёт первым, название и подсказка — строчные (у них общая базовая линия). */
+.dlab { display: flow-root; min-width: 0; line-height: 17px; }
+.dlab b { font: 600 15px/17px var(--font-display); white-space: nowrap; margin-right: 4px; }
+.dlab span { display: inline-block; max-width: 100%; vertical-align: baseline; font-size: 11.5px; line-height: 14px; color: var(--mut); }
+.dlab .dk { float: right; margin-left: 8px; max-width: none; line-height: 17px; white-space: nowrap; position: relative; top: 1px; }
 .dcards { display: grid; grid-template-columns: repeat(4, minmax(0, 132px)); justify-content: center; gap: 8px; }
 .mslot { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; align-content: start; min-width: 0; }
 .board .mcard, .cpop .mcard { position: relative; display: flex; flex-direction: column; width: 100%; aspect-ratio: 86 / 118; border-radius: .8em; background: var(--ivory); box-shadow: 0 0 0 2.5px var(--rc), 0 4px 9px 1px rgba(0, 0, 0, .4); overflow: hidden; font-size: calc(var(--mw, 86px) / 7); --rc: #8a6a48; color: #241b10; text-align: center; }

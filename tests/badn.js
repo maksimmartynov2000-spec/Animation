@@ -51,13 +51,19 @@ const isBad = (id) => !!((D.ESTATES[id] && D.ESTATES[id].t === 'bad') || (D.COUR
   ok('партия: badN = 3', g.badN === 3, String(g.badN));
   ok('партия: каждой беды — 3 копии', Object.keys(cnt).length >= 8 && Object.values(cnt).every(n => n === 3), JSON.stringify(cnt));
   // 11.24: беда — все бросают кубик; во всплывающем окне видно, кто что выбросил
+  // Окно на скорости «турбо» живёт около 0,1 с — опросом раз в 0,2 с его можно не застать (так тест падал под нагрузкой).
+  // Поэтому окно ловит наблюдатель на странице: записывает текст и размеры в тот момент, когда оно появилось.
+  // В партии бывают и свои беды (по 3 копии каждой): ловим окно именно подставленной — «Неурожай».
+  await p.evaluate(() => { window.__bedaPop = null; const WANT = 'Беда «' + Engine.D.ESTATES.blight.name + '»';
+    const take = (el) => { if (!el.isConnected) return; const r = el.getBoundingClientRect(), s = el.querySelector('.cp-s'); if (!r.width) return;
+      window.__bedaPop = [el.innerText.replace(/\s+/g, ' '), { ok: r.left >= -0.5 && r.right <= innerWidth + 0.5 && !!el.querySelector('.cp-d') && (!s || s.scrollHeight <= s.clientHeight + 1), info: `${Math.round(r.left)}–${Math.round(r.right)} из ${innerWidth}; текст ${s ? s.scrollHeight + '/' + s.clientHeight : '—'}` }]; };
+    new MutationObserver((ms) => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1 && n.classList.contains('cpop') && n.textContent.includes(WANT)) { take(n); requestAnimationFrame(() => take(n)); } }).observe(document.body, { childList: true, subtree: true }); });
   await p.evaluate(() => { const S = window.__VD.S; S._bedaDice = [1, 6]; S.bedaQ = [{ id: 'blight', kind: 'estate', by: null }]; Engine._t.resolveBedas(S); });
   // окно может ждать, пока игрок заберёт доход начала хода, — жмём основную кнопку, пока не появится (до 15 с: под нагрузкой сцена броска идёт дольше)
-  for (let k = 0; k < 75 && !(await p.evaluate(() => [...document.querySelectorAll('.cpop')].some(x => /Беда/.test(x.innerText)))); k++) { await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(b => /Забрать|Дальше/.test(b.innerText) && b.offsetParent); if (x) x.click(); }); await p.waitForTimeout(200); }
-  const [pop, popFit] = await p.evaluate(() => { const el = [...document.querySelectorAll('.cpop')].find(x => /Беда/.test(x.innerText)); if (!el) return ['', null]; const r = el.getBoundingClientRect(), s = el.querySelector('.cp-s');
-    return [el.innerText.replace(/\s+/g, ' '), { ok: r.left >= -0.5 && r.right <= innerWidth + 0.5 && !!el.querySelector('.cp-d') && (!s || s.scrollHeight <= s.clientHeight + 1), info: `${Math.round(r.left)}–${Math.round(r.right)} из ${innerWidth}; текст ${s ? s.scrollHeight + '/' + s.clientHeight : '—'}` }]; });
+  for (let k = 0; k < 75 && !(await p.evaluate(() => !!window.__bedaPop)); k++) { await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(b => /Забрать|Дальше/.test(b.innerText) && b.offsetParent); if (x) x.click(); }); await p.waitForTimeout(200); }
+  const [pop, popFit] = await p.evaluate(() => window.__bedaPop || ['', null]);
   await p.screenshot({ path: SP + 'badn-dice-' + (process.argv[2] || 'i15') + '.png' });
-  const lg = await p.evaluate(() => window.__VD.S.log.map(x => x.t).filter(t => /🎲 Кого бьёт беда/.test(t)).pop() || '');
+  const lg = await p.evaluate(() => { const L = window.__VD.S.log.map(x => x.t).filter(t => /🎲 Кого бьёт беда/.test(t)); return L.filter(t => /\(вы\) 1, .* 6 — меньше всех/.test(t)).pop() || L.pop() || ''; }); // строка подставленной беды: «вы 1, соперник 6»
   ok('беда: в журнале — кто что выбросил', /1/.test(lg) && /6/.test(lg) && /меньше всех/.test(lg), lg);
   ok('беда: окно с бросками — «вы ⚀1», у соперника 6, бьёт вас', /вы ⚀1/.test(pop) && /⚅6/.test(pop) && /бьёт вас/.test(pop), pop.slice(0, 140));
   ok('беда: окно помещается на экране, броски — своей строкой, текст беды не обрезан', popFit && popFit.ok, popFit && popFit.info);

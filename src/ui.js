@@ -3372,7 +3372,7 @@
       cells.push(`<span class="nc${ds.length ? '' : ' no'}"><b>${r}</b><span>${ds.slice(0, 4).map(d => `<i class="t-${d.bad ? 'bad' : d.t}"></i>`).join('')}</span></span>`);
     }
     const free = cells.filter(c => / no"/.test(c)).length;
-    return `<div class="drow"><div class="dlab"><b>Ваши числа</b><span>${free ? 'точки — ваши владения на этом числе' : 'все числа закрыты'}</span></div><div class="nstrip" role="img" aria-label="Числа кубика, на которых срабатывают ваши владения">${cells.join('')}</div></div>`;
+    return `<div class="drow"><div class="dlab"><b>Ваши числа</b> <span>${free ? 'точки — ваши владения на этом числе' : 'все числа закрыты'}</span></div><div class="nstrip" role="img" aria-label="Числа кубика, на которых срабатывают ваши владения">${cells.join('')}</div></div>`;
   }
   // ---------- лист «Рынок» ----------
   const drawerHead = (title, p, sub, panel) => `<div class="dh"><b>${title}</b><span class="dsub">${sub}</span>${WATCH ? '' : `<span class="dgold" role="img" aria-label="У вас золота: ${shownGold(p)}"><small>у вас</small>${gico('gold')}<b>${shownGold(p)}</b></span>`}${panel ? '' : '<button class="dx" data-act="drawer-close" aria-label="Закрыть">✕</button>'}</div>`;
@@ -3418,7 +3418,7 @@
     const fe = flipsFor('est', S.estateRow), fc = flipsFor('court', S.courtRow);
     let dealing = false;
     const slot = (kind, id, o, below) => { const fd = dealOf(o.flip); if (fd != null) dealing = true; return `<div class="mslot">${mcard(kind, id, { cls: [o.cls || '', fd != null ? 'deal' : ''].join(' ').trim(), badge: o.badge, act: o.act, fd })}${below}</div>`; };
-    const row = (title, sub, deck, cards) => `<div class="drow"><div class="dlab"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}${deck != null ? `<span class="dk">в колоде ${deck}</span>` : ''}</div><div class="dcards">${cards}</div></div>`;
+    const row = (title, sub, deck, cards) => `<div class="drow"><div class="dlab">${deck != null ? `<span class="dk">в колоде ${deck}</span>` : ''}<b>${title}</b>${sub ? ` <span>${sub}</span>` : ''}</div><div class="dcards">${cards}</div></div>`; // 11.25: счётчик в разметке первый — см. .dlab
     const rfS = (k) => (rfNow(k) ? '↻ обновляется' : rfSoon(k) ? '↻ не возьмёте — крайняя уйдёт' : '');
     let out = '';
     // чудо «Ясновидение»: верхняя карта колоды — ещё одна карта ряда (видит только её хозяин)
@@ -3430,7 +3430,7 @@
     if (holds.length) out += row('Твердыни', 'у вас каждая — по одной', null, holds.map((id, k) => slot('estate', id, {}, btn('hold', k, id, true))).join(''));
     out += row('Двор', rfS('court') || (R.gainTo === 'deck' ? 'купленная карта — в вашу колоду' : 'купленная карта — в ваш сброс'), S.courtDeck.length, S.courtRow.map((id, k) => slot('court', id, Object.assign({ flip: fc[k] }, mark('court', k)), btn('court', k, id, false))).join('') + peekSlot('court', S.courtDeck) + (seer && topOf(S.courtDeck) ? slot('court', topOf(S.courtDeck), eye, btn('courtTop', 0, topOf(S.courtDeck), false)) : ''));
     // 11.3: открытые грехи — условие выполнено у кого-то, и грех уходит в колоду двора
-    if (modOn('sins') && (S.sinPool || []).length) out += row('Грехи', 'лежат открыто · условие выполнено — грех уходит в колоду двора', null, S.sinPool.map(id => slot('court', id, {}, '<span class="buyb"><span>условие — на карте</span></span>')).join(''));
+    if (modOn('sins') && (S.sinPool || []).length) out += row('Грехи', 'условие выполнено — грех уходит в колоду двора', null, S.sinPool.map(id => slot('court', id, {}, '<span class="buyb"><span>условие</span><span>на карте</span></span>')).join('')); // 11.25: подпись в две строки («условие — н…» обрезалось), подсказка короче
     const basics = Object.keys(D.ESTATES).filter(id => D.ESTATES[id].basic && cardOk('estate', id));
     if (basics.length) out += row('Всегда в продаже', 'пока есть в запасе', null, basics.map(id => slot('estate', id, { cls: E.basicLeft(S, id) <= 0 ? 'dim' : '' }, btn('basic', id, id, true))).join(''));
     if (dealing) dealSoon();
@@ -3461,9 +3461,9 @@
       const cards = ids.map((id, k) => { const m = rfMark(t, k) || {}; const fd = dealOf(fg[k]); if (fd != null) dealing = true; return `<div class="mslot">${mcard('ban', id, { o: p.i, cls: [m.cls || '', done ? 'dim' : '', fd != null ? 'deal' : ''].join(' ').trim(), badge: m.badge ? `<span class="tag rf">${m.act ? '↻ в колоду' : '↻ уйдёт'}</span>` : '', act: m.act, fd })}${done ? '' : hire(id)}</div>`; }).join('')
         + (t === 'l' && p.heir && !done ? `<div class="mslot">${mcard('ban', p.heir, { o: p.i, cls: 'mine' })}${hire(p.heir)}</div>` : '')
         + (!WATCH && !done && E.mods(S, p).deckTop && E.deckTopOf(deck) ? `<div class="mslot">${mcard('ban', E.deckTopOf(deck), { o: p.i, cls: 'seer', badge: '<span class="tag eye">👁 верх колоды</span>' })}${hire(E.deckTopOf(deck))}</div>` : ''); // чудо «Ясновидение»
-      const ups = [...new Set(ids.concat(t === 'l' && p.heir ? [p.heir] : []).map(id => E.upkeepCost(p, id)))].filter(Boolean); // v10.27: своё содержание (Аделард — бароны и герцоги по 1🪙)
+      const ups = [...new Set(ids.concat(t === 'l' && p.heir ? [p.heir] : []).map(id => E.upkeepCost(p, id)))].filter(Boolean).sort((a, b) => a - b); // v10.27: своё содержание (Аделард — бароны и герцоги по 1🪙); 11.25: по возрастанию
       const sub = t === 'w' ? `у вас ${have} из ${need} · для победы не считаются${ups.length ? ` · содержание ${ups.join(', ')}${gico('gold')}` : ''}` : done ? `у вас уже ${have} из ${need}` : `у вас ${have} из ${need}${ups.length ? ` · содержание ${ups.join('–')}${gico('gold')} в ход` : ''}${rfNow(t) ? ' · ↻ обновляется' : rfSoon(t) ? ' · ↻ крайняя уйдёт' : ''}`;
-      return `<div class="drow"><div class="dlab"><b>${title}</b><span>${sub}</span><span class="dk">в колоде ${(deck || []).length}</span></div><div class="dcards">${cards || '<span class="mmeta">ряд пуст</span>'}</div></div>`;
+      return `<div class="drow"><div class="dlab"><span class="dk">в колоде ${(deck || []).length}</span><b>${title}</b> <span>${sub}</span></div><div class="dcards">${cards || '<span class="mmeta">ряд пуст</span>'}</div></div>`;
     };
     let out = '';
     if (my && cuOn(p)) out += `<div class="cubox2"><b>Догоняющий наём:</b> ${cuWhy(p, true)} — в этот ход можно нанять ещё одного вассала без действия. <button class="link" data-act="cu-why">Почему?</button></div>`;
@@ -3473,7 +3473,7 @@
     if (modOn('faith')) out += faithRow(p, my);
     if (dealing) dealSoon();
     if (panel) return drawerHead('Знамёна', p, panelSub(p, `${E.regCount(p)} из ${E.goal(S)}`), true) + `<div class="dbody ${panel.cls}">${out}</div>`;
-    return drawerHead('Знамёна', p, `${window.innerWidth < 360 ? '' : `${E.regCount(p)} из ${E.goal(S)} · `}${turnSub(p, 1)}`) + `<div class="dbody">${out}<p class="dnote">Нужно ${goalTxt()}. Наём тратит действие, цена — на карте.${needT('w') ? ' Странники — не знамёна: для победы не считаются, у вас их не больше двух.' : ''}${needT('l') && p.heir ? ' Карта в золотой рамке — ваш Наследник: он есть только у вас и считается бароном.' : ''}</p></div>`;
+    return drawerHead('Знамёна', p, `${window.innerWidth < 360 ? '' : `${E.regCount(p)} из ${E.goal(S)} · `}${turnSub(p, 1)}`) + `<div class="dbody">${out}<p class="dnote">Нужно ${goalTxt()}. Наём тратит действие, цена — на карте.${needT('w') ? ` Странники — не знамёна: для победы не считаются, у вас их не больше ${R.wandMax || 2}.` : ''}${needT('l') && p.heir ? ' Карта в золотой рамке — ваш Наследник: он есть только у вас и считается бароном.' : ''}</p></div>`;
   }
   // 11.4: условие веры коротко — «🟦 2/3», «12🪙», «😈»
   function reqShort(F, r) {
@@ -3506,7 +3506,7 @@
       const who = S.players.filter(q => q !== p && (q.faiths || []).includes(f)).map(q => esc(H(q).short));
       return `<div class="mslot">${mcard('faith', f, { cls: mine ? 'mine' : '' })}${below}${who.length ? `<span class="mmeta">${who.join(', ')}</span>` : ''}</div>`;
     }).join('');
-    return `<div class="drow"><div class="dlab"><b>Вера</b><span>${p.faiths.length ? p.faiths.map(f => esc(D.FAITHS[f].name)).join(' и ') : 'принять — бесплатно, по условию веры'}${mx > 1 ? ` · можно ${mx}` : ''}</span></div><div class="dcards">${cards}</div></div>`;
+    return `<div class="drow"><div class="dlab"><b>Вера</b> <span>${p.faiths.length ? p.faiths.map(f => esc(D.FAITHS[f].name)).join(' и ') : 'принять — бесплатно, по условию веры'}${mx > 1 ? ` · можно ${mx}` : ''}</span></div><div class="dcards">${cards}</div></div>`;
   }
 
   // ---------- лист «Мой двор»: всё, что работает постоянно, и колода ----------
@@ -3532,7 +3532,7 @@
     const dg = E.dawnGold(S, p, E.mods(S, p)), up = E.upkeepOf(p), bans = E.allBans(p), dist = p.distracted && p.distracted.id;
     let h = `<div class="res">${SYMS5.map(s => `<button class="rsb" data-act="res" data-s="${s}" data-i="${p.i}" aria-label="${esc(D.SYM_NAME[s])}: откуда">${D.SYM[s]} ${pr[s]}${tmp(s)}</button>`).join('')}${modOn('sieges') ? `<button class="rsb" data-act="res" data-s="walls" data-i="${p.i}" aria-label="Стены: откуда">🧱 ${E.walls(S, p)}</button>` : ''}</div>`;
     if (dg.g || up) h += `<p class="note">🌅 В начале вашего хода: ${dg.g ? `+${dg.g}🪙 (${esc(dg.src.join(', '))})` : 'дохода нет'}${up ? `; содержание −${up}🪙` : ''}.</p>`;
-    h += `<div class="sec-h"><h3>Дом и знамёна</h3><span>${E.regCount(p)}/${E.goal(S)} · действуют всегда</span></div><div class="pgrid mini">${wrap(pcard('house', p.house, { badge: dawnB(dawnOf(D.HOUSES[p.house].mods)) }), dwhy('house:' + p.house) + (mine && hactOf(p) ? `<button class="btn small ${my && !E.houseActBlock(S, p) ? 'primary' : ''}" data-act="hact" ${busy || adjustReq ? 'disabled' : ''}>✦ «${esc(hactOf(p).name)}» · ${hactOf(p).cost}🪙</button>` : ''))}${bans.map(id => (dist === id ? pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: '<span class="pcb tag">отвлечён</span>' }) : wrap(pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: dawnB(dawnOf(D.BAN[id].mods)) }), dwhy('ban:' + id) + banAct(p, id, mine && my)))).join('')}</div>`;
+    h += `<div class="sec-h"><h3>Дом и знамёна</h3><span>${E.regCount(p)}/${E.goal(S)} · действуют всегда</span></div><div class="pgrid mini">${wrap(pcard('house', p.house, { badge: dawnB(dawnOf(D.HOUSES[p.house].mods)) }), dwhy('house:' + p.house) + (mine && hactOf(p) ? `<button class="btn small ${my && !E.houseActBlock(S, p) ? 'primary' : ''}" data-act="hact" ${busy || adjustReq ? 'disabled' : ''}>✦ «${esc(hactOf(p).name)}» <span class="nw">за ${hactOf(p).cost}🪙</span></button>` : ''))}${bans.map(id => (dist === id ? pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: '<span class="pcb tag">отвлечён</span>' }) : wrap(pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: dawnB(dawnOf(D.BAN[id].mods)) }), dwhy('ban:' + id) + banAct(p, id, mine && my)))).join('')}</div>`;
     if (p.loan) h += `<p class="note">⚖️ Долг Кларе Меняле: ${p.loan}🪙 — спишут в начале следующего хода, после содержания знамён.</p>`;
     if (p.deposit) h += `<p class="note">🏦 Вклад у Банкирши Эльвиры: ${p.deposit}🪙 — в начале каждого хода +${p.deposit}🪙. Его не украсть; уйдёт Эльвира — вклад пропадёт.</p>`;
     if ((p.wand || []).length) h += `<div class="sec-h"><h3>Странники</h3><span>${p.wand.length}/${R.wandMax || 2} · для победы не считаются</span></div><div class="pgrid mini">${p.wand.map(id => wrap(pcard('ban', id, { o: p.i, st: 'built', cls: 'built' }), banAct(p, id, mine && my))).join('')}</div>`; // 11.2; 11.4.1 — кнопка действия (Беглый монах, Бродячий книжник), как у знамён

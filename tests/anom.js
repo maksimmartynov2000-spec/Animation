@@ -25,7 +25,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
     ok(`${nm}: аномалия выпала, значок 🌀 у номера круга`, an.id && an.chip && an.inRow, an.name);
     await p.evaluate(() => document.querySelector('.turnrow .anchip').click()); await p.waitForTimeout(600);
     const sh = await top(p);
-    ok(`${nm}: нажали 🌀 — карта аномалии`, sh.includes(an.name) && /Аномалия/i.test(sh) && /всю партию|после срока гаснет/.test(sh), sh.slice(0, 260));
+    ok(`${nm}: нажали 🌀 — карта аномалии`, sh.includes(an.name) && /Аномалия/i.test(sh) && /всю\s+партию|после\s+срока\s+гаснет|один\s+раз,\s+в\s+начале\s+партии/.test(sh), sh.slice(0, 260)); // 11.25: у трёх аномалий начала партии — «один раз, в начале партии»
     await close(p);
     // 11.19: аномалия со сроком — у 🌀 число оставшихся кругов, на карте плашка; после срока значок и карта бледные
     for (const [r, want] of [[1, 8], [8, 1], [9, 0]]) {
@@ -46,7 +46,8 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
     await p.evaluate((id) => { const V = window.__VD; V.S.anom = id; V.S.round = 1; V.redraw(); }, an.id); await p.waitForTimeout(300); // вернуть аномалию партии
     // открытие: 6-й круг — окно выбора из четырёх
     const pick = p.evaluate(async () => { const V = window.__VD, S = V.S, me = S.players[V.ME]; S.round = 6; await Engine.discPick(S, me); V.redraw(); return me.disc.slice(); });
-    await p.waitForTimeout(700);
+    // 11.25: окно ждём, а не отсчитываем 0,7 с — под нагрузкой полной проверки оно появлялось позже, и тест падал на нажатии
+    await p.waitForSelector('.scrim:not(.out) .opt[data-v="1"]', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(400);
     const dlg = await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); if (!s) return null; const o = [...s.querySelectorAll('.opt[data-v]')]; const sb = s.querySelector('.sheet').getBoundingClientRect(); return { t: s.innerText.replace(/[\u2060\u00ad]/g, '').replace(/\s+/g, ' '), n: o.length, fit: o.every(x => { const r = x.getBoundingClientRect(); return r.left >= sb.left && r.right <= sb.right + 0.5; }), first: o[1] && o[1].querySelector('b').textContent }; });
     ok(`${nm}: 6-й круг — окно «Малое открытие», 4 варианта, не шире листа`, dlg && dlg.n === 4 && /Малое открытие — 6-й круг/.test(dlg.t) && dlg.fit, dlg && dlg.t.slice(0, 80));
     await p.evaluate(() => document.querySelector('.scrim:not(.out) .opt[data-v="1"]').click());

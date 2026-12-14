@@ -144,8 +144,8 @@ h1, h2, h3 { font-family: var(--font-display); font-weight: 400; text-wrap: bala
 .tab.on { background: var(--surface-2); color: var(--fg); box-shadow: var(--shadow); }
 .panel { margin-top: 12px; display: grid; gap: 12px; }
 .sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 4px; }
-.sec-h h3 { font-size: 21px; }
-.sec-h span { font-size: 13px; color: var(--muted); text-align: right; }
+.sec-h h3 { font-size: 21px; flex: none; white-space: nowrap; } /* 11.25: название раздела не сжимается и не переносится — рядом с длинной подсказкой «Аномалия партии» и «Открытия» ломались на две строки */
+.sec-h span { font-size: 13px; color: var(--muted); text-align: right; min-width: 0; }
 .sec-h .btn { flex: none; }
 .note { font-size: 13.5px; color: var(--muted); background: var(--neutral-t); border-radius: 10px; padding: 8px 12px; }
 
