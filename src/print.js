@@ -7,8 +7,9 @@
 // карты идут со всеми копиями; пустых запасных карт нет; кодов на картах нет (11.26: были «ДВ-012» внизу карты).
 // Раскладка: A4 альбомом — 8 карт (4 × 2), у каждой карты свои вылеты 3 мм, между картами полоса 6 мм в отход;
 // A3 альбомом — 18 карт (6 × 3) вплотную: соседние карты делят одну линию реза (с полосами 18 карт на A3 не влезают).
-// Лист лиц — за ним лист рубашек. Рубашка одна на все места листа, поэтому при любом перевороте попадёт на свою карту.
-// Правила и памятки (133 × 88,9 мм) — текст с обеих сторон: оборот зеркален для переворота по короткому краю.
+// Лист лиц — за ним лист рубашек: рубашки только напротив карт (11.27), зеркально по столбцам — печать двусторонняя,
+// переворот по короткому краю, масштаб 100 %. Правила и памятки (133 × 88,9 мм) — текст с обеих сторон, так же.
+// На листах нет подписей на полях (11.27, владелец: копицентр их не печатает) — только карты и метки реза на лицевой стороне.
 // Состав — как в игре: «Вера» спрятана (её карт нет), Твердыни и Придворные убраны, отложенные знамёна не печатаются.
 // Беды (проклятия и козни) — по 3 копии каждой, как в партии (11.26: ровно 3 — и в игре, и в правилах).
 'use strict';
@@ -151,7 +152,6 @@ function buildDecks(fmt = FORMATS.A4) {
   // порядок стопок, коды карт и листы
   for (const d of decks) {
     d.stacks.sort((a, b) => a.rank - b.rank);
-    for (const s of d.stacks) if (s.items.some(it => it.beda)) s.note = `${s.note ? s.note + '; ' : ''}каждой беды — по ${BAD_PRINT} копии`;
     let i = 0;
     for (const s of d.stacks) for (const it of s.items) { it.code = `${d.code}-${String(++i).padStart(3, '0')}`; it.stack = s.key; }
     d.types = i;
@@ -214,9 +214,6 @@ html, body { margin: 0; padding: 0; background: #fff; -webkit-print-color-adjust
 .cell { position: absolute; overflow: hidden; }
 .cell > svg { display: block; }
 .mk { position: absolute; background: #000; }
-.lab { position: absolute; height: 3mm; font: 600 2.25mm/3mm Inter, -apple-system, sans-serif; color: #444; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lab b { font-weight: 800; color: #000; letter-spacing: .03em; }
-.lab.r { text-align: right; }
 /* памятка: две карты рядом (133 × 88,9 мм в обрез), та же рамка, что у карт; текст — из src/aid.js (один текст с листом «Памятка» в игре), в две колонки */
 .pa { position: relative; width: ${AW}mm; height: ${SH}mm; padding: 5.4mm; background: #6e5a3c; font: 400 2.6mm/1.3 'Lora', Georgia, serif; color: #241d14; }
 .pa2 { background: #3f5f6e; }
@@ -298,24 +295,6 @@ function marks(F, g) {
   }
   return out.join('');
 }
-// подписи на полях: по куску над каждым столбцом (между метками реза); подписей больше, чем столбцов, — склеиваются
-function labs(F, g, row, texts) {
-  texts = texts.filter(Boolean);
-  const n = g.cols, boxes = Array(n).fill('');
-  if (texts.length <= n) texts.forEach((t, i) => { boxes[i === texts.length - 1 && texts.length > 1 ? n - 1 : i] = t; });
-  else { const per = Math.ceil(texts.length / n); for (let i = 0; i < n; i++) boxes[i] = texts.slice(i * per, (i + 1) * per).join(' · '); }
-  const y = row === 'top' ? 4.3 : F.PH - 7.3;
-  return boxes.map((tx, c) => (tx ? `<div class="lab${c === n - 1 && n > 1 ? ' r' : ''}" style="left:${mm(g.X0 + BL + c * (g.tw + g.gap) + 1.5)};top:${mm(y)};width:${mm(g.tw - 3)}">${tx}</div>` : '')).join('');
-}
-// какие стопки на листе — словами (кодов на картах нет)
-function sheetStacks(d, sh) {
-  const out = [];
-  for (const x of sh) if (x) {
-    const s = d.stacks.find(q => q.key === x.it.stack), t = s.house ? `набор Дома: ${D.HOUSES[s.house].short}` : s.title;
-    if (!out.includes(t)) out.push(t);
-  }
-  return out;
-}
 // место на листе: на обороте — зеркально (переворот по короткому краю); вплотную — вылет обрезан там, где сосед
 function cellAt(g, q, mirror) {
   const c = mirror ? g.cols - 1 - q.c : q.c, x = g.X0 + BL + c * (g.tw + g.gap), y = q.y;
@@ -323,21 +302,15 @@ function cellAt(g, q, mirror) {
   if (!g.gap) clip = `clip-path:inset(${q.r > 0 ? BL : 0}mm ${c < g.cols - 1 ? BL : 0}mm ${q.r < g.rows - 1 ? BL : 0}mm ${c > 0 ? BL : 0}mm);`;
   return `left:${mm(x - BL)};top:${mm(y - BL)};width:${mm(g.tw + 2 * BL)};height:${mm(g.th + 2 * BL)};${clip}`;
 }
-function deckPages(F, d, file) {
-  const g = d.layout, n = d.sheets.length, T = d.title.toUpperCase(), pages = [], aid = d.key === 'aid';
-  const hint = aid ? 'двусторонняя · переворот по короткому краю · 100 %' : 'двусторонняя печать · масштаб 100 %';
+function deckPages(F, d) {
+  // 11.27 (владелец): на листах только карты и метки реза — без подписей на полях; на обороте рубашки только напротив карт лица
+  // (зеркально по столбцам: двусторонняя печать с переворотом по короткому краю), пустые места листа пустые и на обороте
+  const g = d.layout, pages = [], aid = d.key === 'aid';
   d.sheets.forEach((sh, i) => {
-    const head = `<b>${esc(T)}</b> · лист ${i + 1} из ${n}`;
     const face = sh.map((x, k) => (x ? `<div class="cell" data-name="${esc(x.it.name)}" style="${cellAt(g, g.slots[k], false)}">${cardHtml(x)}</div>` : '')).join('');
-    // оборот: у карт — рубашка на всех местах листа (так она попадёт на карту при любом перевороте); у правил и памяток — вторая сторона, зеркально
-    const back = sh.map((x, k) => (aid ? (x ? `<div class="cell" data-name="${esc(x.it.name)}" style="${cellAt(g, g.slots[k], true)}">${aidHtml(x.it.kind, x.it.id, 1)}</div>` : '')
-      : `<div class="cell" style="${cellAt(g, g.slots[k], true)}">${PC.back(d.back)}</div>`)).join('');
-    const size = aid ? '133 × 88,9 мм' : '63,5 × 88,9 мм';
-    pages.push(`<section class="sheet" data-deck="${d.key}" data-sheet="${i + 1}" data-side="face">${marks(F, g)}${face}
-      ${labs(F, g, 'top', [head, aid ? '<b>ЛИЦО</b> — на обороте вторая сторона' : `<b>ЛИЦО</b> — на обороте рубашка «${esc(d.title)}»`, `${file} · Претенденты ${VERSION}`, hint])}
-      ${labs(F, g, 'bottom', [sheetStacks(d, sh).join(' · '), `рез по меткам · ${size}`])}</section>`);
-    pages.push(`<section class="sheet" data-deck="${d.key}" data-sheet="${i + 1}" data-side="back">${back}
-      ${labs(F, g, 'top', [head, aid ? '<b>ОБОРОТ</b> — вторая сторона' : '<b>РУБАШКА</b> — оборот листа', `${file} · Претенденты ${VERSION}`, hint])}</section>`);
+    const back = sh.map((x, k) => (x ? `<div class="cell" data-name="${esc(x.it.name)}" style="${cellAt(g, g.slots[k], true)}">${aid ? aidHtml(x.it.kind, x.it.id, 1) : PC.back(d.back)}</div>` : '')).join('');
+    pages.push(`<section class="sheet" data-deck="${d.key}" data-sheet="${i + 1}" data-side="face">${marks(F, g)}${face}</section>`);
+    pages.push(`<section class="sheet" data-deck="${d.key}" data-sheet="${i + 1}" data-side="back">${back}</section>`);
   });
   return pages;
 }
@@ -426,7 +399,7 @@ async function main() {
   for (const F of [FORMATS.A4, FORMATS.A3]) {
     if (only && !only.includes(F.key)) continue;
     const decks = buildDecks(F), html = path.join(OUT, 'html', `pretendenty-${F.key}.html`);
-    fs.writeFileSync(html, page(F, `Претенденты ${VERSION} — ${F.key}`, decks.flatMap(d => deckPages(F, d, fileOf(F))).join('\n')));
+    fs.writeFileSync(html, page(F, `Претенденты ${VERSION} — ${F.key}`, decks.flatMap(d => deckPages(F, d)).join('\n')));
     books.push({ F, decks, html });
   }
   const all = books[0].decks;

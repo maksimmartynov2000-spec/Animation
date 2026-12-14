@@ -91,6 +91,14 @@ ok(r.status === 0 && /всё влезло/.test(out), 'на листах всё 
 if (r.status !== 0) console.log(out.split('\n').filter(l => /ЗАМЕЧАНИЯ|^\s{2}\S/.test(l)).slice(0, 20).join('\n'));
 const html = ['A4', 'A3'].map(f => { try { return require('fs').readFileSync(path.join(ROOT, '.work', 'print', 'html', `pretendenty-${f}.html`), 'utf8'); } catch (e) { return ''; } });
 ok(html.every(h => h.length > 1e5 && !/class="[^"]*pc-code/.test(h) && !/[А-Я]{2}-\d{3}</.test(h)), 'листы A4 и A3 собраны, кодов на картах нет');
+{ // 11.27: на обороте — столько же карт, сколько на лице (рубашки только напротив карт), подписей на полях нет
+  const bad = [];
+  html.forEach((h, f) => { const sec = [...h.matchAll(/<section class="sheet" data-deck="(\w+)" data-sheet="(\d+)" data-side="(face|back)">([\s\S]*?)<\/section>/g)];
+    const n = {}; for (const m of sec) n[m[1] + m[2] + m[3]] = (m[4].match(/<div class="cell"/g) || []).length;
+    for (const k of Object.keys(n).filter(k => k.endsWith('face'))) if (n[k] !== n[k.replace(/face$/, 'back')]) bad.push(`${['A4', 'A3'][f]} ${k}: ${n[k]} лиц, ${n[k.replace(/face$/, 'back')]} оборотов`);
+    if (/class="lab/.test(h) || /Претенденты \d/.test(h.replace(/<title>[^<]*<\/title>/, ''))) bad.push(`${['A4', 'A3'][f]}: подписи на полях`); });
+  ok(!bad.length, `оборот: рубашки только напротив карт; подписей на полях нет${bad.length ? ' — ' + bad.slice(0, 4).join('; ') : ''}`);
+}
 const tot = out.match(/итого: .*/);
 if (tot) console.log('     ' + tot[0]);
 
