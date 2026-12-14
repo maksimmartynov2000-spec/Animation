@@ -104,8 +104,8 @@
       + (d.t === 'bad' ? `<div class="pc-stn pc-bnote">${FX.BEDA_NOTE}</div>` : ''); // 11.3: беда при открытии; 11.25: строка одна (была ещё и в «Постоянно»)
     const need = D.NEEDS.estate[id];
     const copies = d.basic ? `всего ×${(D.RULES.basicStock || {})[id] || '∞'}` : d.t === 'hold' ? `×${d.copies || 4} · по 1 на игрока` : `×${d.copies || 3}`;
-    // 11.25: у беды нет ни числа копий (в партии их 1, 2 или 3 — решают игроки), ни цены (её не покупают)
-    const left = o.start ? startTag(o.start) : d.house ? startTag(d.house) : `<span class="pc-fl">${need ? mtagOf(need) : BASE_TAG}${d.t === 'bad' ? '' : `<span class="pc-basic">${copies}</span>`}</span>`;
+    // 11.25: у беды нет цены (её не покупают); 11.26: число копий — как в партии, ×3 (R.badCopies)
+    const left = o.start ? startTag(o.start) : d.house ? startTag(d.house) : `<span class="pc-fl">${need ? mtagOf(need) : BASE_TAG}<span class="pc-basic">${d.t === 'bad' ? `×${D.RULES.badCopies || 3}` : copies}</span></span>`;
     return iconize(root('pc-est', T.c, T.dark, o, `
       <div class="pc-art">${artImg(CFG.art('e', id))}${shield}</div>
       <div class="pc-name">${d.name}</div>
@@ -145,7 +145,7 @@
     const spyRole = c.role === 'spy' && D.RULES.spyBuyoff && on(o, 'spy') && (c.fx || []).some(op => op[0] === 'spy');
     const mtag = mtagOf(D.NEEDS.court[id] || (sigH && D.NEEDS.house[sigH]));
     // низ: сколько копий — на каждой карте; у карт модулей рядом значок модуля; у карт веры — одинаковая подпись
-    const left = c.faith ? `<span class="pc-basic">карта веры · ×${c.copies || 1}</span>` : o.start ? startTag(o.start) : sigH ? startTag(sigH, '') : c.start ? `<span class="pc-basic">×${D.RULES.startTax} у каждого</span>` : `<span class="pc-fl">${mtag || BASE_TAG}${c.scheme ? '' : `<span class="pc-basic">×${c.copies || 2}</span>`}</span>`;
+    const left = c.faith ? `<span class="pc-basic">карта веры · ×${c.copies || 1}</span>` : o.start ? startTag(o.start) : sigH ? startTag(sigH, '') : c.start ? `<span class="pc-basic">×${D.RULES.startTax} у каждого</span>` : `<span class="pc-fl">${mtag || BASE_TAG}<span class="pc-basic">×${c.scheme ? D.RULES.badCopies || 3 : c.copies || 2}</span></span>`;
     const right = c.faith ? mtag || '<span></span>' : sigH && mtag ? mtag : c.start || c.sig || c.scheme ? '<span></span>' : `<span class="pc-cost">${c.cost}${coin(1)}</span>`; // 11.25: козни не покупают — цены нет
     return iconize(root('pc-crt', R.c, R.dark, o, `
       <div class="pc-art">${artImg(CFG.art(c.sig ? 'f' : 'c', id))}<div class="pc-shield"><span>${icon}</span></div>${tag}</div>

@@ -10,7 +10,7 @@
 // Лист лиц — за ним лист рубашек. Рубашка одна на все места листа, поэтому при любом перевороте попадёт на свою карту.
 // Правила и памятки (133 × 88,9 мм) — текст с обеих сторон: оборот зеркален для переворота по короткому краю.
 // Состав — как в игре: «Вера» спрятана (её карт нет), Твердыни и Придворные убраны, отложенные знамёна не печатаются.
-// Беды (проклятия и козни) — по 3 копии каждой: в партии их по 1, 2 или 3 (настройка под модулем «Беды»).
+// Беды (проклятия и козни) — по 3 копии каждой, как в партии (11.26: ровно 3 — и в игре, и в правилах).
 'use strict';
 global.self = global;
 const fs = require('fs'), path = require('path'), cp = require('child_process'), { pathToFileURL } = require('url');
@@ -19,7 +19,7 @@ const D = require('./data.js'), PC = require('./pcards.js'), Aid = require('./ai
 const ART = new Function(fs.readFileSync(path.join(SRC, 'art.js'), 'utf8') + ';return ART;')();
 const VERSION = (fs.readFileSync(path.join(SRC, 'ui.js'), 'utf8').match(/const VERSION = '([^']+)'/) || [])[1] || '?';
 const R = D.RULES, PLAYERS = R.maxPlayers || 4;
-const BAD_N = Eng.BAD_N, BAD_PRINT = Math.max(...BAD_N); // 11.24: копий каждой беды в наборе — наибольшее из настройки партии (по 3)
+const BAD_PRINT = Eng.BAD_COPIES; // копий каждой беды в наборе — как в партии (11.26: всегда 3)
 const ARGS = process.argv.slice(2);
 const arg = (k) => { const a = ARGS.find(x => x === k || x.startsWith(k + '=')); return a == null ? null : a.includes('=') ? a.slice(a.indexOf('=') + 1) : true; };
 

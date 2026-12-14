@@ -43,8 +43,8 @@ for (const F of ['A4', 'A3']) { // 11.26: два файла — A4 (8 карт, 
 // 2. состав — как в игре: все модули (кроме спрятанной «Веры»), бароны и герцоги, 4 игрока
 const mods = [...D.MODULE_PICK.flatMap(k => D.modMembers(k)), 'lords', 'great'];
 const HS = Object.keys(D.HOUSES);
-const BADMAX = Math.max(...E.BAD_N); // 11.24: беды в наборе — по 3 копии, как партия «по 3»
-const S = E.newGame({ players: HS.slice(0, PLAYERS).map(h => ({ house: h })), modules: mods, seed: 7, badCopies: BADMAX });
+const BADMAX = E.BAD_COPIES; // беды в наборе — по 3 копии, как в партии (11.26: всегда 3)
+const S = E.newGame({ players: HS.slice(0, PLAYERS).map(h => ({ house: h })), modules: mods, seed: 7 });
 ok(S.badN === BADMAX, `партия для сверки — беды по ${BADMAX} копии`);
 const notHouse = (s) => !s.house;
 const gone = (B) => (S.destroyed || []).map(idOf).filter(id => B[id]); // беды из начальной раскладки уходят из игры без вреда

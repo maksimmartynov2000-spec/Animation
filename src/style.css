@@ -434,11 +434,6 @@ details.mods[open] > summary::after { transform: rotate(180deg); }
 .mod .sw::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
 .mod.on .sw { background: var(--or); }
 .mod.on .sw::after { transform: translateX(16px); }
-/* 11.24: копий каждой беды — под переключателем модуля «Беды», по колонке текста модуля (38 + 24 + два отступа по 10 + 6) */
-.badn { display: grid; gap: 5px; margin: -2px 6px 8px 88px; }
-.badn-l { font-size: 12.5px; line-height: 1.3; color: var(--muted); }
-.badn .seg.wide { max-width: 360px; }
-.badn .seg.wide button { min-height: 36px; padding: 6px 4px; font-size: 14px; }
 .house.off { opacity: .55; cursor: not-allowed; background: var(--surface-2); }
 .house .ab.need { color: var(--muted); font-style: italic; }
 .house .ab.st { font-size: 12px; color: var(--muted); font-weight: 600; }

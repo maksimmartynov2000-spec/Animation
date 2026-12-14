@@ -1,5 +1,5 @@
-// 11.24: «Беды» по 1, 2 или 3 копии (по умолчанию по 3) — переключатель под модулем «Беды» в «Новой партии».
-// Виден только с включёнными «Бедами», выбор запоминается, партия создаётся с нужным числом копий; «Правила» модуля говорят, сколько копий в партии.
+// «Беды» (11.26): ровно 3 копии каждой беды — выбора «по 1 / 2 / 3» (11.24) в «Новой партии» больше нет;
+// партия создаётся с тремя копиями, «Правила» модуля говорят «по 3»; кубик беды — окно и журнал.
 // node tests/badn.js [i15|mini]
 const { chromium } = require('playwright');
 const SP = require('path').join(__dirname, '..', '.work') + '/';
@@ -29,21 +29,9 @@ const isBad = (id) => !!((D.ESTATES[id] && D.ESTATES[id].t === 'bad') || (D.COUR
       await p.waitForTimeout(400);
     }
   };
-  const pick = () => p.evaluate(() => [...document.querySelectorAll('.badn button')].map(x => x.textContent + (x.classList.contains('on') ? '*' : '')).join(' '));
   await p.goto(URL0 + '?fresh=1'); await open();
-  ok('без «Бед» переключателя нет', !(await p.$('.badn')));
   await p.click('.mod[data-k="bad"]'); await p.waitForTimeout(250);
-  ok('включили «Беды» — переключатель «по 1 / по 2 / по 3», по умолчанию «по 3»', (await pick()) === 'по 1 по 2 по 3*', await pick());
-  await p.click('.badn button[data-k="2"]'); await p.waitForTimeout(250);
-  ok('выбрали «по 2»', (await pick()) === 'по 1 по 2* по 3', await pick());
-  const fit = await p.evaluate(() => { const r = document.querySelector('.badn').getBoundingClientRect(), m = document.querySelector('.modlist').getBoundingClientRect(); return r.left >= m.left && r.right <= m.right + 0.5 && [...document.querySelectorAll('.badn button')].every(x => x.scrollWidth <= x.clientWidth + 1) && [...document.querySelectorAll('.badn button')].every(x => x.getBoundingClientRect().height >= 36); });
-  ok('переключатель помещается, кнопки не ниже 36 px', fit);
-  // запоминается после перезапуска
-  await p.waitForTimeout(1500); // дать Chromium записать хранилище
-  await p.goto(URL0); await open();
-  await p.waitForSelector('.badn button[data-k="3"]', { state: 'visible', timeout: 10000 }).catch(async () => { await p.screenshot({ path: SP + 'badn-reload-fail.png' }); });
-  ok('после перезапуска — «по 2»', (await pick()) === 'по 1 по 2* по 3', await pick());
-  await p.click('.badn button[data-k="3"]'); await p.waitForTimeout(250);
+  ok('11.26: под «Бедами» нет выбора числа копий', !(await p.$('.badn')) && !(await p.$('[data-act="badn"]')));
   // новая партия: каждой беды — по 3
   await p.click('[data-act="start"]'); await p.waitForTimeout(900);
   const g = await p.evaluate(() => { const S = window.__VD.S; return { badN: S.badN, pool: [...S.estateDeck, ...S.estateRow, ...S.courtDeck, ...S.courtRow, ...(S.bedaGone || []), ...(S.destroyed || []), ...(S.bedaQ || []).map(x => x.id)] }; });
@@ -74,7 +62,7 @@ const isBad = (id) => !!((D.ESTATES[id] && D.ESTATES[id].t === 'bad') || (D.COUR
   await p.evaluate(() => { const x = document.querySelector('.page [data-mr="bad"]'); if (x) x.click(); }); await p.waitForTimeout(700);
   const note = await p.evaluate(() => { const pg = [...document.querySelectorAll('.page')].pop(); return pg ? pg.innerText.replace(/\s+/g, ' ') : ''; });
   ok('«Правила» «Бед» в партии: «Каждой беды — по три копии»', /Каждой беды — по три копии/.test(note), note.slice(0, 160));
-  ok('«Правила» «Бед»: копий — по одной, по две или по три', /по одной, по две или по три/.test(note));
+  ok('«Правила» «Бед»: каждой беды по 3 копии, без выбора', /каждой беды по 3 копии/.test(note) && !/по одной, по две/.test(note));
   ok('«Правила» «Бед»: кого бьёт беда — кубик, у кого меньше', /бросают по кубику/.test(note) && /у кого меньше/.test(note));
   ok('ошибок нет', !errs.length, errs.slice(0, 3).join(' | '));
   console.log(res.join('\n'));
