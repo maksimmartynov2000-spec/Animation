@@ -91,10 +91,10 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.wronged = true; a.envied = true;
     E.endTurn(S, a); ok(a.idleLast && E.sinCond(S, a, 'sloth'), 'Лень: ход без покупок — условие'); ok(!a.wronged && !a.envied, 'Гнев и Зависть: отметки сброшены в конце своего хода');
     S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; S.estateRow = ['field']; await E.buy(S, a, 'estate', 0); E.endTurn(S, a); ok(!a.idleLast, 'Лень: была покупка — условия нет'); }
-  { // Зависть: соперник нанял барона — условие; вассала — нет
+  { // Зависть: соперник нанял лорда — условие; вассала — нет
     const S = mk(), [a, b] = S.players; S.cur = 1; b.turn.rolled = true; b.turn.buys = 3; b.gold = 100; S.vRow = ['fuller']; await E.hire(S, b, 'fuller'); ok(!a.envied, 'Зависть: наняли вассала — условия нет');
     b.vassals = ['grain', 'baltazar', 'eirik', 'olaf', 'fuller'].slice(0, E.needOf(S, 'v')); S.lRow = ['martin']; const r = await E.hire(S, b, 'martin');
-    ok(r !== false && b.lords.includes('martin') && a.envied && E.sinCond(S, a, 'envy'), 'Зависть: соперник нанял барона'); }
+    ok(r !== false && b.lords.includes('martin') && a.envied && E.sinCond(S, a, 'envy'), 'Зависть: соперник нанял лорда'); }
   { // Гнев: соперник забрал золото или разрушил владение
     const S = mk(), [a, b] = S.players; est(S, b, 'barracks'); S.cur = 0; a.gold = 10; await T.resolveRoll(S, a, 4); ok(a.wronged, 'Гнев: Набег соперника забрал золото');
     const S2 = mk(), [c, d] = S2.players; big(c); est(S2, d, 'shop'); ans = (q) => (q.type === 'target' ? 1 : q.type === 'capture' ? q.options[0] : null); await fx(S2, c, D.COURT.siegeband.fx); ans = null; ok(d.wronged && !c.wronged, 'Гнев: осада соперника'); }
@@ -112,7 +112,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // «Сейчас»: Гордыня — любое знамя из рядов бесплатно и без действия
     const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; b.vassals = ['grain', 'baltazar', 'eirik']; S.vRow = ['fuller']; S.lRow = ['martin']; S.courtRow = [SIN('pride')]; a.gold = 5;
     ans = (q) => (q.type === 'sinHire' ? 'martin' : null); await E.buy(S, a, 'court', 0); ans = null;
-    ok(a.lords.includes('martin') && a.gold === 5, 'Гордыня: барон бесплатно'); }
+    ok(a.lords.includes('martin') && a.gold === 5, 'Гордыня: лорд бесплатно'); }
   { // Гнев: владение соперника до 8🪙 — целым
     const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.wronged = true; addEst(S, b, 'mine'); addEst(S, b, 'citadel', { ruined: true }); S.courtRow = [SIN('wrath')];
     await E.buy(S, a, 'court', 0); ok(a.estates.some(e => e.id === 'mine' && !e.ruined) && b.estates.length === 1, 'Гнев: Рудник соперника — ваш, целый; в руинах не берётся'); }
@@ -212,7 +212,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     { const S = mk(), [a] = S.players; const r = hit(S, a, 'blight'); ok(r.ruined && !r.ruined.length, 'Неурожай: Земель нет — обошлось'); }
     { const S = mk(['tA', 'tB', 'tC']), [a, b, c] = S.players; a.gold = 3; hit(S, a, 'banditpost'); ok(a.gold === 0 && b.gold === 22 && c.gold === 21, 'Разбойничий стан: по 2🪙 каждому сопернику, сколько есть'); }
     { const S = mk(), [a, b] = S.players; S.cur = 1; a.vassals = ['fuller']; a.lords = ['martin']; hit(S, a, 'denounce', 'court'); ok(a.distracted && a.distracted.id === 'martin' && a.distracted.left === 0, 'Донос: самое дорогое знамя отвлечено');
-      ok(!E.mods(S, a).freeCourtBuy, 'Донос: свойство барона не действует'); S.cur = 0; await E.startOfTurn(S, a); E.endTurn(S, a); ok(!a.distracted, 'Донос: до конца следующего хода'); }
+      ok(!E.mods(S, a).freeCourtBuy, 'Донос: свойство лорда не действует'); S.cur = 0; await E.startOfTurn(S, a); E.endTurn(S, a); ok(!a.distracted, 'Донос: до конца следующего хода'); }
     for (const [id, kind, key] of [['plaguehouse', 'estate', 'quarantine'], ['evileye', 'estate', 'evileye'], ['cursedrelic', 'estate', 'relic'], ['schemer', 'estate', 'schemer'], ['poisonfeast', 'court', 'feast'], ['slander', 'court', 'slack']]) {
       const S = mk(), [a] = S.players; hit(S, a, id, kind); ok(a.bedaNext && a.bedaNext[key] && !E.cursed(a, key), `${id}: запрет — на следующий ход`);
       S.cur = 0; await E.startOfTurn(S, a); ok(E.cursed(a, key) && !a.bedaNext, `${id}: в начале хода запрет действует`); E.endTurn(S, a); S.cur = 0; await E.startOfTurn(S, a); ok(!E.cursed(a, key), `${id}: только один ход`); }
@@ -325,7 +325,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     { const S = mk(), [a, b] = S.players; a.hand = ['lender']; await E.play(S, a, 0, { plot: true }); S.estateRow = ['field', 'mine', 'bakery', 'pasture']; a.turn = fresh(); a.turn.rolled = true;
       const ga = a.gold; await E.buy(S, a, 'estate', 0); const price = D.ESTATES.field.cost; ok(a.gold - ga === 3 - price && a.hand.length === 1, 'Ростовщик: вы купили владение — +3🪙 и карта'); }
     { const S = mk(), [a, b] = S.players; a.hand = ['reseller', 'eavesdrop']; await E.play(S, a, 0, { plot: true }); await E.play(S, a, 0, { plot: true }); S.courtRow = ['scribe', 'scribe', 'scribe', 'scribe']; b.turn = fresh(); b.turn.rolled = true; S.cur = 1;
-      const ga = a.gold, gb = b.gold; await E.buy(S, b, 'court', 0); ok(!a.plots.length && a.gold - ga === 4 + 2 && a.hand.length === 2, `Перекупщик и Наушник: соперник купил карту двора — оба сработали (${a.gold - ga}🪙, ${a.hand.length} карты)`); }
+      const ga = a.gold, gb = b.gold; await E.buy(S, b, 'court', 0); ok(!a.plots.length && a.gold - ga === 4 + 2 && a.hand.length === 2, `Перекупщик и Осведомитель: соперник купил карту двора — оба сработали (${a.gold - ga}🪙, ${a.hand.length} карты)`); }
     { const S = mk(), [a] = S.players; a.hand = ['tallyman']; await E.play(S, a, 0); eq(a.hand.length, 1, 'карту-замысел можно и сыграть: +1 карта'); }
     ok(Object.keys(D.COURT).filter(id => D.COURT[id].plotCard).length === 9, '9 карт-замыслов');
     ok(Object.values(D.COURT).every(c => c.plot !== 'dice'), 'замыслов на число больше нет');
@@ -667,7 +667,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     for (const ms of sets) for (const ls of lens) {
       const mods = ms.concat(ls), S = E.newGame({ seed: 5, modules: mods, players: ['deer', 'owl', 'bear', 'lion'].map(h => ({ house: h })), first: 0 }), P = S.players.length;
       const v = S.vDeck.length + S.vRow.length, l = S.lDeck.length + S.lRow.length, g = S.gDeck.length + S.gRow.length, tag = `[${mods.join(',') || 'без модулей'}]`;
-      const P2 = 2; // 11.16: цель 8/4/4 — запас проверяем на двоих (вчетвером герцогов может не хватить всем; партия всё равно кончается)
+      const P2 = 2; // 11.16: цель 8/4/4 — запас проверяем на двоих (вчетвером великих лордов может не хватить всем; партия всё равно кончается)
       ok(v >= R0.needV * P2, `${tag} вассалов ${v}: хватит ${P2} игрокам по ${R0.needV}`); ok(v >= R0.needV + 3 * (R0.needV - 1) - 4, `${tag} вассалов ${v}: вчетвером кто-то соберёт ${R0.needV}`);
       if (ls.includes('lords')) ok(l >= R0.needL * (P - 1) + R0.needL - 1, `${tag} лордов ${l}: хватит, даже если трое взяли по ${R0.needL} из ряда`);
       if (ls.includes('great')) ok(g >= R0.needG * P2, `${tag} великих ${g}: хватит ${P2} игрокам по ${R0.needG}`);
@@ -826,7 +826,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a, b] = S.players; est(S, b, 'barracks'); a.gold = 1; // Набег соперника берёт сколько есть
     const pv = E.rollPreview(S, a, 4); ok(pv[0].loss === 1 && pv[1].gain === 1, `бросок 4: Казармы соперника берут 1🪙 из 1 (вышло −${pv[0].loss} / +${pv[1].gain})`); }
   // ================= v10.21: блок «Знамёна» — 25 новых знамён =================
-  { const n = (t) => Object.values(D.BAN).filter(b => b.tier === t && !b.heir && !b.off).length; ok(n('v') === 40 && n('l') === 36 && n('g') === 19 && n('w') === 14, `11.6: знамён в колодах (со всеми модулями) 40 / 36 / 19 — вернулись 4 вассала и 4 барона провинций, странников 14 (вышло ${n('w')}, знамён ${n('v')} / ${n('l')} / ${n('g')})`); }
+  { const n = (t) => Object.values(D.BAN).filter(b => b.tier === t && !b.heir && !b.off).length; ok(n('v') === 40 && n('l') === 36 && n('g') === 19 && n('w') === 14, `11.6: знамён в колодах (со всеми модулями) 40 / 36 / 19 — вернулись 4 вассала и 4 лорда провинций, странников 14 (вышло ${n('w')}, знамён ${n('v')} / ${n('l')} / ${n('g')})`); }
   { // Брат Лукас и Патриарх Иероним: золото за обряд; Иероним — обряд ещё раз за ход, с Титом — три
     const S = mk(), [a] = S.players; a.faiths = ['cathedral']; a.vassals = ['lukas']; a.greats = ['hieronymus']; const g0 = a.gold;
     ok((await E.rite(S, a, 'cathedral')).ok && a.gold - g0 === 5, `Месса +1🪙, Неугасимый Свет I +1🪙, Лукас +1🪙, Иероним +2🪙 (вышло +${a.gold - g0})`);
@@ -1246,7 +1246,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
       const g1 = a.gold; await roll(S, a, [4, 4]); eq(a.gold, g1, 'Лис: свой дубль — ничего'); }
     { const S = mk(), [a] = S.players; a.lords = ['oswin']; const g0 = a.gold; await T.fire(S, 'buy', { p: a, what: 'estate', etype: 'craft' }); eq(a.gold, g0, 'Освин: Ремесло — ничего');
       await T.fire(S, 'buy', { p: a, what: 'estate', etype: 'land' }); eq(a.gold - g0, 4, 'Освин: купили Землю — +4🪙'); }
-    { const S = mk(), [a] = S.players; a.wand = ['w_knight', 'w_hunter']; const m = E.mods(S, a); eq([m.siege, m.siegeWinGold, m.spy, m.spyWinGold].join(), '3,2,2,2', 'странники 11.4.3: рыцарь +3⚔️ +2🪙, охотник +2🔗 +2🪙 — на уровне барона'); }
+    { const S = mk(), [a] = S.players; a.wand = ['w_knight', 'w_hunter']; const m = E.mods(S, a); eq([m.siege, m.siegeWinGold, m.spy, m.spyWinGold].join(), '3,2,2,2', 'странники 11.4.3: рыцарь +3⚔️ +2🪙, охотник +2🔗 +2🪙 — на уровне лорда'); }
     { const S = mk(), [a, b] = S.players; a.wand = ['w_oracle']; const g0 = a.gold; await roll(S, b, [2, 4]); await roll(S, a, [3, 5]); eq(a.gold - g0, 4, 'Прорицательница: оба чётные или оба нечётные, любой бросок — +2🪙'); await roll(S, a, [2, 5]); eq(a.gold - g0, 4, 'Прорицательница: разной чётности — ничего'); }
     { const S = mk(), [a] = S.players; a.vassals = ['tibo']; a.distracted = { id: 'tibo', left: 1 }; const g0 = a.gold; await roll(S, a, [6, 6]); eq(a.gold, g0, 'отвлечённое знамя не срабатывает'); }
   }

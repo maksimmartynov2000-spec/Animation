@@ -136,8 +136,8 @@ const dealt = (mods, seed = 3, badCopies) => {
     eq(liveA.length, nA, 'Аномалии: «Всего N» — без спрятанной «Веры»');
     const seen = new Set(); for (let sd = 1; sd <= 800 && seen.size < liveA.length; sd++) seen.add(E.newGame({ seed: sd, modules: VIS, players: [{ house: 'deer' }, { house: 'owl' }], first: 0 }).anom);
     eq(seen.size, nA, 'Аномалии: в партию выпадает каждая из N'); ok([...seen].every(id => live(D.ANOM[id])), 'Аномалии: спрятанные в партию не выпадают');
-    has(D.MODULES.great.desc, `ещё ${R.needG}.`, 'Герцоги: «для победы — ещё N»');
-    eq(E.needOf(E.newGame({ seed: 2, modules: ['lords', 'great'], players: [{ house: 'deer' }, { house: 'owl' }], first: 0 }), 'g'), R.needG, 'Герцоги: цель движка');
+    has(D.MODULES.great.desc, `ещё ${R.needG}.`, 'Великие лорды: «для победы — ещё N»');
+    eq(E.needOf(E.newGame({ seed: 2, modules: ['lords', 'great'], players: [{ house: 'deer' }, { house: 'owl' }], first: 0 }), 'g'), R.needG, 'Великие лорды: цель движка');
   }
 
   // A4. «Шпионаж» (страница модуля): пример с Вымогателем, без «того же броска у бед», откуп, переманивание — половина цены в банк
@@ -246,7 +246,7 @@ const dealt = (mods, seed = 3, badCopies) => {
       eq(JSON.stringify(Object.keys(cnt).sort().map(k => [k, cnt[k]])), JSON.stringify(Object.keys(want).sort().map(k => [k, want[k]])), `${H.name}: стартовая колода`);
       eq(H.deck.filter(id => D.COURT[id].sig).length, 2, `${H.name}: две фамильные карты`); ok(H.deck.includes('collector'), `${H.name}: Сборщик податей`);
       eq(p.gold, R.startGold + (H.gold || 0), `${H.name}: стартовое золото`); eq(p.estates.map(e => e.id).join(), H.estates.join(), `${H.name}: стартовые владения`);
-      eq(p.heir, H.heir, `${H.name}: Наследник (с баронами)`); eq(p.hand.length, R.hand, `${H.name}: в руке ${R.hand}`);
+      eq(p.heir, H.heir, `${H.name}: Наследник (с лордами)`); eq(p.hand.length, R.hand, `${H.name}: в руке ${R.hand}`);
     }
     { const S = E.newGame({ seed: 5, modules: [], players: [{ house: 'deer' }, { house: 'lion' }], first: 0 });
       ok(!E.on(S, 'seats') && [...S.players[0].hand, ...S.players[0].deck].includes(D.HOUSES.deer.courtier), 'придворный в колоде и без модуля «Придворные»'); }
@@ -255,12 +255,12 @@ const dealt = (mods, seed = 3, badCopies) => {
     has(UI, 'указано при выборе Дома', 'Правила: стартовое золото — при выборе Дома'); hasNot(UI, 'указано на карте Дома', 'Правила: не «на карте Дома»');
     ok(HS.every(h => D.HOUSES[h].act && (!D.HOUSES[h].act.needs || D.HOUSES[h].act.needs === D.NEEDS.house[h])), 'у каждого Дома — способность на карте (место «Старт» на карте занято)');
   }
-  { // Ярмарка: её дают барон Мартин, Наследница Оленей, карты и открытие; у Домов её нет
-    has(UI, 'её дают некоторые бароны (и Наследница Оленей), карты и открытия', 'Правила: кто даёт Ярмарку'); hasNot(UI, 'её дают Дом Оленя', 'Правила: Дом Оленя Ярмарки не даёт');
+  { // Ярмарка: её дают лорд Мартин, Наследница Оленей, карты и открытие; у Домов её нет
+    has(UI, 'её дают некоторые лорды (и Наследница Оленей), карты и открытия', 'Правила: кто даёт Ярмарку'); hasNot(UI, 'её дают Дом Оленя', 'Правила: Дом Оленя Ярмарки не даёт');
     const K = ['freeCheap', 'freeCourtBuy', 'freeEstateBuy', 'fairAny', 'freeBasic', 'fairPlus'], fair = (m) => K.some(k => m && m[k]);
     eq(HS.filter(h => fair(D.HOUSES[h].mods)).length, 0, 'Ярмарка: ни у одного Дома');
     eq(Object.keys(D.BAN).filter(id => D.BAN[id].heir && fair(D.BAN[id].mods)).join(), 'heir_deer', 'Ярмарка: из Наследников — только у Оленей');
-    ok(Object.keys(D.BAN).some(id => D.BAN[id].tier === 'l' && !D.BAN[id].heir && !D.BAN[id].off && fair(D.BAN[id].mods)), 'Ярмарка: есть у баронов');
+    ok(Object.keys(D.BAN).some(id => D.BAN[id].tier === 'l' && !D.BAN[id].heir && !D.BAN[id].off && fair(D.BAN[id].mods)), 'Ярмарка: есть у лордов');
     ok(Object.values(D.COURT).some(c => c.fx.some(o => o[0] === 'fairCourt' || o[0] === 'estateBuys')) && Object.values(D.DISC).some(d => fair(d.mods)), 'Ярмарка: есть у карт двора и открытий');
     const S = mk(['deer', 'tB']), [a] = S.players; a.turn.rolled = true; eq(E.fairOf(S, a, 'estate', 'field'), null, 'Олени без знамён: покупка — за действие');
     a.lords = ['heir_deer']; ok(!!E.fairOf(S, a, 'estate', 'field'), 'с Леди Элинор: владение без действия');
@@ -455,7 +455,7 @@ const dealt = (mods, seed = 3, badCopies) => {
     await run('dice', async (S, a) => { let rq = null; ans = (q) => (q.type === 'adjust' ? ((rq = rq || q), null) : null); await E.roll(S, a, 2); ans = null; eq(rq && rq.rerolls, 1, 'Вещие кости: переброс раз в ход'); });
     await run('hands', async (S, a) => { eq(E.buysLeft(S, a), 2, 'Горячая пора: +1 действие'); S.round = 2; eq(E.buysLeft(S, a), 2, 'Горячая пора: на 2-м круге ещё +1'); S.round = 3; eq(E.buysLeft(S, a), 1, 'Горячая пора: с 3-го круга — одно действие'); });
     await run('short', async (S) => eq(E.needOf(S, 'v'), R.needV - 1, 'Короткая партия: вассалов на 1 меньше'));
-    await run('loyal', async (S, a) => { a.vassals = ['fuller']; a.lords = [Object.keys(D.BAN).find(id => D.BAN[id].tier === 'l' && !D.BAN[id].heir && !D.BAN[id].off)]; eq(E.upkeepOf(a), R.lordUpkeep, 'Верность: вассал без содержания, барон платит'); });
+    await run('loyal', async (S, a) => { a.vassals = ['fuller']; a.lords = [Object.keys(D.BAN).find(id => D.BAN[id].tier === 'l' && !D.BAN[id].heir && !D.BAN[id].off)]; eq(E.upkeepOf(a), R.lordUpkeep, 'Верность: вассал без содержания, лорд платит'); });
     await run('craftany', async (S, a, b) => { est(S, b, 'bakery'); eq((await gains(S, a, D.ESTATES.bakery.n[0]))[1], D.ESTATES.bakery.inc, 'Ремёсла в чужой ход'); });
     await run('raidown', async (S, a, b) => { est(S, a, 'den'); const g = await gains(S, a, D.ESTATES.den.n[0]); eq(g[0], D.ESTATES.den.inc, 'свой Набег на своём броске'); eq(g[1], 0, '…платит банк');
       S.round = 9; const g9 = await gains(S, a, D.ESTATES.den.n[0]); eq(g9[0], 0, 'Лихие люди: с 9-го круга свой Набег на своём броске молчит'); });
@@ -519,15 +519,15 @@ const dealt = (mods, seed = 3, badCopies) => {
 
   // B5. Общие правила: цель по длине партии и наборам, содержание знамён, конец партии
   { const g = (mods) => E.newGame({ seed: 2, modules: mods, players: [{ house: 'deer' }, { house: 'owl' }], first: 0 });
-    const goalOf = (desc) => [num(desc, /(\d+) вассалов/), num(desc, /(\d+) барона/), num(desc, /(\d+) герцога/)].map(n => (isNaN(n) ? 0 : n)).join();
+    const goalOf = (desc) => [num(desc, /(\d+) вассалов/), num(desc, /(\d+) лорда/), num(desc, /(\d+) великих лорда/)].map(n => (isNaN(n) ? 0 : n)).join();
     for (const L of Object.values(D.LENGTHS)) { const S = g(L.mods); eq(['v', 'l', 'g'].map(t => E.needOf(S, t)).join(), goalOf(L.desc), `${L.name} партия: цель`); }
     for (const P of Object.values(D.PRESETS)) { const S = g(P.modules); eq(['v', 'l', 'g'].map(t => E.needOf(S, t)).join(), goalOf(P.desc), `набор «${P.name}»: цель`); }
     const pick = (t) => Object.keys(D.BAN).find(id => D.BAN[id].tier === t && !D.BAN[id].off && !D.BAN[id].heir && !D.BAN[id].black);
     for (const t of ['v', 'l', 'g']) ok(Object.values(D.BAN).filter(b => b.tier === t).every(b => b.upkeep === { v: R.vassalUpkeep, l: R.lordUpkeep, g: R.greatUpkeep }[t]), `содержание — одно на ступень (${t})`);
     const p0 = mk().players[0];
     eq(num(D.LENGTHS.short.desc, /каждый — (\d+)🪙 содержания/), E.upkeepCost(p0, pick('v')), 'Короткая: содержание вассала');
-    eq(num(D.LENGTHS.medium.desc, /барон (\d+)🪙/), E.upkeepCost(p0, pick('l')), 'Средняя: содержание барона');
-    eq(num(D.LENGTHS.long.desc, /Герцог — (\d+)🪙/), E.upkeepCost(p0, pick('g')), 'Длинная: содержание герцога');
+    eq(num(D.LENGTHS.medium.desc, /лорд (\d+)🪙/), E.upkeepCost(p0, pick('l')), 'Средняя: содержание лорда');
+    eq(num(D.LENGTHS.long.desc, /Великий лорд — (\d+)🪙/), E.upkeepCost(p0, pick('g')), 'Длинная: содержание великого лорда');
     // конец партии: круг доигрывается; цель у нескольких — больше золота; кто к концу круга цель потерял — не побеждает
     const V = Object.keys(D.BAN).filter(id => D.BAN[id].tier === 'v' && !D.BAN[id].off && !D.BAN[id].heir && !D.BAN[id].black);
     { const S = mk(['tA', 'tB'], VIS), [a, b] = S.players; a.vassals = V.slice(0, R.needV); b.vassals = V.slice(R.needV, 2 * R.needV); a.gold = 5; b.gold = 50;

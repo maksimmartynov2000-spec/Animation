@@ -2,7 +2,7 @@
 //   npm run print               → .work/print/pdf/pretendenty-<версия>-A4.pdf и …-A3.pdf
 //   node src/print.js html      → только страницы HTML и проверка, что всё влезло (быстро, без PDF)
 //   node src/print.js png       → ещё и снимки нескольких листов (.work/print/png) — посмотреть глазами
-// Порядок в файле — по рубашкам (решение владельца, 11.26): Владения, Двор, Дома, Вассалы, Бароны, Герцоги, Общий стол,
+// Порядок в файле — по рубашкам (решение владельца, 11.26): Владения, Двор, Дома, Вассалы, Лорды, Великие лорды, Общий стол,
 // Странники, Аномалии, Малые и Большие открытия, затем Правила и памятки. Каждая рубашка начинается с нового листа,
 // карты идут со всеми копиями; пустых запасных карт нет; кодов на картах нет (11.26: были «ДВ-012» внизу карты).
 // Раскладка: A4 альбомом — 8 карт (4 × 2), у каждой карты свои вылеты 3 мм, между картами полоса 6 мм в отход;
@@ -39,14 +39,14 @@ const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 
 // ---------- какие модули есть в игре ----------
 const MODS = D.MODULE_PICK.flatMap(k => D.modMembers(k)); // модули на выбор (замыслы — часть «Двора»)
-const INGAME = new Set([...MODS, 'lords', 'great']); // + длина партии: бароны и герцоги
+const INGAME = new Set([...MODS, 'lords', 'great']); // + длина партии: лорды и великие лорды
 const pl = (n, one, few, many) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many; }; // 11.25: «63 листа», «32 карты» (было «63 листов», «32 карт»)
 const MODON = (k) => INGAME.has(k) || k === 'court'; // тексты карт — со строками всех модулей игры (без спрятанной «Веры»)
 const alts = (need) => String(need || '').split('|').map(a => a.split('&').filter(Boolean));
 const playable = (need) => alts(need).some(a => a.every(k => INGAME.has(k)));
 const grp = (k) => (D.MODULES[k] && D.MODULES[k].member) || k;
 // стопка карты по её модулям: '' — основа; 'sieges' — модуль; 'sieges|spy|bad' — любой из; 'bad&sieges' — оба.
-// drop — модуль самой колоды (странникам не нужна пометка «Странники»); бароны — в основе
+// drop — модуль самой колоды (странникам не нужна пометка «Странники»); лорды — в основе
 function stackOf(need, drop) {
   const as = alts(need).filter(a => a.every(k => INGAME.has(k))).map(a => [...new Set(a.filter(k => k !== drop && k !== 'lords').map(grp))]);
   if (!as.length || as.some(a => !a.length)) return '';
@@ -65,10 +65,10 @@ const HKEYS = Object.keys(D.HOUSES);
 const DECKS = [
   { key: 'estates', file: 'vladeniya', code: 'ВЛ', back: 'estates', title: 'Владения', use: 'рынок владений, проклятия и стартовые владения Домов' },
   { key: 'court', file: 'dvor', code: 'ДВ', back: 'court', title: 'Двор', use: 'личные колоды игроков и рынок двора: Подать, карты двора, стартовые и фамильные карты Домов, козни, грехи' },
-  { key: 'houses', file: 'doma', code: 'ДМ', back: 'houses', title: 'Дома', use: 'карты Домов и их Наследники (Наследник — только в партии с баронами)' },
+  { key: 'houses', file: 'doma', code: 'ДМ', back: 'houses', title: 'Дома', use: 'карты Домов и их Наследники (Наследник — только в партии с лордами)' },
   { key: 'vassals', file: 'vassaly', code: 'ВС', back: 'vassals', title: 'Вассалы', use: 'колода и ряд вассалов' },
-  { key: 'lords', file: 'barony', code: 'БР', back: 'lords', title: 'Бароны', use: 'колода и ряд баронов — средняя и длинная партия' },
-  { key: 'foreign', file: 'gercogi', code: 'ГЦ', back: 'foreign', title: 'Герцоги', use: 'колода и ряд герцогов — длинная партия' },
+  { key: 'lords', file: 'lordy', code: 'ЛР', back: 'lords', title: 'Лорды', use: 'колода и ряд лордов — средняя и длинная партия' },
+  { key: 'foreign', file: 'velikie-lordy', code: 'ВК', back: 'foreign', title: 'Великие лорды', use: 'колода и ряд великих лордов — длинная партия' },
   { key: 'balance', file: 'obshchiy-stol', code: 'СЛ', back: 'balance', title: 'Общий стол', use: 'карты провинций и карты модулей — лежат открыто' },
   { key: 'wand', file: 'stranniki', code: 'СН', back: 'wand', title: 'Странники', use: 'модуль «Странники»: колода и ряд странников' },
   { key: 'anom', file: 'anomalii', code: 'АН', back: 'anom', title: 'Аномалии', use: 'модуль «Аномалии»: одна случайная аномалия на партию' },

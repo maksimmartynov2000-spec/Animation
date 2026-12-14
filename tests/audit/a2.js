@@ -1,4 +1,4 @@
-// Аудит 11.16, часть 2: бароны и герцоги (ярусы l и g, 65 карт) — «написано на карте = делает движок = значки на карте».
+// Аудит 11.16, часть 2: лорды и великие лорды (ярусы l и g, 65 карт) — «написано на карте = делает движок = значки на карте».
 // Отдельный файл, без браузера: node tests/audit/a2.js — в конце «ИТОГ: N проверок прошли, M не прошли» (код выхода 1, если что-то упало).
 // Модуль «Вера» спрятан — его знамёна (Клотильда, Блюститель, Григорий, Гертруда, Иероним) здесь не проверяются.
 const G = require('path').join(__dirname, '..', '..', 'src') + '/';
@@ -48,10 +48,10 @@ const SCOPE = IDS.filter(id => !FAITH_ONLY.includes(id));
 
 (async () => {
   // ======================= A. состав и тексты =======================
-  eq(IDS.length, 65, 'в аудите 65 знамён: бароны и герцоги, с чёрными и наследниками');
-  eq(IDS.filter(id => D.BAN[id].tier === 'l' && !D.BAN[id].heir && !D.BAN[id].black).length, 34, 'баронов 34');
+  eq(IDS.length, 65, 'в аудите 65 знамён: лорды и великие лорды, с чёрными и наследниками');
+  eq(IDS.filter(id => D.BAN[id].tier === 'l' && !D.BAN[id].heir && !D.BAN[id].black).length, 34, 'лордов 34');
   eq(IDS.filter(id => D.BAN[id].heir).length, 10, 'наследников 10');
-  eq(IDS.filter(id => D.BAN[id].tier === 'g').length, 19, 'герцогов 19 (с чёрным)');
+  eq(IDS.filter(id => D.BAN[id].tier === 'g').length, 19, 'великих лордов 19 (с чёрным)');
   eq(FAITH_ONLY.sort().join(), 'clotilde,gertrude,gregory,hieronymus,warden', 'только с «Верой» — 5 знамён');
   for (const id of SCOPE) { const b = D.BAN[id]; eq(b.upkeep, b.tier === 'l' ? R0.lordUpkeep : R0.greatUpkeep, `${b.name}: содержание по ярусу`); ok(b.text && /[.!]$/.test(b.text), `${b.name}: текст есть и кончается точкой`); }
   // числа в тексте = числа в данных
@@ -91,7 +91,7 @@ const SCOPE = IDS.filter(id => !FAITH_ONLY.includes(id));
     }
     if (b.on) ok(CardFX.fx(b.fx).length === b.fx.length, `${b.name}: у срабатывания все значки`);
   }
-  { // каждый барон и герцог: +1 значок своего направления (на карте — «+1 … постоянно»), награды при найме и надбавки нет
+  { // каждый лорд и великий лорд: +1 значок своего направления (на карте — «+1 … постоянно»), награды при найме и надбавки нет
     const S = mk(), [a] = S.players; const p0 = E.prod(S, a);
     for (const id of SCOPE) { const b = D.BAN[id]; a.lords = b.tier === 'l' ? [id] : []; a.greats = b.tier === 'g' ? [id] : []; const p1 = E.prod(S, a);
       ok(Object.keys(p0).every(s => p1[s] - p0[s] === (s === b.dir ? 1 : 0)), `${b.name}: +1 ${D.SYM[b.dir]} и только он`); ok(!b.take && !b.tax, `${b.name}: без награды и надбавки`); } }
@@ -244,8 +244,8 @@ const SCOPE = IDS.filter(id => !FAITH_ONLY.includes(id));
   // ======================= G. Вера (без модуля «Вера») =======================
   { // Ирмина: +1🪙 за каждую вашу 🕯 (и свою)
     const S = mk(), [a] = S.players; a.lords = ['irmina']; eq(dawnOf(S, a, 'irmina'), E.prod(S, a).faith, 'Ирмина: по 1🪙 за 🕯'); a.lords.push('bruno'); eq(dawnOf(S, a, 'irmina'), 2, 'Ирмина: с Бруно 🕯 две — +2'); }
-  { // Бруно: +1🪙 за каждого барона и герцога (с собой и Наследником)
-    const S = mk(), [a] = S.players; a.lords = ['bruno', 'martin', 'heir_deer']; a.greats = ['jacob']; a.vassals = ['fuller']; eq(dawnOf(S, a, 'bruno'), 4, 'Бруно: 3 барона и герцог — +4, вассал не в счёт'); }
+  { // Бруно: +1🪙 за каждого лорда и великого лорда (с собой и Наследником)
+    const S = mk(), [a] = S.players; a.lords = ['bruno', 'martin', 'heir_deer']; a.greats = ['jacob']; a.vassals = ['fuller']; eq(dawnOf(S, a, 'bruno'), 4, 'Бруно: 3 лорда и великий лорд — +4, вассал не в счёт'); }
   { // Анно: нападения на вас слабее на 2⚔️ (и обстрел); удачная осада против вас — вам +3🪙 из банка
     const S = mk(), [a, b] = S.players; est(S, b, 'field'); const D0 = E.siegeOdds(S, a, b, 0).D, R0d = E.razeOdds(S, a, b, 0, 'nowalls').D; b.lords = ['anno'];
     eq(E.siegeOdds(S, a, b, 0).D - D0, 2, 'Анно: осада слабее на 2'); eq(E.razeOdds(S, a, b, 0, 'nowalls').D - R0d, 2, 'Анно: и Таран мимо стен — тоже');
@@ -325,9 +325,9 @@ const SCOPE = IDS.filter(id => !FAITH_ONLY.includes(id));
     ok((await E.buy(S, a, 'estate', 0)).ok && E.buysLeft(S, a) === 1, 'Элинор: владение без действия'); ok((await E.buy(S, a, 'estate', 0)).ok && E.buysLeft(S, a) === 0, 'Элинор: второе — за действие'); ok(!(await E.buy(S, a, 'estate', 0)).ok, 'Элинор: раз в ход');
     const S2 = mk(), [c] = S2.players; c.lords = ['heir_deer', 'robert']; myTurn(S2, c); c.turn.buysUsed = 1; S2.estateRow = ['barracks', 'field'];
     ok((await E.buy(S2, c, 'estate', 0)).ok && (await E.buy(S2, c, 'estate', 0)).ok, 'Элинор и Робер: Набег — Робером, Земля — Элинор'); }
-  { // Аделард: содержание баронов и герцогов — по 1🪙 (с ним самим); вассалы и странники — как были
+  { // Аделард: содержание лордов и великих лордов — по 1🪙 (с ним самим); вассалы и странники — как были
     const S = mk(), [a] = S.players; a.vassals = ['fuller']; a.lords = ['martin']; a.greats = ['jacob']; a.wand = ['w_scribe']; const u0 = E.upkeepOf(a);
-    a.lords.push('heir_owl'); eq(E.upkeepOf(a), u0 - (up('martin') - 1) - (up('jacob') - 1) + 1, 'Аделард: барон 1, герцог 1, сам 1, вассал и странник — как были'); }
+    a.lords.push('heir_owl'); eq(E.upkeepOf(a), u0 - (up('martin') - 1) - (up('jacob') - 1) + 1, 'Аделард: лорд 1, великий лорд 1, сам 1, вассал и странник — как были'); }
   { // Ульрик: удачная осада — ещё +2🪙 с соперника
     const S = mk(), [a, b] = S.players; a.lords = ['heir_wolf']; est(S, b, 'field'); myTurn(S, a); big(a); b.gold = 10; ans = atk(1); await fx(S, a, [['siege', 2]]); ans = null; eq(b.gold, 10 - R0.siegeGold - 2, 'Ульрик: 2🪙 + 2🪙 с соперника'); }
   { // Дуглас: в начале хода +2🪙 за каждый ваш 🟥 Набег (руины не в счёт)
