@@ -183,7 +183,7 @@ const DATA = (() => {
   };
 
   const ROLES = {
-    merchant: { name: 'Купец', icon: '🪙' },
+    merchant: { name: 'Купец', icon: '⚖️' }, // 11.25: весы, как на картах и в остальных текстах (раньше в списке «Свита» у Купца стояла монета)
     scholar: { name: 'Учёный', icon: '📜' },
     knight: { name: 'Рыцарь', icon: '⚔️' },
     spy: { name: 'Шпион', icon: '🔗' },
