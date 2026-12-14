@@ -52,8 +52,8 @@ const isBad = (id) => !!((D.ESTATES[id] && D.ESTATES[id].t === 'bad') || (D.COUR
   ok('партия: каждой беды — 3 копии', Object.keys(cnt).length >= 8 && Object.values(cnt).every(n => n === 3), JSON.stringify(cnt));
   // 11.24: беда — все бросают кубик; во всплывающем окне видно, кто что выбросил
   await p.evaluate(() => { const S = window.__VD.S; S._bedaDice = [1, 6]; S.bedaQ = [{ id: 'blight', kind: 'estate', by: null }]; Engine._t.resolveBedas(S); });
-  // окно может ждать, пока игрок заберёт доход начала хода, — жмём основную кнопку, пока не появится
-  for (let k = 0; k < 25 && !(await p.evaluate(() => [...document.querySelectorAll('.cpop')].some(x => /Беда/.test(x.innerText)))); k++) { await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(b => /Забрать|Дальше/.test(b.innerText) && b.offsetParent); if (x) x.click(); }); await p.waitForTimeout(200); }
+  // окно может ждать, пока игрок заберёт доход начала хода, — жмём основную кнопку, пока не появится (до 15 с: под нагрузкой сцена броска идёт дольше)
+  for (let k = 0; k < 75 && !(await p.evaluate(() => [...document.querySelectorAll('.cpop')].some(x => /Беда/.test(x.innerText)))); k++) { await p.evaluate(() => { const x = [...document.querySelectorAll('button')].find(b => /Забрать|Дальше/.test(b.innerText) && b.offsetParent); if (x) x.click(); }); await p.waitForTimeout(200); }
   const [pop, popFit] = await p.evaluate(() => { const el = [...document.querySelectorAll('.cpop')].find(x => /Беда/.test(x.innerText)); if (!el) return ['', null]; const r = el.getBoundingClientRect(), s = el.querySelector('.cp-s');
     return [el.innerText.replace(/\s+/g, ' '), { ok: r.left >= -0.5 && r.right <= innerWidth + 0.5 && !!el.querySelector('.cp-d') && (!s || s.scrollHeight <= s.clientHeight + 1), info: `${Math.round(r.left)}–${Math.round(r.right)} из ${innerWidth}; текст ${s ? s.scrollHeight + '/' + s.clientHeight : '—'}` }]; });
   await p.screenshot({ path: SP + 'badn-dice-' + (process.argv[2] || 'i15') + '.png' });

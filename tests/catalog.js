@@ -14,7 +14,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   await p.goto('file://' + FILE); await p.waitForSelector('#splash', { state: 'detached', timeout: 6000 }).catch(() => {});
   await p.click('[data-act="catalog"]'); await p.waitForTimeout(600);
   const chips = () => p.evaluate(() => [...document.querySelectorAll('.cathead [data-cm]')].map(c => c.dataset.cm + (c.classList.contains('on') ? '*' : '')));
-  const note = () => p.evaluate(() => (document.querySelector('.cathead .note') || {}).innerText || '');
+  const note = () => p.evaluate(() => ((document.querySelector('.cathead .note') || {}).innerText || '').replace(/[\u2060\u00ad]/g, '').replace(/\s+/g, ' ')); // 11.25: типографика ставит неразрывные пробелы — сравниваем с обычными
   // карты всех вкладок с учётом фильтра: [вид, id, что нужно карте]
   const visible = async () => {
     const out = [];

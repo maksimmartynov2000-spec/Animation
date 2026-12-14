@@ -19,7 +19,7 @@ const FULL = [
   ['faith:i15', 'faith.js', ['i15']], ['faith:mini', 'faith.js', ['mini']], ['faith:mac', 'faith.js', ['mac']],
   ['tab:i15', 'tab.js', ['i15']], ['tab:mini', 'tab.js', ['mini']], ['tut:i15', 'tut.js', ['i15']], ['tut:mini', 'tut.js', ['mini']],
   ['fly', 'fly.js', []], ['smooth', 'smooth.js', []], ['head', 'head.js', []], ['headbig', 'headbig.js', []],
-  ['upd', 'upd.js', []], ['prefs', 'prefs.js', []], ['badn:i15', 'badn.js', ['i15']], ['badn:mini', 'badn.js', ['mini']], ['save', 'save.js', []], ['catalog', 'catalog.js', []], ['curses', 'curses.js', []], ['sins', 'sins.js', []], ['rituals', 'rituals.js', []], ['hints', 'hints.js', []], ['houses', 'houses.js', []], ['upkeep', 'upkeep.js', []], ['split', 'split.js', []], ['pair', 'pair.js', []], ['net2', 'net2.js', []], ['netwin', 'netwin.js', [], 600], ['bans', 'bans.js', []], ['table3', 'table3.js', []],
+  ['upd', 'upd.js', []], ['prefs', 'prefs.js', []], ['bars', 'bars.js', []], ['badn:i15', 'badn.js', ['i15']], ['badn:mini', 'badn.js', ['mini']], ['save', 'save.js', []], ['catalog', 'catalog.js', []], ['curses', 'curses.js', []], ['sins', 'sins.js', []], ['rituals', 'rituals.js', []], ['hints', 'hints.js', []], ['houses', 'houses.js', []], ['upkeep', 'upkeep.js', []], ['split', 'split.js', []], ['pair', 'pair.js', []], ['net2', 'net2.js', []], ['netwin', 'netwin.js', [], 600], ['bans', 'bans.js', []], ['table3', 'table3.js', []],
   ['wand:i15', 'wand.js', ['i15']], ['wand:mini', 'wand.js', ['mini']],
   ['plots:i15', 'plots.js', ['i15']], ['plots:mini', 'plots.js', ['mini']],
   ['hact:i15', 'hact.js', ['i15']], ['hact:mini', 'hact.js', ['mini']], // 11.5: способность Дома

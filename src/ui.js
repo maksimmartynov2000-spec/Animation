@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.24'; // Беды по 1, 2 или 3 копии каждой (по умолчанию по 3; в сети выбирает хозяин); кого бьёт беда — кубик: меньший получает, ничья — переброс; печать — по 3 копии; рубашки: Герцоги — держава со скипетрами, Странники — фонарь
+  const VERSION = '11.25'; // Качество рисунков и надписей (печать и игра): около 80 рисунков заменено, у каждой аномалии и малого открытия — свой, повторов нет; окно рисунка гибкое — фигура видна целиком; значки вместо эмодзи; памятки переписаны; вычитка текстов карт; типографика (предлоги, числа и тире не висят) — на картах, в памятке, правилах и каталоге; названия на плитках не обрезаются; окно беды по сопернику — что стало с ним; лимит index.html 3 МБ
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -1141,7 +1141,8 @@
     const mine = pi === viewIdx(), foc = pi === oppFocus;
     const chip = mine ? null : b.querySelector(`.pbar.foe .ochip[data-i="${pi}"]`) || b.querySelector(`.pbar.foe [data-gold="${pi}"]`);
     if (kind === 'estate') { const z = mine ? b.querySelector(':scope > .tiles.own') : foc ? b.querySelector(':scope > .tiles.foe') : null; return (z && (z.querySelector(`.tile[data-id="${id}"]:not(.ruin)`) || z.querySelector(`.tile[data-id="${id}"]`))) || chip; }
-    if (kind === 'ban') return (mine ? b.querySelector('.pbar.own .pips') : foc ? b.querySelector('.pbar.foe .pips') : null) || chip;
+    if (kind === 'ban') { const seen = (sel) => { const el = b.querySelector(sel); return el && el.getClientRects().length ? el : null; }; // 11.25: флажки на своей планке бывают свёрнуты в счётчик
+      return (mine ? seen('.pbar.own .pips') || seen('.pbar.own .pipsb') || b.querySelector('.pbar.own .myb') : foc ? b.querySelector('.pbar.foe .pips') : null) || chip; }
     if (kind === 'hand') return [...b.querySelectorAll(`.handz .hcard[data-id="${id}"]`)].pop() || b.querySelector('.pbar.own .myb');
     if (kind === 'faith') return (mine ? b.querySelector('.pbar.own .crestb') : foc ? b.querySelector('.pbar.foe .crest') : null) || chip;
     if (kind === 'sin') return (mine ? b.querySelector('.pbar.own .myb') : null) || chip; // грехи лежат на странице «Двор»
@@ -2735,7 +2736,7 @@
     // сработавшее владение за краем ряда — показать
     if (zo !== zoneHtml.otiles && / (fire|arr)[ "]/.test(zoneHtml.otiles)) setTimeout(() => revealTile('.tiles.foe .tile.fire, .tiles.foe .tile.arr'), 90);
     if (zm !== zoneHtml.mtiles && / (fire|arr)[ "]/.test(zoneHtml.mtiles)) setTimeout(() => revealTile('.tiles.own .tile.fire, .tiles.own .tile.arr'), 90);
-    setZone(b, '.pbar.own', 'mbar', myBarHtml(p), `pbar own${live && S.cur === p.i ? ' active' : ''}`);
+    fitMyBar(setZone(b, '.pbar.own', 'mbar', myBarHtml(p), `pbar own${live && S.cur === p.i ? ' active' : ''}`));
     setZone(b, '.handz', 'hand', handHtml(p), `handz${my ? '' : ' idle'}`);
     setZone(b, '.abar', 'abar', abarHtml(p));
     if (L.big) {
@@ -2777,6 +2778,7 @@
   // рука соперника — веер рубашек: видно, сколько у него карт
   const ofan = (n) => `<span class="ofan" role="img" aria-label="Карт в руке: ${n}">${Array.from({ length: Math.min(n, 5) }, (_, k) => `<i style="--k:${k - (Math.min(n, 5) - 1) / 2}"></i>`).join('')}<b>${n}</b></span>`;
   function oppBarHtml(p, others, opp) {
+    pipCss();
     const menu = '<button class="round" data-act="menu" aria-label="Меню"><i></i><i></i><i></i></button>';
     const ns = netState();
     const net = NETG ? `<button class="netb ${ns}" data-act="net-info" aria-label="Связь: ${ns === 'on' ? 'всё в порядке' : ns === 'warn' ? (guest() ? 'хозяин не отвечает' : 'игрок не отвечает') : 'нет связи с серверами'}"><i></i></button>` : '';
@@ -2786,12 +2788,56 @@
     }
     const q = opp;
     const tags = [q.away ? 'бот' : '', peerOff(q) ? 'нет связи' : ''].filter(Boolean).join(' · ');
-    return `<button class="pmain${S.first === q.i ? ' first' : ''}" data-act="opp" data-i="${q.i}" aria-label="${esc(H(q).name)}: подробно${S.first === q.i ? ', первый игрок круга' : ''}"><img class="crest" src="${crestOf(q)}" alt=""><span class="who"><b>${esc(H(q).short)}${tags ? `<small>${tags}</small>` : ''}</b>${pipsOf(q)}</span></button>${barCoins(q.i)}<span class="gold" data-gold="${q.i}">${gico('gold')}<b>${shownGold(q)}</b>${popHtml(q.i)}</span>${ofan(q.hand.length)}${net}${menu}`;
+    return `<button class="pmain${S.first === q.i ? ' first' : ''}" data-act="opp" data-i="${q.i}" aria-label="${esc(H(q).name)}: подробно${S.first === q.i ? ', первый игрок круга' : ''}"><img class="crest" src="${crestOf(q)}" alt=""><span class="who"><b>${esc(H(q).short)}${tags ? `<small>${tags}</small>` : ''}</b>${pipsOf(q)}<small class="pc" aria-hidden="true">${gico('banner')}${E.regCount(q)}/${E.goal(S)}</small></span></button>${barCoins(q.i)}<span class="gold" data-gold="${q.i}">${gico('gold')}<b>${shownGold(q)}</b>${popHtml(q.i)}</span>${ofan(q.hand.length)}${net}${menu}`;
+  }
+  // 11.25: флажкам знамён на своей планке бывает тесно (длинная партия на телефоне, рядом встала монета дохода) — раньше они
+  // наезжали на «Двор» и уходили за экран. Вид выбирает сама вёрстка по свободному месту (@container, обёртка .pipz):
+  // места хватает — строка флажков с подписью; меньше — две строки без подписи (вассалы / бароны и герцоги); ещё меньше — счётчик «n/g».
+  // Пороги зависят от числа флажков в партии, поэтому правила пишутся здесь (ширины — как в board.css: флажки не уже 5, 6 и 7 px, зазор 3, черта 5).
+  // У соперника (обёртка .who, @container fpip) флажки под именем: помещаются в строку — флажки, нет — счётчик «n/g» (раньше строка ехала под его золото и карты).
+  let pipCssKey = '';
+  function pipCss() {
+    const nv = needT('v'), nl = needT('l'), ng = needT('g'), sep = (nv && (nl || ng) ? 1 : 0) + (nl && ng ? 1 : 0);
+    const one = nv * 5 + nl * 6 + ng * 7 + sep * 5 + Math.max(0, nv + nl + ng + sep - 1) * 3;
+    const low = nl * 6 + ng * 7 + (nl && ng ? 5 : 0) + Math.max(0, nl + ng + (nl && ng ? 1 : 0) - 1) * 3;
+    const two = Math.max(nv * 5 + Math.max(0, nv - 1) * 3, low);
+    const PAD = 14, LBL = 106; // поля кнопки и подпись «знамёна · 12 из 16»
+    const tA = PAD + Math.max(one, LBL), tB = PAD + two, key = tA + '|' + tB;
+    if (key === pipCssKey) return;
+    pipCssKey = key;
+    let st = document.getElementById('pip-css');
+    if (!st) { st = document.createElement('style'); st.id = 'pip-css'; document.head.appendChild(st); }
+    const P = '.board .pbar.own', Q = '.board:not(.land) .pbar.own';
+    st.textContent = `@container pipz (max-width: ${tA - 0.1}px) {
+  ${Q} .pipsb { width: 100%; padding-top: 3px; padding-bottom: 3px; } ${Q} .pipsb .pl { display: none; }
+  ${Q} .pips { flex-wrap: wrap; row-gap: 2px; width: 100%; max-width: none; }
+  ${Q} .pips i { flex: 1 1 5px; max-width: 9px; } ${Q} .pips i.l { flex-basis: 6px; max-width: 11px; } ${Q} .pips i.g { flex-basis: 7px; max-width: 13px; }
+  ${Q} .pips u:first-of-type { flex: 0 0 100%; height: 0; margin: 0; }
+  .board.land .pbar.own .pips, .board.land .pbar.own .pipsb .pl { display: none; } .board.land .pbar.own .pipsb .pc { display: flex; }
+}
+@container pipz (max-width: ${tB - 0.1}px) {
+  ${P} .pips, ${P} .pipsb .pl { display: none; } ${P} .pipsb .pc { display: flex; } ${P} .pipsb { width: auto; padding: 4px 2px 4px 6px; }
+}
+@container pipz (max-width: 57.9px) { ${P} .pipsb .pc .ic { display: none; } }
+@container pipz (max-width: 39.9px) { ${P} .pipsb { display: none; } }
+@container fpip (max-width: ${one + 0.9}px) { .board .pbar.foe .who .pips { display: none; } .board .pbar.foe .who .pc { display: flex; } }`;
+  }
+  // если планке тесно и без флажков (две монеты дохода сразу, значки на «Дворе», трёхзначное золото) — по шагам убираем второстепенное,
+  // чтобы «Двор» не уезжал за край экрана: 1 — плотнее, монеты без значка; 2 — без знамён; 3 — «Двор» без значков; 4 — золото мельче (board.css, data-fit)
+  let barFitHtml = null, barFitW = 0;
+  function fitMyBar(el) {
+    if (!el || (barFitHtml === zoneHtml.mbar && barFitW === innerWidth)) return;
+    barFitHtml = zoneHtml.mbar; barFitW = innerWidth;
+    if (el.dataset.fit) delete el.dataset.fit;
+    const last = el.lastElementChild, pr = parseFloat(getComputedStyle(el).paddingRight) || 0;
+    const over = () => !!last && last.getBoundingClientRect().right > el.getBoundingClientRect().right - pr + 0.5; // правый край «Двора» зашёл за поле планки
+    for (let lv = 1; lv <= 4 && over(); lv++) el.dataset.fit = String(lv);
   }
   function myBarHtml(p) {
+    pipCss();
     const n = E.regCount(p), g = E.goal(S);
     const extra = [modOn('seats') && (p.seats || []).length ? `${gico('seat')}${p.seats.length}` : '', modOn('plots') && p.plots.length ? `${gico('plot')}${p.plots.length}` : '', E.sinsOf(p).length ? `😈${E.sinsOf(p).length}` : '', (p.miracles || []).length ? `🌟${p.miracles.length}` : ''].filter(Boolean).join(' '); // грехи, покаяние, ритуал и чудеса — на кнопке «Двор»
-    return `<button class="crestb${S.first === p.i ? ' first' : ''}" data-act="my" aria-label="${esc(H(p).name)}: мой двор${S.first === p.i ? ', первый игрок круга' : ''}"><img class="crest" src="${crestOf(p)}" alt=""></button>${hactBtn(p)}<button class="goldbig" data-act="res" data-s="gold" data-i="${p.i}" data-gold="${p.i}" aria-label="Золото: ${shownGold(p)}">${gico('gold')}<b>${shownGold(p)}</b>${popHtml(p.i, 'gold-pop')}</button>${barCoins(p.i)}<button class="pipsb" data-act="drawer" data-d="regalia" aria-label="Знамёна: ${n} из ${g}">${pipsOf(p)}<small>знамёна · ${n} из ${g}</small></button><span class="sp"></span><button class="myb${extrasOf(p).some(x => x.k === 'ritual' || x.k === 'ritstart') ? ' glow' : ''}" data-act="my">${extra ? `<i>${extra}</i>` : ''}${WATCH || hotseat() ? esc(H(p).short) : 'Двор'}</button>`;
+    return `<button class="crestb${S.first === p.i ? ' first' : ''}" data-act="my" aria-label="${esc(H(p).name)}: мой двор${S.first === p.i ? ', первый игрок круга' : ''}"><img class="crest" src="${crestOf(p)}" alt=""></button>${hactBtn(p)}<button class="goldbig" data-act="res" data-s="gold" data-i="${p.i}" data-gold="${p.i}" aria-label="Золото: ${shownGold(p)}">${gico('gold')}<b>${shownGold(p)}</b>${popHtml(p.i, 'gold-pop')}</button>${barCoins(p.i)}<span class="pipz"><button class="pipsb" data-act="drawer" data-d="regalia" aria-label="Знамёна: ${n} из ${g}">${pipsOf(p)}<small class="pl">знамёна · ${n} из ${g}</small><small class="pc" aria-hidden="true">${gico('banner')}${n}/${g}</small></button></span><button class="myb${extrasOf(p).some(x => x.k === 'ritual' || x.k === 'ritstart') ? ' glow' : ''}" data-act="my">${extra ? `<i>${extra}</i>` : ''}${WATCH || hotseat() ? esc(H(p).short) : 'Двор'}</button>`;
   }
 
   // ---------- плитки владений ----------
@@ -6157,7 +6203,7 @@
   try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => ({ save: S && S.winner === null ? lastSafe : null, ME, WATCH })); } catch (e) { /* нет хука */ }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
-  window.__VD = { nm: { fit: NM_FIT, shy: NM_SHY }, tile: (kind, id) => mcard(kind, id), wifi: { get net() { return wifiNet(); }, get on() { return wifiNet() ? NETG.room.online : 0; }, drop: () => { if (wifiNet() && NETG.room.link) NETG.room.link.close(); }, relink: () => wifiRelink(), qr: (t) => qrSvg(t), read: (img) => qrRead(img) }, perf: { get test() { return !!perfTest; }, get log() { return perfLog; }, get paused() { return paused; }, get sound() { return sound; } }, upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
+  window.__VD = { nm: { fit: NM_FIT, shy: NM_SHY }, tile: (kind, id) => mcard(kind, id), fitBar: () => { barFitHtml = null; fitMyBar(app.querySelector('.board > .pbar.own')); }, wifi: { get net() { return wifiNet(); }, get on() { return wifiNet() ? NETG.room.online : 0; }, drop: () => { if (wifiNet() && NETG.room.link) NETG.room.link.close(); }, relink: () => wifiRelink(), qr: (t) => qrSvg(t), read: (img) => qrRead(img) }, perf: { get test() { return !!perfTest; }, get log() { return perfLog; }, get paused() { return paused; }, get sound() { return sound; } }, upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
     get cover() { return coverReq ? { p: coverReq.p, why: coverReq.why } : null; }, get busy() { return busy; },
     get net() { return NETG ? { rtt: NETG.rtt != null ? NETG.rtt : null, role: NETG.role, code: NETG.code, started: !!NETG.started, n: NETG.n, joined: !!NETG.joined, online: NETG.room ? NETG.room.online : 0, pending: !!NETG.pending, turn: NETG.role === 'host' ? (NETG.turn ? NETG.turn.pi : null) : (NETG.w ? NETG.w.turn : null), asks: NETG.role === 'host' ? NETG.asks.size : NETG.asksOpen.size, status: NETG.status || '' } : null; } };
 })();

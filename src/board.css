@@ -81,6 +81,30 @@ body[data-view="game"] #bar, body[data-view="game"] #tabbar { display: none !imp
 .pbar.own .pips { display: flex; max-width: 100%; min-width: 0; }
 .pbar.own .pips i { flex: 0 1 auto; min-width: 5px; } .pbar.own .pips i.l { min-width: 6px; } .pbar.own .pips i.g { min-width: 7px; }
 .pbar.own .pips u { flex: none; }
+/* 11.25: флажки своей планки — в гибкой обёртке: она занимает всё место до «Двора», а вид флажков (строка с подписью, две строки, счётчик)
+   выбирается по её ширине — правила @container pipz пишет ui.js (pipCss): пороги зависят от числа флажков в партии */
+.pbar.own .pipz { flex: 1 1 0; min-width: 0; display: flex; align-items: center; container: pipz / inline-size; }
+.pbar.own .pipz .pipsb { max-width: 100%; box-sizing: border-box; }
+.pbar.own .pipsb .pc { display: none; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: var(--txt); font-variant-numeric: tabular-nums; }
+.pbar.own .pipsb .pc .ic { width: 14px; height: 14px; vertical-align: 0; flex: none; }
+/* планка соперника: имя и флажки занимают всё место до золота; флажки сужаются (как на своей планке), а если не помещаются и так — счётчик */
+.pbar.foe .pmain .who { flex: 1 1 0; grid-template-columns: minmax(0, 1fr); justify-items: start; container: fpip / inline-size; }
+.pbar.foe .who > b { max-width: 100%; }
+.pbar.foe .who .pips { display: flex; max-width: 100%; min-width: 0; }
+.pbar.foe .who .pips i { flex: 0 1 auto; min-width: 5px; } .pbar.foe .who .pips i.l { min-width: 6px; } .pbar.foe .who .pips i.g { min-width: 7px; }
+.pbar.foe .who .pips u { flex: none; }
+.pbar.foe .who .pc { display: none; align-items: center; gap: 3px; height: 16px; font: 700 12px/1 var(--font-body); color: var(--txt); font-variant-numeric: tabular-nums; }
+.pbar.foe .who .pc .ic { width: 14px; height: 14px; vertical-align: 0; flex: none; }
+/* планке тесно и без флажков (две монеты дохода, значки на «Дворе») — ui.js (fitMyBar) ставит data-fit и по шагам убирает второстепенное:
+   1 — плотнее, монеты без значка; 2 — без знамён; 3 — «Двор» без значков; 4 — золото мельче */
+.pbar.own[data-fit] { gap: 6px; }
+.pbar.own[data-fit] .myb { margin-left: auto; }
+.board .pbar.own[data-fit] .barcoin { padding: 0 8px; }
+.board .pbar.own[data-fit] .barcoin .ic { display: none; }
+.pbar.own:is([data-fit="2"], [data-fit="3"], [data-fit="4"]) .pipz { display: none; }
+.pbar.own:is([data-fit="3"], [data-fit="4"]) .myb i { display: none; }
+.board:not(.land) .pbar.own[data-fit="4"] .goldbig { font-size: 23px; padding: 3px 9px 3px 5px; min-width: 0; }
+.board:not(.land) .pbar.own[data-fit="4"] .goldbig .ic { width: 20px; height: 20px; }
 .pips i.on { box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .35), 0 1px 2px rgba(0, 0, 0, .35); animation: pipin .5s cubic-bezier(.2, 1.4, .4, 1) both; }
 @keyframes pipin { from { transform: scale(2.2); filter: brightness(1.8); } to { transform: none; filter: none; } }
 .d-trade { background: var(--d-trade) !important; } .d-sci { background: var(--d-sci) !important; } .d-war { background: var(--d-war) !important; } .d-int { background: var(--d-int) !important; } .d-faith { background: var(--d-faith) !important; }

@@ -92,6 +92,8 @@ const PREF = (house, seats) => ({ v2: 1, v3: 1, v10: 1, house, seats, opps: 1, s
   ok('коды короткие (QR читается легко)', hs.inv.length < 400 && hs.ans.length < 400, `приглашение ${hs.inv.length}, ответ ${hs.ans.length} знаков`);
   ok('соединились напрямую', await host.evaluate(() => window.__VD.wifi.on) === 1 && await guest.evaluate(() => window.__VD.wifi.on) === 1, `за ${hs.ms} мс`);
   await host.waitForTimeout(1500);
+  // гость входит в комнату сообщением по новому каналу: под нагрузкой оно приходит не сразу — ждём кнопку до 10 с
+  for (let k = 0; k < 50 && !(await host.evaluate(() => { const b = document.querySelector('[data-act="lobby-start"]'); return !!b && !b.disabled; })); k++) await host.waitForTimeout(200);
   ok('окна Wi‑Fi закрылись сами', !(await sheetOpen(host)) && !(await sheetOpen(guest)));
   const lob = await host.evaluate(() => (document.querySelector('.lobby') || {}).innerText || '');
   ok('хозяин: в комнате гость, «Начать партию» доступна', await host.evaluate(() => { const b = document.querySelector('[data-act="lobby-start"]'); return !!b && !b.disabled; }), lob.replace(/\s+/g, ' ').slice(0, 160));
