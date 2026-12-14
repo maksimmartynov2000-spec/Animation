@@ -129,7 +129,7 @@ function buildDecks() {
   // общий стол: провинции и карты модулей
   const sl = deck('balance');
   for (const p in D.PROV) put(sl, { key: '', title: 'Провинции', icons: '🏰', rank: 0, note: 'в любой партии' }, { kind: 'prov', id: p, o: {}, n: 1, name: D.PROV[p].name });
-  for (const m of PC.MOD_CARDS) put(sl, { key: 'mods', title: 'Карты модулей', icons: '', rank: 50, note: 'на стол — карты модулей, включённых в партию' }, { kind: 'module', id: m, o: {}, n: 1, name: m === 'sets' ? 'Наборы правил' : mname(m) });
+  for (const m of PC.MOD_CARDS) put(sl, { key: 'mods', title: 'Карты модулей', icons: '', rank: 50, note: 'на стол — карты модулей, включённых в партию' }, { kind: 'module', id: m, o: {}, n: 1, name: m === 'sets' ? 'Длина партии' : mname(m) });
 
   // памятки: две карты, у каждой текст с обеих сторон
   const pm = deck('aid');
@@ -377,9 +377,10 @@ function passport(decks) {
   const dk = (k) => decks.find(d => d.key === k);
   const hs = HKEYS.filter(h => dk('houses').stacks.some(s => s.house === h)).map(h => {
     const H = D.HOUSES[h], of = (k) => (dk(k).stacks.find(s => s.house === h) || { items: [] }).items;
-    const li = (items) => items.map(it => `${it.code} ${esc(it.name)}`).join(', ');
+    // 11.25: каждая карта — на своей строке (раньше шли через запятую, и код отрывался от названия)
+    const li = (items) => items.map(it => `<span class="ln"><span class="cd">${it.code}</span> ${esc(it.name)}</span>`).join('');
     const need = stackOf(D.NEEDS.house[h]);
-    return `<tr><td class="ic">${H.sigil}</td><td><b>${esc(H.name)}</b>${need ? `<br><small>только с модулем: ${esc(stackName(need))}</small>` : ''}</td><td>${li(of('houses'))}</td><td>${li(of('estates'))}</td><td>${li(of('court'))} +&nbsp;${R.startTax}&nbsp;×&nbsp;«Подать»</td></tr>`;
+    return `<tr><td class="ic">${H.sigil}</td><td><b>${esc(H.name)}</b>${need ? `<br><small>только с модулем: ${esc(stackName(need))}</small>` : ''}</td><td>${li(of('houses'))}</td><td>${li(of('estates'))}</td><td>${li(of('court'))}<span class="ln">+&nbsp;${R.startTax}&nbsp;×&nbsp;«Подать»</span></td></tr>`;
   }).join('');
   // модули: какие стопки убрать, если модуль выключен
   const mods = [...D.MODULE_PICK.map(grp), 'great'].map(m => {
@@ -387,12 +388,15 @@ function passport(decks) {
     for (const d of decks) for (const s of d.stacks) {
       const keys = s.house ? stackOf(D.NEEDS.house[s.house]) : s.key;
       if (!keys || !keys.split(/[|&]/).includes(m)) continue;
-      const how = keys.includes('|') ? ` <small>(нужна, если включён любой: ${esc(stackName(keys))})</small>` : keys.includes('&') ? ` <small>(нужны оба: ${esc(stackName(keys))})</small>` : '';
+      // 11.25: без повтора названий — они уже стоят в имени стопки («Осады, Шпионаж или Беды ВЛ-021 (нужна, если включён любой из них)»)
+      const how = keys.includes('|') ? ` <small>(${s.items.length > 1 ? 'нужны' : 'нужна'}, если включён любой из них)</small>` : keys.includes('&') ? ' <small>(только когда включены оба)</small>' : '';
       rows.push(`${esc(d.title)}: ${esc(s.title)} ${rng(s.items)}${how}`);
     }
     const whole = { wand: 'колода «Странники» целиком', anom: 'колода «Аномалии» целиком', disc: 'колоды «Малые открытия» и «Большие открытия» целиком', great: 'колода «Герцоги» целиком (короткая и средняя партия)' }[m];
     if (whole) rows.unshift(whole);
-    if (m === 'court') rows.push('карта модуля «Замыслы» — в колоде «Общий стол»');
+    // 11.25: карта модуля в колоде «Общий стол» — у каждого модуля (раньше строка была только у «Замыслов»)
+    const mc = ((dk('balance').stacks.find(s => s.key === 'mods') || {}).items || []).find(it => it.id === m);
+    if (mc) rows.push(`${esc(dk('balance').title)}: карта модуля ${mc.code}`);
     return `<tr><td class="ic">${m === 'great' ? '🧭' : micon(m)}</td><td><b>${esc(m === 'great' ? 'Герцоги' : mname(m))}</b></td><td>${rows.join('<br>') || '—'}</td></tr>`;
   }).join('');
   // 11.24: беды напечатаны по BAD_PRINT копии; в партии — по 1, 2 или 3, как выбрано под модулем «Беды»
@@ -405,7 +409,7 @@ function passport(decks) {
 <ol class="do">${bedaHow}</ol>
 <table class="bd"><tr><th>Код</th><th>Беда</th><th>Колода</th><th class="c">В наборе</th></tr>${bedaRows}</table>` : '';
   const lords = `<tr><td class="ic">👑</td><td><b>Бароны</b><br><small>короткая партия — без них</small></td><td>колода «Бароны» целиком; Наследники — в колоде «Дома» (вторая карта каждого Дома)</td></tr>`;
-  const full = decks.map(d => `<h3 class="fl">${d.file.slice(0, 2)} · ${esc(d.title)}</h3><div class="cols">${d.stacks.map(s => `<p class="sh">${s.icons} ${esc(s.title)}</p>${s.items.map(it => `<p><span class="cd">${it.code}</span> ${esc(it.name)}${it.n > 1 ? ` <b>×${it.n}</b>` : ''}</p>`).join('')}`).join('')}</div>`).join('');
+  const full = decks.map(d => `<h3 class="fl">${d.file.slice(0, 2)} · ${esc(d.title)}</h3><div class="cols">${d.stacks.map(s => `<div class="g${s.items.length <= 10 ? ' k' : ''}"><p class="sh">${s.icons} ${esc(s.title)}</p>${s.items.map(it => `<p><span class="cd">${it.code}</span> ${esc(it.name)}${it.n > 1 ? ` <b>×${it.n}</b>` : ''}</p>`).join('')}</div>`).join('')}</div>`).join('');
   const today = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
   const css = `
 @page { size: 210mm 297mm; margin: 12mm 13mm 14mm; }
@@ -433,9 +437,15 @@ h3 .sw { width: 6mm; height: 8.4mm; }
 .sw.none { width: auto; height: auto; box-shadow: none; font-size: 2.6mm; color: #6c5a3a; }
 .dk { break-inside: avoid; }
 table.st td { padding: 0.7mm 1.2mm; }
+table.bd { margin-top: 3mm; }
+table.hs td { vertical-align: top; padding-top: 1.4mm; padding-bottom: 1.4mm; }
+table.hs td.ic, table.hs td:nth-child(2) { vertical-align: middle; }
+table.hs .ln { display: block; padding-left: 3.2mm; text-indent: -3.2mm; }
 .cols { columns: 2; column-gap: 7mm; font-size: 2.85mm; line-height: 1.3; }
 .cols p { margin: 0; break-inside: avoid; }
-.cols p.sh { font-weight: 700; margin-top: 1.4mm; color: #6c4a12; break-after: avoid; }
+.cols p.sh { display: flex; align-items: center; min-height: 4.26mm; font-weight: 700; margin-top: 1.4mm; color: #6c4a12; break-after: avoid; } /* 11.25: высота строки одна — со значком и без («Провинции» и «Карты модулей» стоят на одной линии) */
+.cols .g.k { break-inside: avoid; }
+.cols > .g:first-child > p.sh { margin-top: 0; } /* обе колонки начинаются на одной линии: у разрыва колонки отступ и так срезается */
 .cols .cd { display: inline-block; min-width: 13mm; }
 h3.fl { margin-top: 4mm; }
 .note { background: #f6edd6; border-radius: 1.5mm; padding: 2mm 3mm; margin: 2mm 0; }

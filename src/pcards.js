@@ -73,7 +73,11 @@
 
   // 11.25: «и» и «или» в одной плашке: «Открытия + ⚔ / 🗝» (было «💡 ⚔ 🗝 любой» — будто любой из трёх); «любой» — только когда выбор из трёх и больше
   const mtagOf = (need) => { if (!need) return ''; const M = (k) => D.MODULES[k], groups = String(need).split('&').map(g => [...new Set(g.split('|').filter(M).map(k => M(k).member || k))]).filter(g => g.length); if (!groups.length) return '';
-    const full = (k) => `${M(k).icon} ${M(k).short}`, one = (g) => (g.length === 1 ? full(g[0]) : groups.length > 1 ? g.map(k => M(k).icon).join(' / ') : g.length === 2 ? g.map(full).join(' / ') : `любой из ${g.map(k => M(k).icon).join(' ')}`); // 11.25: «любой из ⚔ 🗝 💀» — было «⚔ 🗝 💀 любой» (слово в конце читалось как название модуля)
+    // 11.25: «любой из ⚔ 🗝 💀» — было «⚔ 🗝 💀 любой» (слово в конце читалось как название модуля).
+    // Слова — одним куском, значки — подряд, косая черта — своим элементом: плашка — строка flex, и пробелы между значками
+    // давали разные интервалы («⚔   🗝 💀», «⚔  /🗝»), а слово, приклеенное к значку, съезжало ниже соседнего.
+    const SL = '<span class="pc-sl">/</span>';
+    const full = (k) => `${M(k).icon} ${M(k).short}`, one = (g) => (g.length === 1 ? full(g[0]) : groups.length > 1 ? g.map(k => M(k).icon).join(SL) : g.length === 2 ? g.map(full).join(SL) : `<span class="pc-any">любой из</span>${g.map(k => M(k).icon).join('')}`);
     return `<span class="pc-mtag" title="${groups.flat().map(k => M(k).name).join(', ')}">${groups.map(one).join(' + ')}</span>`; };
   // v10.13: у карт основы — такая же плашка, как у модулей: «🏰 Основа» (раньше — «×2 в колоде», «вассал», «дом»)
   const BASE_TAG = '<span class="pc-mtag pc-base">🏰 Основа</span>';
@@ -448,6 +452,8 @@
 .pc-basic { font-size: 2.2mm; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #8a7a5c; }
 .pc-mtag { display: inline-flex; align-items: center; gap: 0.6mm; font-size: 2.2mm; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff; background: #5d5140; border-radius: 1mm; padding: 0.35mm 1.2mm; white-space: nowrap; }
 .pc-mtag img.ic { width: 2.9mm; height: 2.9mm; }
+.pc-mtag .pc-any { margin-right: 0.3mm; } /* 11.25: «любой из» и три значка с ровным шагом */
+.pc-mtag .pc-any ~ .icw > img.ic + img.ic { margin-left: 0.6mm; }
 .pc-fl { display: inline-flex; align-items: center; gap: 1.2mm; min-width: 0; }
 `;
   // значки: .ic и img.ic — в одной области стилей, чтобы, как в печати, img.ic перекрывал .ic
