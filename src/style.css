@@ -550,12 +550,6 @@ body.paged { overflow: hidden; }
 @keyframes sheetDown { to { transform: translateY(100%); } }
 
 /* заставка */
-#splash { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background-color: var(--bg); background-image: var(--glow), var(--paper); pointer-events: none; transition: opacity .4s ease; }
-#splash.out { opacity: 0; }
-#splash .sp-in { display: grid; justify-items: center; gap: 8px; animation: spIn .8s cubic-bezier(.2, .8, .2, 1) both; }
-#splash img { width: 96px; height: 96px; filter: drop-shadow(0 6px 14px rgba(125, 88, 6, .35)); }
-#splash b { font-family: var(--font-display); font-weight: 400; font-size: 44px; line-height: 1; }
-#splash span { font-size: 12px; letter-spacing: .24em; text-transform: uppercase; color: var(--or); font-weight: 700; }
 @keyframes spIn { from { opacity: 0; transform: scale(.9) translateY(8px); } }
 
 /* главное меню */
@@ -676,7 +670,7 @@ body[data-view="game"] #toasts { bottom: calc(var(--bar-h) + var(--tab-h) + 18px
 .opt .big.gear { font-size: 22px; }
 
 @media (prefers-reduced-motion: reduce) {
-  #app.enter-fwd, #app.enter-back, .panel.swap, .page, .page.out, .scrim, .scrim .sheet, .scrim.out, .scrim.out .sheet, #splash .sp-in, .res-crest { animation: none !important; }
+  #app.enter-fwd, #app.enter-back, .panel.swap, .page, .page.out, .scrim, .scrim .sheet, .scrim.out, .scrim.out .sheet, .res-crest { animation: none !important; }
   .btn:active:not(:disabled) { transform: none; }
 }
 

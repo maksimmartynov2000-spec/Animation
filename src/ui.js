@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.27'; // Бароны и герцоги снова лорды и великие лорды (рубашки и значки поменялись местами: великие — корона, лорды — шлем), «Наушник» → «Осведомитель», новая Похоть (любовное зелье), рубашки открытий: малые — оливковая с лупой, большие — медная с компасом. Было 11.26: Беды — ровно 3 копии каждой (в игре, правилах и печати), выбора «по 1/2/3» больше нет; печатный набор — два PDF (A4 и A3). Было 11.25: Качество рисунков и надписей (печать и игра): около 70 слабых рисунков заменено, у каждой аномалии и малого открытия — свой, повторов нет; окно рисунка гибкое — фигура видна целиком; значки вместо эмодзи; памятки переписаны; вычитка текстов карт; типографика (предлоги, числа и тире не висят) — на картах, в памятке, правилах и каталоге; названия на плитках не обрезаются; окно беды по сопернику — что стало с ним; лимит index.html 3 МБ
+  const VERSION = '11.28'; // Заставка при запуске (15 с, под ней заранее готовятся рисунки и шрифты; держится до конца подготовки; при «меньше движения» — без анимаций). Было 11.27: Бароны и герцоги снова лорды и великие лорды (рубашки и значки поменялись местами: великие — корона, лорды — шлем), «Наушник» → «Осведомитель», новая Похоть (любовное зелье), рубашки открытий: малые — оливковая с лупой, большие — медная с компасом. Было 11.26: Беды — ровно 3 копии каждой (в игре, правилах и печати), выбора «по 1/2/3» больше нет; печатный набор — два PDF (A4 и A3). Было 11.25: Качество рисунков и надписей (печать и игра): около 70 слабых рисунков заменено, у каждой аномалии и малого открытия — свой, повторов нет; окно рисунка гибкое — фигура видна целиком; значки вместо эмодзи; памятки переписаны; вычитка текстов карт; типографика (предлоги, числа и тире не висят) — на картах, в памятке, правилах и каталоге; названия на плитках не обрезаются; окно беды по сопернику — что стало с ним; лимит index.html 3 МБ
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -6054,15 +6054,43 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.target.id === 'jcode' || e.target.id === 'jname')) { const b = document.querySelector('[data-act="join-go"]'); if (b) b.click(); } });
 
   // ---------- запуск ----------
-  function splash() {
-    if (document.getElementById('splash')) return;
-    const el = document.createElement('div');
-    el.id = 'splash';
-    el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<div class="sp-in"><img src="${IMG('icons/i_crown.svg')}" alt=""><b>Претенденты</b><span>карточная игра</span></div>`;
-    document.body.appendChild(el);
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), reduceMotion() ? 0 : 420); }, reduceMotion() ? 250 : 1000);
+  // 11.28: заставка (разметка — src/splash.js, в начале страницы). Держится не меньше window.__SPLASH.ms от запуска (15 с)
+  // и не меньше, чем идёт подготовка: шрифты и все рисунки игры распакованы заранее (ASSET_URL), значки — ещё и раскодированы.
+  // Не успели к концу времени — полоса загрузки стоит полной и переливается (класс wait), пока подготовка не кончится.
+  function splashPrep() {
+    const tick = () => new Promise(r => setTimeout(r, 0));
+    const fonts = document.fonts && document.fonts.ready ? document.fonts.ready.catch(() => null) : Promise.resolve();
+    const pics = (async () => {
+      if (typeof ASSET_URL !== 'function' || typeof ASSETS !== 'object') return;
+      const keys = Object.keys(ASSETS), icons = [];
+      for (let i = 0; i < keys.length; i++) {
+        const p = keys[i];
+        try { const u = ASSET_URL(p); if (p.startsWith('icons/')) icons.push(u); if (p.startsWith('art/')) ASSET_URL('artx/' + p.slice(4)); } catch (e) { /* нет рисунка — не страшно */ }
+        if (i % 24 === 23) await tick(); // не держать поток подолгу: анимация и касания идут своим чередом
+      }
+      for (let i = 0; i < icons.length; i += 12) {
+        await Promise.all(icons.slice(i, i + 12).map(u => { const im = new Image(); im.src = u; return im.decode ? im.decode().catch(() => null) : null; }));
+      }
+    })().catch(() => null);
+    const cap = new Promise(r => setTimeout(r, 45000)); // что бы ни случилось — не дольше 45 с
+    return Promise.race([Promise.all([fonts, pics]), cap]);
   }
+  function splash() {
+    const el = document.getElementById('splash');
+    if (!el || el.dataset.run) return;
+    el.dataset.run = '1';
+    const ms = (window.__SPLASH && window.__SPLASH.ms) || 15000;
+    let timeUp = false, prepped = false;
+    const done = () => {
+      if (!timeUp || !prepped || !el.isConnected) return;
+      el.classList.remove('wait'); el.classList.add('out');
+      document.documentElement.classList.remove('spl-on');
+      setTimeout(() => el.remove(), reduceMotion() ? 0 : 750);
+    };
+    setTimeout(() => { timeUp = true; if (!prepped) el.classList.add('wait'); done(); }, Math.max(0, ms - performance.now()));
+    splashPrep().then(() => { prepped = true; done(); });
+  }
+  function splashKill() { const el = document.getElementById('splash'); if (el) el.remove(); document.documentElement.classList.remove('spl-on'); }
   // сохранённая партия из прошлой версии может ссылаться на убранные Дома и карты — такую не открываем
   // сохранение подходит, только если все его карты есть в этой версии игры — во всех стопках, а не только у игроков
   // (v10.11: шесть бед двора убраны; беда на рынке или в колоде двора раньше проходила проверку и могла сломать партию)
@@ -6085,6 +6113,7 @@
   }
   // если игра не смогла открыться — не оставлять пустой зелёный экран: показать ошибку и дать сбросить сохранения
   function bootError(e) {
+    splashKill(); // ошибка запуска не должна прятаться под заставкой
     try { console.error(e); } catch (x) { /* консоли нет */ }
     const msg = String((e && (e.message || e)) || 'неизвестная ошибка').replace(/[<>&]/g, '');
     const box = app || document.body;

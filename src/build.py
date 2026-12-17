@@ -4,12 +4,15 @@ css = (root/'fonts'/'fonts.css').read_text() + '\n' + (root/'style.css').read_te
 js = '\n'.join((root/f).read_text() for f in ['symicons.js','cardfx.js','aid.js','data.js','rules11.js','pcards.js','modrules.js','art.js','cset.js','engine.js','net.js','vendor/qrcode.js','vendor/jsqr.js','p2p.js','sfx.js','music.js','cnav.js','ui.js'])
 # значки в тексте: путь к файлу, а в отдельной сборке — встроенная картинка (ASSET_URL)
 js += "\nSymIcons.observe(document.body, (k) => (typeof ASSET_URL === 'function' ? ASSET_URL(`icons/i_${k}.svg`) : `icons/i_${k}.svg`));\n"
+# 11.28: заставка при запуске — разметка из src/splash.js, в самом начале страницы (видна, пока грузится остальное)
+import subprocess as _sp
+splash_html = _sp.run(['node', str(root/'splash.js')], check=True, capture_output=True, text=True).stdout
 content = f'''<title>Претенденты</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 {css}
 </style>
-<div id="app"></div>
+{splash_html}<div id="app"></div>
 <div id="bar" class="bar" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="sheet-root"></div>
@@ -163,7 +166,7 @@ img {{ max-width: 100%; }}
   Претенденты — карточная игра (прототип). Один файл: открывается в любом браузере, работает на GitHub Pages.
   Партия и настройки сохраняются в браузере (localStorage). Код игры — во втором <script> ниже, картинки — в первом.
 -->
-<div id="app"></div>
+{splash_html}<div id="app"></div>
 <div id="bar" class="bar" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="sheet-root"></div>
