@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '11.28'; // Заставка при запуске (15 с, под ней заранее готовятся рисунки и шрифты; держится до конца подготовки; при «меньше движения» — без анимаций). Было 11.27: Бароны и герцоги снова лорды и великие лорды (рубашки и значки поменялись местами: великие — корона, лорды — шлем), «Наушник» → «Осведомитель», новая Похоть (любовное зелье), рубашки открытий: малые — оливковая с лупой, большие — медная с компасом. Было 11.26: Беды — ровно 3 копии каждой (в игре, правилах и печати), выбора «по 1/2/3» больше нет; печатный набор — два PDF (A4 и A3). Было 11.25: Качество рисунков и надписей (печать и игра): около 70 слабых рисунков заменено, у каждой аномалии и малого открытия — свой, повторов нет; окно рисунка гибкое — фигура видна целиком; значки вместо эмодзи; памятки переписаны; вычитка текстов карт; типографика (предлоги, числа и тире не висят) — на картах, в памятке, правилах и каталоге; названия на плитках не обрезаются; окно беды по сопернику — что стало с ним; лимит index.html 3 МБ
+  const VERSION = '11.28'; // Заставка при запуске (15 с, под ней заранее готовятся рисунки и шрифты; держится до конца подготовки; когда всё готово — «Коснитесь, чтобы начать»; при «меньше движения» — без анимаций). Было 11.27: Бароны и герцоги снова лорды и великие лорды (рубашки и значки поменялись местами: великие — корона, лорды — шлем), «Наушник» → «Осведомитель», новая Похоть (любовное зелье), рубашки открытий: малые — оливковая с лупой, большие — медная с компасом. Было 11.26: Беды — ровно 3 копии каждой (в игре, правилах и печати), выбора «по 1/2/3» больше нет; печатный набор — два PDF (A4 и A3). Было 11.25: Качество рисунков и надписей (печать и игра): около 70 слабых рисунков заменено, у каждой аномалии и малого открытия — свой, повторов нет; окно рисунка гибкое — фигура видна целиком; значки вместо эмодзи; памятки переписаны; вычитка текстов карт; типографика (предлоги, числа и тире не висят) — на картах, в памятке, правилах и каталоге; названия на плитках не обрезаются; окно беды по сопернику — что стало с ним; лимит index.html 3 МБ
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -6080,15 +6080,23 @@
     if (!el || el.dataset.run) return;
     el.dataset.run = '1';
     const ms = (window.__SPLASH && window.__SPLASH.ms) || 15000;
-    let timeUp = false, prepped = false;
-    const done = () => {
-      if (!timeUp || !prepped || !el.isConnected) return;
-      el.classList.remove('wait'); el.classList.add('out');
+    let timeUp = false, prepped = false, gone = false;
+    // 11.28: заставка держится 15 с; как только всё готово — внизу «Коснитесь, чтобы начать»: касание открывает игру сразу,
+    // до конца подготовки касание ничего не делает; не коснулись — игра открывается сама по истечении 15 с
+    const finish = () => {
+      if (gone || !el.isConnected) return; gone = true;
+      el.removeEventListener('click', onTap); document.removeEventListener('keydown', onKey, true);
+      el.classList.remove('wait', 'ready'); el.classList.add('out');
       document.documentElement.classList.remove('spl-on');
       setTimeout(() => el.remove(), reduceMotion() ? 0 : 750);
     };
+    // click, а не pointerdown: касание целиком достаётся заставке и не «проваливается» в кнопку главного экрана под ней
+    const onTap = (e) => { e.preventDefault(); e.stopPropagation(); if (prepped) finish(); };
+    const onKey = (e) => { if (!prepped || !['Enter', ' ', 'Escape'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); finish(); };
+    el.addEventListener('click', onTap); document.addEventListener('keydown', onKey, true);
+    const done = () => { if (timeUp && prepped) finish(); };
     setTimeout(() => { timeUp = true; if (!prepped) el.classList.add('wait'); done(); }, Math.max(0, ms - performance.now()));
-    splashPrep().then(() => { prepped = true; done(); });
+    splashPrep().then(() => { prepped = true; if (!timeUp) el.classList.add('ready'); done(); });
   }
   function splashKill() { const el = document.getElementById('splash'); if (el) el.remove(); document.documentElement.classList.remove('spl-on'); }
   // сохранённая партия из прошлой версии может ссылаться на убранные Дома и карты — такую не открываем

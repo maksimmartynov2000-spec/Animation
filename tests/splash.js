@@ -33,6 +33,27 @@ const ok = (c, m) => { console.log((c ? 'ок   ' : 'НЕТ  ') + m); if (!c) fa
     ok(!errs.length, `${tag}: без ошибок ${errs.join('; ')}`);
     await ctx.close();
   }
+  // касание: до конца подготовки ничего не делает; потом внизу «Коснитесь, чтобы начать» — касание открывает игру сразу
+  for (const [name, w, h, rm] of [['i15', 393, 852, false], ['i15 (меньше движения)', 393, 852, true], ['ipad', 1194, 834, false]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, reducedMotion: rm ? 'reduce' : 'no-preference' });
+    const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
+    await p.goto(URL0 + '?splash=20000');
+    const early = await p.evaluate(() => { const el = document.getElementById('splash'); const r = el.classList.contains('ready'); el.click(); return r; });
+    if (!early) ok(await p.evaluate(() => !!document.getElementById('splash') && !document.getElementById('splash').classList.contains('out')), `${name}: касание до конца загрузки ничего не делает`);
+    await p.waitForSelector('#splash.ready', { timeout: 15000 }).catch(() => {});
+    await p.waitForTimeout(rm ? 100 : 1000);
+    const t = await p.evaluate(() => { const e = document.querySelector('#splash .spl-tap'); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
+      return { txt: e.textContent, vis: cs.visibility, op: +cs.opacity, top: r.top, bottom: r.bottom, left: r.left, right: r.right, load: document.querySelector('.spl-load').getBoundingClientRect().bottom }; });
+    ok(t && t.txt === 'Коснитесь, чтобы начать' && t.vis === 'visible' && t.op > 0.5, `${name}: после загрузки видна надпись «Коснитесь, чтобы начать»`);
+    ok(t && t.top > t.load && t.bottom <= h && t.left >= 0 && t.right <= w, `${name}: надпись внизу, под полосой, в экране`);
+    const t0 = Date.now();
+    await p.touchscreen.tap(w / 2, h / 2);
+    await p.waitForSelector('#splash', { state: 'detached', timeout: 3000 }).catch(() => {});
+    const st = await p.evaluate(() => ({ gone: !document.getElementById('splash'), home: !!document.querySelector('[data-act="setup"]') }));
+    ok(st.gone && st.home && Date.now() - t0 < 3000, `${name}: касание сразу открывает игру, главный экран на месте (касание не нажало кнопку под заставкой)`);
+    ok(!errs.length, `${name}: без ошибок ${errs.join('; ')}`);
+    await ctx.close();
+  }
   // под тестами без параметра — заставки нет сразу
   const ctx = await b.newContext({ viewport: { width: 393, height: 852 } }); const p = await ctx.newPage();
   await p.goto(URL0); await p.waitForTimeout(300);

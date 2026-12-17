@@ -64,6 +64,13 @@ html.spl-on, html.spl-on body { background: #0f2219; }
 @keyframes splStepLast { 0% { opacity: 0; transform: translateY(5px); } 15%, 100% { opacity: 1; transform: none; } }
 .spl-steps span::after { content: "…"; }
 .spl-steps span:nth-last-child(2)::after { content: ""; }
+.spl-tap { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + max(28px, 5vh)); z-index: 2; margin: 0 auto; width: max-content; max-width: 90vw;
+  padding: 7px 18px; border-radius: 999px; font: 600 14px/18px Inter, system-ui, sans-serif; letter-spacing: .04em; color: #f6e3ad;
+  background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(201,149,44,.45); opacity: 0; visibility: hidden; transform: translateY(6px);
+  transition: opacity .9s ease, transform .9s ease, visibility 0s linear .9s; pointer-events: none; }
+#splash.ready { cursor: pointer; }
+#splash.ready .spl-tap { opacity: 1; visibility: visible; transform: none; transition: opacity .9s ease, transform .9s ease; animation: splTap 2.4s ease-in-out 1s infinite; }
+@keyframes splTap { 50% { opacity: .6; } }
 .spl-dust { position: absolute; inset: 0; pointer-events: none; }
 .spl-dust b { position: absolute; bottom: -10px; width: 4px; height: 4px; border-radius: 50%; background: #f3d27a; box-shadow: 0 0 8px 2px rgba(243,210,122,.6); opacity: 0;
   animation: splDust var(--t) linear var(--d) infinite; }
@@ -73,6 +80,7 @@ html.spl-on, html.spl-on body { background: #0f2219; }
   .spl-steps span { opacity: 0; } .spl-steps .spl-rm { opacity: 1; }
   .spl-bar i { transform: scaleX(1); opacity: .55; }
   .spl-dust { display: none; }
+  .spl-tap { transform: none; }
 }`;
 
 const n = DECKS.length, mid = (n - 1) / 2;
@@ -98,7 +106,7 @@ const html = `<style>${css.replace(/\n\s*/g, ' ').trim()}</style>
 <div class="spl-fan">${cards}<div class="spl-crown">${crown}</div></div>
 <h1 class="spl-title">Претенденты</h1><div class="spl-rule"></div>
 <div class="spl-load"><div class="spl-bar"><i></i></div><div class="spl-steps">${steps}</div></div>
-</div></div>
+</div><div class="spl-tap">Коснитесь, чтобы начать</div></div>
 <script>${js}</script>
 `;
 if (require.main === module) process.stdout.write(html);
