@@ -197,7 +197,7 @@
       const pr = Object.assign({}, b.prod); if (b.tier !== 'w') pr[b.dir] = (pr[b.dir] || 0) + 1; // странник значка не даёт
       // 11.2: срабатывание знамени — условие словами и что даёт (как у замысла)
       const R11 = typeof RULES11 !== 'undefined' ? RULES11 : require('./rules11.js');
-      const trg = b.on && b.fx ? `<div class="pc-blk pc-trig"><span class="pc-bx"><span class="pc-cond">${ico(b.on.dice || b.on.sum ? 'dice' : b.on.ev === 'rite' ? 'faith' : /Hire/i.test(b.on.ev) ? 'banner' : 'tag')} ${R11.trigShort(b.on).replace(/^./, (x) => x.toUpperCase())}</span>${chips(FX.fx(b.fx).map((x, k) => (b.fx[k] && b.fx[k][0] === 'ambush' ? Object.assign({}, x, { c: /Buy/.test(b.on.ev) ? 'у купившего' : 'у бросившего' }) : x)))}</span></div>` : '';
+      const trg = b.on && b.fx ? `<div class="pc-blk pc-trig"><span class="pc-bx"><span class="pc-cond">${ico(b.on.dice || b.on.sum ? 'dice' : b.on.ev === 'rite' ? 'faith' : /Hire/i.test(b.on.ev) ? 'banner' : 'tag')} ${R11.trigShort(b.on).replace(/^./, (x) => x.toUpperCase())}</span>${chips(FX.fx(b.fx).map((x, k) => (b.fx[k] && b.fx[k][0] === 'ambush' ? Object.assign({}, x, { c: /Buy/.test(b.on.ev) ? 'у купившего' : 'у бросившего' }) : b.fx[k] && b.fx[k][0] === 'siege' ? Object.assign({}, x, { c: `бесплатная осада любого соперника; ${x.c}` }) : x)))}</span></div>` : '';
       // условия найма — одной строкой: награда, содержание, надбавка (пояснения — в памятке и правилах)
       // условия найма — строками: скидка за значки, награда, содержание, надбавка
       const TW = { v: 'вассалы', l: 'лорды', g: 'великие лорды' };
@@ -275,7 +275,7 @@
       const nT = (t) => Object.keys(D.BAN).filter(b => D.BAN[b].tier === t && !D.BAN[b].heir && !D.BAN[b].off).length;
       const OWN = { lords: `колоду лордов (${nT('l')}), в ряду открыто ${R.lRow}; Наследников Домов`, great: `колоду великих лордов (${nT('g')}), в ряду открыто ${R.gRow}`, faith: `${Object.keys(D.FAITHS).length} карт вер, в партии ${R.faithInGame} случайные; у каждой веры — 2 карты веры и карта ритуала (лежат у веры)`,
         balance: 'карты «Зависть» и «Народная поддержка»',
-        anom: `${Object.values(D.ANOM || {}).filter(liveX).length} карт аномалий`, disc: `${Object.values(D.DISC || {}).filter(d => d.size === 's' && liveX(d)).length} малых и ${Object.values(D.DISC || {}).filter(d => d.size === 'b' && liveX(d)).length} больших открытий`, // аудит 11.17: без карт спрятанной «Веры»
+        anom: `${Object.values(D.ANOM || {}).filter(liveX).length} карт аномалий`, disc: `${Object.values(D.DISC || {}).filter(d => d.size === 's' && liveX(d)).length} малых и ${Object.values(D.DISC || {}).filter(d => d.size === 'b' && liveX(d)).length} больших открытий (без тех, чьих модулей нет в партии)`, // аудит 11.17: без карт спрятанной «Веры»
         seats: `${ids('court').filter(x => !D.COURT[x].sig).length} видов карт двора с меткой ${M.icon}, по 2 фамильных придворных на Дом`,
         court: `${ids('court').filter(x => !D.COURT[x].sig && !D.COURT[x].fam).reduce((n, x) => n + (D.COURT[x].copies || 2), 0)} карт-замыслов с меткой ${M.icon}`, // 11.25: число карт, а не видов (было «9» — в колоде их 18) // аудит 11.17: фамильные придворные — в основе, не в модуле
         wand: `колоду странников (${nT('w')}), в ряду открыто ${R.wRow}` };
@@ -283,15 +283,15 @@
       const ctl = id === 'seats' || id === 'court' ? [] : id === 'faith' ? ids('court').filter(x => !D.COURT[x].faith).map(x => `«${D.COURT[x].name}»`) : ct.length > 4 ? [`${ct.length} карт двора с меткой ${M.icon}`] : ct;
       const add = [OWN[id], ...hs, ...ctl, ...es, tagged].filter(Boolean);
       const RULE = {
-        court: `Карту двора можно не сыграть, а отложить <b>замыслом</b> (мест ${R.plotSlots}): ⏳ подготовка сработает в начале вашего хода, замысел — на бросок (🎲) или покупку (🏷️), как написано на карте.`,
+        court: `Карту двора с замыслом можно не сыграть, а отложить рубашкой вверх (мест ${R.plotSlots}). ⏳ Подготовка сработает в начале вашего следующего хода, замысел — когда выполнится условие на карте: 🎲 бросок или 🏷️ покупка. Сработала — в сброс.`,
         lords: `Для победы нужно ещё ${R.needL} лорда. Нанимают их действием, как вассалов, по напечатанной цене.`,
         great: `Для победы нужно ещё ${R.needG} великих лорда. В начале каждого вашего хода — ${R.greatUpkeep}🪙 содержания за каждого; нечем платить — уходит, его замешивают в колоду. <b>Второе действие:</b> раз в ход можно заплатить ${R.extraAction}🪙 и сделать ещё одно действие.`,
         faith: `Хватает значков с карты веры — примите её в свой ход, бесплатно; вера у вас одна. Принявший первым кладёт в сброс 3 её карты. Ступени II и III — при 🕯${R.faithStage2} и 🕯${R.faithStage3}; обряд — раз в ход у каждой веры; обет — пока вы в вере. Отречься — ${R.renounceCost}🪙.`,
-        plots: `Карту с ⏳ или замыслом можно не сыграть, а отложить рубашкой вверх. ⏳ подготовка сработает в начале вашего следующего хода; замысел — когда выполнится его условие: 🎲 бросок любого игрока или 🏷️ покупка. Потом карта — в сброс. Мест — ${R.plotSlots}.`,
+        plots: `Карту с ⏳ или замыслом можно не сыграть, а отложить рубашкой вверх. ⏳ подготовка сработает в начале вашего следующего хода; замысел — когда выполнится его условие: 🎲 бросок любого игрока или 🏷️ покупка. Сработала — в сброс. Мест — ${R.plotSlots}.`,
         balance: `Единственный лидер по знамёнам в начале своего хода платит 1🪙 за каждое знамя отрыва. Кто отстаёт на ${R.supportGap} знамени и больше, берёт ${R.supportGold}🪙.`,
         sieges: R.siegeRuin ? `Число на карте осады прибавьте к своим ⚔️; у соперника — его ⚔️ и 🧱. Каждый бросает 🎲: больше — победа, поровну — он отбился. Победа — его владение в руинах и ${R.siegeGold}🪙 вам. От замка у каждого ${R.baseWalls}🧱.` // аудит 11.17: с 11.0 захвата и разрушения нет
           : `Число на карте нападения прибавьте к своим ⚔️; у соперника — его ⚔️ и 🧱. Каждый бросает 🎲: больше — победа, поровну — он отбился. Захват — владение до ${R.siegeLoot}🪙 ваше, в руинах; разрушение — из игры. От замка у каждого ${R.baseWalls}🧱.`,
-        spy: `Число на карте шпиона прибавьте к своим 🔗; у соперника — его 🔗 и 🧱. Каждый бросает 🎲: больше — удача, поровну — провал. До броска соперник может откупиться: ${R.spyBuyoff}🪙 за каждую 🔗 разницы. От замка против шпиона — ${Math.floor(R.baseWalls * R.spyCastle)}🧱.`, // 11.25: ничья, цена откупа и Стены замка против шпиона — как в движке
+        spy: `Число на карте шпиона прибавьте к своим 🔗; у соперника — его 🔗 и 🧱. Каждый бросает 🎲: больше — удача, поровну — провал. До броска соперник может откупиться: ${R.spyBuyoff}🪙 за каждую 🔗 разницы (не меньше ${R.spyBuyoff}🪙). От замка против шпиона — ${Math.floor(R.baseWalls * R.spyCastle)}🧱.`, // 11.25: ничья, цена откупа и Стены замка против шпиона — как в движке
         bad: `Беды не покупают. Открылась в ряду рынка — все бросают кубик: беда один раз бьёт того, у кого меньше (ничья — перебрасывают), и уходит из игры. В колодах — по ${R.badCopies || 3} копии каждой беды.`, // 11.25: про копии (11.24) // аудит 11.17: с 11.3 беды не подбрасывают шпионажем
         holds: `Ряд из ${R.holdRow} твердынь. На вашем броске твердыня забирает золото у самого богатого соперника. Каждой — по одной у игрока, копий — по числу игроков.`,
         anom: `Перемешайте аномалии (без тех, чьих модулей нет в партии) и откройте одну. Её правило действует для всех — всю партию, если на карте нет срока.`, // 11.25: число карт — только в строке «Добавьте» // 11.19: сроки
@@ -300,7 +300,7 @@
         wand: `Наём странника — действие, по напечатанной цене; у вас не больше ${R.wandMax || 2}. В начале хода — содержание каждого (1–4🪙); нечем платить — уходит. Для победы странники не считаются.`,
         seats: `Мест при дворе: ${R.courtSeats} + 1 за каждого лорда. Первый фамильный придворный сидит с начала, второй в колоде. Карту с блоком «При дворе» можно посадить вместо розыгрыша. Мест нет — сбросьте одного.`,
       };
-      const none = id === 'plots' || id === 'court' ? ' Замыслы уже напечатаны на картах двора.' : '';
+      const none = id === 'plots' || id === 'court' ? ' У остальных карт двора замыслы напечатаны прямо на картах.' : '';
       return { key: `m_${id}`, c: MODC[id] || MODC.sets, icon: M.icon, name: M.name, type: 'Модуль', fx: `<div class="pc-mod">
         ${row('Добавьте', `${add.join(', ')}.${none}`)}
         ${row('Правило', RULE[id])}</div>`, left: mtagOf(id) };
@@ -442,7 +442,7 @@
 .pc-fr { font-size: 2.3mm; line-height: 1.2; color: #3d3428; text-align: center; margin-bottom: 0.6mm; }
 .pc-fr b { font-size: 2.05mm; letter-spacing: .1em; text-transform: uppercase; color: var(--cd); margin-right: 0.6mm; }
 .pc-fr img.ic { width: 3.6mm; height: 3.6mm; vertical-align: -0.9mm; }
-.pc-stn { font-size: 2.2mm; line-height: 1.15; color: #6c5a3a; font-style: italic; text-align: center; margin-top: 0.3mm; }
+.pc-stn { font-size: 2.45mm; line-height: 1.15; color: #6c5a3a; font-style: italic; text-align: center; margin-top: 0.3mm; }
 .pc-term { display: flex; flex-direction: column; align-items: center; gap: 0.1mm; }
 .pc-term .pc-lbl { font-size: 1.75mm; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--cd); white-space: nowrap; }
 .pc-take { display: flex; align-items: center; justify-content: center; gap: 1.2mm; margin-top: 1mm; padding-top: 0.8mm; border-top: 0.25mm dashed #cdbd98; }

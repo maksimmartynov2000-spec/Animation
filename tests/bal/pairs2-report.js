@@ -80,7 +80,7 @@ if (T.basic) {
       const c = cell(T[k].h[h]); if (!c) continue;
       const b = T.basic.h[h] ? cell(T.basic.h[h]).v : null;
       let pred;
-      if (b != null) pred = b + (eff[m1][h] || 0) + (eff[m2][h] || 0);
+      if (b != null) pred = b + ((eff[m1] || {})[h] || 0) + ((eff[m2] || {})[h] || 0);
       else { const own = T[m1].h[h] ? m1 : m2; pred = cell(T[own].h[h]).v; } // Дом модуля — против своего одиночного набора
       const d = c.v - pred; if (Math.abs(d) > 6) xs.push(`${HN[h]} ${d > 0 ? '+' : ''}${f1(d)} (вышло ${f1(c.v)}, ждали ${f1(pred)})`);
     }
