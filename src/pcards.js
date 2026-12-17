@@ -637,8 +637,12 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
        <g transform="translate(${f3(ox)} ${f3(oy)}) scale(${f3(k)})"><path d="${path}" fill="url(#${p}au)" stroke="#2a1306" stroke-width="${f3(1.25 / k)}" stroke-linejoin="round" paint-order="stroke"/></g>`;
     const R = 15.4, ly = 19.2, L = lattice();
     // вторая строка надписи (b.sub) — мельче, под первой; на месте звезды над медальоном хватает
-    const sub = b.sub ? `<text x="${f3(CX)}" y="${f3(ly + 3.9)}" text-anchor="middle" style="${SFONT}" fill="#2a1306" fill-opacity=".55" transform="translate(0 .22)">${b.sub}</text>
-    <text x="${f3(CX)}" y="${f3(ly + 3.9)}" text-anchor="middle" style="${SFONT}" fill="#f2cb64">${b.sub}</text>` : '';
+    const subAt = (y) => b.sub ? `<text x="${f3(CX)}" y="${f3(y + 3.9)}" text-anchor="middle" style="${SFONT}" fill="#2a1306" fill-opacity=".55" transform="translate(0 .22)">${b.sub}</text>
+    <text x="${f3(CX)}" y="${f3(y + 3.9)}" text-anchor="middle" style="${SFONT}" fill="#f2cb64">${b.sub}</text>` : '';
+    const sub = subAt(ly);
+    // 11.28: нижняя надпись не вверх ногами, а читается так же, как верхняя (решение владельца: карту держат одной стороной).
+    // Полоса надписи — зеркально верхней относительно центра; порядок строк тот же (надпись, под ней вторая строка)
+    const lyB = b.sub ? BH - (ly + 3.9 - 0.9) + 1.05 : BH - (ly - 1.05) + 1.05;
     const size = o.web ? `viewBox="3 3 63.5 88.9" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"` : `viewBox="0 0 ${BW} ${BH}" width="${BW}mm" height="${BH}mm"`;
     return `<svg xmlns="http://www.w3.org/2000/svg" class="bk" ${size} aria-hidden="true">
   <defs>
@@ -663,7 +667,7 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
   <circle cx="${f3(CX)}" cy="${f3(CY)}" r="${R - 1.5}" fill="none" stroke="#f3d27a" stroke-opacity=".38" stroke-width=".27"/>
   ${emb}
   ${label(p, b.label, tw, ly)}${sub}
-  <g transform="rotate(180 ${f3(CX)} ${f3(CY)})">${label(p, b.label, tw, ly)}${sub}</g>
+  ${label(p, b.label, tw, lyB)}${subAt(lyB)}
 </svg>`;
   }
 
