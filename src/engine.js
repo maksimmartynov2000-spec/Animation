@@ -4104,6 +4104,10 @@ const Engine = (() => {
         if (!ok) return true;
       }
       const pg = mods(S, p).plotGold || 0;
+      // 11.30: замысел — только если он ценнее розыгрыша сейчас (карта и её свита ролей); раньше Сова откладывала учёных
+      // наугад, теряла свиту и добор — 25–35% в наборах с «Замыслами»
+      const avg = this.avgPower(S, p), pv = this.fxVal(S, p, c.pfx || [], avg) * 0.85 + pg;
+      if (pv < this.power(S, p, id, avg)) return false;
       if (!t) return rnd(S) < (0.4 + 0.2 * pg) * (this.P(p).plots || 1);
       const afford = p.gold + this.handGold(S, p) >= t.cost.total;
       if (afford && pg < 2) return false;
