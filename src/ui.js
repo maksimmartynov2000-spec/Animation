@@ -6082,7 +6082,7 @@
     const ms = (window.__SPLASH && window.__SPLASH.ms) || 15000;
     let timeUp = false, prepped = false, gone = false;
     // 11.28: заставка держится 15 с; как только всё готово — внизу «Коснитесь, чтобы начать»: касание открывает игру сразу,
-    // до конца подготовки касание ничего не делает; не коснулись — игра открывается сама по истечении 15 с
+    // до этого касание ничего не делает; после автообновления заставки нет (src/splash.js); не коснулись — игра открывается сама по истечении 15 с
     const finish = () => {
       if (gone || !el.isConnected) return; gone = true;
       el.removeEventListener('click', onTap); document.removeEventListener('keydown', onKey, true);
@@ -6091,12 +6091,14 @@
       setTimeout(() => el.remove(), reduceMotion() ? 0 : 750);
     };
     // click, а не pointerdown: касание целиком достаётся заставке и не «проваливается» в кнопку главного экрана под ней
-    const onTap = (e) => { e.preventDefault(); e.stopPropagation(); if (prepped) finish(); };
-    const onKey = (e) => { if (!prepped || !['Enter', ' ', 'Escape'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); finish(); };
+    const onTap = (e) => { e.preventDefault(); e.stopPropagation(); if (el.classList.contains('ready')) finish(); };
+    const onKey = (e) => { if (!el.classList.contains('ready') || !['Enter', ' ', 'Escape'].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); finish(); };
     el.addEventListener('click', onTap); document.addEventListener('keydown', onKey, true);
     const done = () => { if (timeUp && prepped) finish(); };
     setTimeout(() => { timeUp = true; if (!prepped) el.classList.add('wait'); done(); }, Math.max(0, ms - performance.now()));
-    splashPrep().then(() => { prepped = true; if (!timeUp) el.classList.add('ready'); done(); });
+    // надпись «Коснитесь…» — не раньше, чем проявится название (~7 с), даже если всё готово раньше (решение владельца через штаб)
+    const readyAt = Math.min(7000, ms);
+    splashPrep().then(() => { prepped = true; done(); if (!gone) setTimeout(() => { if (!gone) el.classList.add('ready'); }, Math.max(0, readyAt - performance.now())); });
   }
   function splashKill() { const el = document.getElementById('splash'); if (el) el.remove(); document.documentElement.classList.remove('spl-on'); }
   // сохранённая партия из прошлой версии может ссылаться на убранные Дома и карты — такую не открываем

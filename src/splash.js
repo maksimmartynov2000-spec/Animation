@@ -94,9 +94,9 @@ const dust = Array.from({ length: 14 }, (_, i) => {
 }).join('');
 const steps = STEPS.map((s, i) => `<span style="animation-delay:calc(var(--step, 3s) * ${i})">${s}</span>`).join('') + '<span class="spl-rm">Готовим стол</span>'; // spl-rm — только при уменьшении движения: надпись без смены
 
-// маленький скрипт: включить фон страницы, задать длительность, в автотестах — сразу убрать
+// маленький скрипт: включить фон страницы, задать длительность; в автотестах и после автообновления (адрес …?v=сборка) — сразу убрать
 const js = `(function(){var q=/[?&]splash=(\\d+)/.exec(location.search),el=document.getElementById('splash');
-var auto=navigator.webdriver&&!q;if(auto){el.remove();window.__SPLASH={ms:0,skip:true};return;}
+var auto=navigator.webdriver&&!q,upd=!q&&/[?&]v=/.test(location.search);if(auto||upd){el.remove();window.__SPLASH={ms:0,skip:true,upd:upd};return;}
 var ms=q&&+q[1]>1?+q[1]:15000;window.__SPLASH={ms:ms};document.documentElement.classList.add('spl-on');
 el.style.setProperty('--dur',ms+'ms');el.style.setProperty('--step',(ms/${STEPS.length}).toFixed(0)+'ms');})();`;
 

@@ -41,6 +41,8 @@ const ok = (c, m) => { console.log((c ? 'ок   ' : 'НЕТ  ') + m); if (!c) fa
     const early = await p.evaluate(() => { const el = document.getElementById('splash'); const r = el.classList.contains('ready'); el.click(); return r; });
     if (!early) ok(await p.evaluate(() => !!document.getElementById('splash') && !document.getElementById('splash').classList.contains('out')), `${name}: касание до конца загрузки ничего не делает`);
     await p.waitForSelector('#splash.ready', { timeout: 15000 }).catch(() => {});
+    const at = await p.evaluate(() => performance.now());
+    ok(at >= 6900, `${name}: надпись не раньше названия (появилась на ${Math.round(at)} мс)`);
     await p.waitForTimeout(rm ? 100 : 1000);
     const t = await p.evaluate(() => { const e = document.querySelector('#splash .spl-tap'); if (!e) return null; const r = e.getBoundingClientRect(), cs = getComputedStyle(e);
       return { txt: e.textContent, vis: cs.visibility, op: +cs.opacity, top: r.top, bottom: r.bottom, left: r.left, right: r.right, load: document.querySelector('.spl-load').getBoundingClientRect().bottom }; });
@@ -54,6 +56,11 @@ const ok = (c, m) => { console.log((c ? 'ок   ' : 'НЕТ  ') + m); if (!c) fa
     ok(!errs.length, `${name}: без ошибок ${errs.join('; ')}`);
     await ctx.close();
   }
+  // после автообновления (адрес …?v=сборка) длинной заставки нет
+  { const ctx = await b.newContext({ viewport: { width: 393, height: 852 } }); const p = await ctx.newPage();
+    await p.goto(URL0 + '?v=test-build'); await p.waitForTimeout(300);
+    ok(await p.evaluate(() => !document.getElementById('splash') && window.__SPLASH && window.__SPLASH.upd === true && !document.documentElement.classList.contains('spl-on')), 'после автообновления заставки нет');
+    await ctx.close(); }
   // под тестами без параметра — заставки нет сразу
   const ctx = await b.newContext({ viewport: { width: 393, height: 852 } }); const p = await ctx.newPage();
   await p.goto(URL0); await p.waitForTimeout(300);
