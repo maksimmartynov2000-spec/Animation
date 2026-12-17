@@ -188,7 +188,9 @@
         // 11.25: свойства Дома — списком: значок слева, подпись справа (у Ворона пять свойств, столбиком они не помещались)
         fx: `<div class="pc-hl">${(o && o.mod) ? chips([{ v: '+1', i: H.dir, c: 'родной значок' }]) + modChips(H.mods, null, o) : chips([{ v: '+1', i: H.dir, c: 'родной значок' }, ...FX.mods(H.mods, null)])}</div>`,
         // 11.5: на карте — способность Дома; старт (золото, владения, колода) — при выборе Дома и на странице правил «Дома»: вместе со способностью не помещался
-        post: `${H.act && (!H.act.needs || on(o, H.act.needs)) ? `<b>✦ «${H.act.name}» · ${H.act.cost}🪙:</b> ${D.fxText(H.act.fx)}.` : `<b>Старт:</b> ${D.RULES.startGold + (H.gold || 0)}🪙; ${H.estates.map(e => `${D.ETYPE[est(e).t].mark} ${est(e).name}`).join(', ')}.`}${extra ? '<br>' + extra : ''}`, left: mtag(D.NEEDS.house[id]) || BASE_TAG };
+        post: `${H.act && (!H.act.needs || on(o, H.act.needs)) ? `<b>✦ «${H.act.name}» · ${H.act.cost}🪙</b> <i>(раз в свой ход)</i>: ${D.fxText(H.act.fx).replace(/^./, (x) => x.toLowerCase()).replace(/\.$/, '')}` : `<b>Старт:</b> ${D.RULES.startGold + (H.gold || 0)}🪙; ${H.estates.map(e => `${D.ETYPE[est(e).t].mark} ${est(e).name}`).join(', ')}.`}${extra ? '<br>' + extra : ''}`, left: mtag(D.NEEDS.house[id]) || BASE_TAG,
+        // 12.0: стартовое золото — внизу справа (за столом его больше негде взять)
+        foot: `<span class="pc-cost"><span class="pc-start">старт</span>${D.RULES.startGold + (H.gold || 0)}${coin(1)}</span>` };
     }
     if (kind === 'ban') {
       const b = D.BAN[id], T = TIERM[b.tier];
@@ -289,8 +291,8 @@
         balance: `Единственный лидер по знамёнам в начале своего хода платит 1🪙 за каждое знамя отрыва. Кто отстаёт на ${R.supportGap} знамени и больше, берёт ${R.supportGold}🪙.`,
         sieges: R.siegeRuin ? `Число на карте осады прибавьте к своим ⚔️; у соперника — его ⚔️ и 🧱. Каждый бросает 🎲: больше — победа, поровну — он отбился. Победа — его владение в руинах и ${R.siegeGold}🪙 вам. От замка у каждого ${R.baseWalls}🧱.` // аудит 11.17: с 11.0 захвата и разрушения нет
           : `Число на карте нападения прибавьте к своим ⚔️; у соперника — его ⚔️ и 🧱. Каждый бросает 🎲: больше — победа, поровну — он отбился. Захват — владение до ${R.siegeLoot}🪙 ваше, в руинах; разрушение — из игры. От замка у каждого ${R.baseWalls}🧱.`,
-        spy: `Число на карте шпиона прибавьте к своим 🔗; у соперника — его 🔗 и 🧱. Каждый бросает 🎲: больше — удача, поровну — провал. До броска жертва может откупиться: ${R.spyBuyoff}🪙 за каждую 🔗 разницы. От замка против шпиона — ${Math.floor(R.baseWalls * R.spyCastle)}🧱.`, // 11.25: ничья, цена откупа и Стены замка против шпиона — как в движке
-        bad: `Беды не покупают. Открылась в ряду рынка — все бросают кубик: беда один раз бьёт того, у кого меньше (ничья — перебрасывают), и уходит из игры. В колоды кладите по 1, 2 или 3 копии каждой беды — решите перед партией.`, // 11.25: про копии (11.24) // аудит 11.17: с 11.3 беды не подбрасывают шпионажем
+        spy: `Число на карте шпиона прибавьте к своим 🔗; у соперника — его 🔗 и 🧱. Каждый бросает 🎲: больше — удача, поровну — провал. До броска соперник может откупиться: ${R.spyBuyoff}🪙 за каждую 🔗 разницы. От замка против шпиона — ${Math.floor(R.baseWalls * R.spyCastle)}🧱.`, // 11.25: ничья, цена откупа и Стены замка против шпиона — как в движке
+        bad: `Беды не покупают. Открылась в ряду рынка — все бросают кубик: беда один раз бьёт того, у кого меньше (ничья — перебрасывают), и уходит из игры. В колодах — по ${R.badCopies || 3} копии каждой беды.`, // 11.25: про копии (11.24) // аудит 11.17: с 11.3 беды не подбрасывают шпионажем
         holds: `Ряд из ${R.holdRow} твердынь. На вашем броске твердыня забирает золото у самого богатого соперника. Каждой — по одной у игрока, копий — по числу игроков.`,
         anom: `Перемешайте аномалии (без тех, чьих модулей нет в партии) и откройте одну. Её правило действует для всех — всю партию, если на карте нет срока.`, // 11.25: число карт — только в строке «Добавьте» // 11.19: сроки
         disc: `На ${(R.discAt || [6, 9])[0]}-м круге в начале своего хода каждый берёт 4 малых открытия и оставляет одно, остальные — обратно в колоду. На ${(R.discAt || [6, 9])[1]}-м — так же большое. Открытие — ваше свойство до конца партии.`,
@@ -328,7 +330,7 @@
     const sp = spec(kind, id, o);
     const [c, dark] = sp.c;
     const ri = sp.req ? reqIcons(sp.req) : '';
-    const right = sp.cost != null ? `<span class="pc-cost">${sp.cost}${coin(1)}${ri ? `<span class="pc-dot">·</span><span class="pc-rq">${ri}</span>` : ''}${sp.disc ? `<span class="pc-dot">·</span><span class="pc-rq">−${ico(sp.disc)}</span>` : ''}</span>` : '<span></span>';
+    const right = sp.foot ? sp.foot : sp.cost != null ? `<span class="pc-cost">${sp.cost}${coin(1)}${ri ? `<span class="pc-dot">·</span><span class="pc-rq">${ri}</span>` : ''}${sp.disc ? `<span class="pc-dot">·</span><span class="pc-rq">−${ico(sp.disc)}</span>` : ''}</span>` : '<span></span>';
     return iconize(root(`pc-misc${sp.tier ? ` pc-t${sp.tier}` : ''}`, c, dark, o, `
       <div class="pc-art">${artImg(sp.art ? CFG.art('@', sp.art) : CFG.art(sp.key.slice(0, 1), id))}<div class="pc-shield"><span class="pc-emo">${sp.icon}</span></div>${sp.tag ? `<div class="pc-corner">${sp.tag}</div>` : ''}</div>
       <div class="pc-name">${sp.name}</div>
@@ -447,6 +449,7 @@
 .pc-take .pc-lbl { font-size: 2.05mm; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--cd); }
 .pc-cost { display: inline-flex; align-items: center; gap: 0.7mm; white-space: nowrap; }
 .pc-cost .pc-dot { color: #9a8a6a; margin: 0 0.3mm; }
+.pc-cost .pc-start { font-size: 0.78em; letter-spacing: 0.04em; text-transform: uppercase; margin-right: 0.4mm; }
 .pc-cost .pc-rq { display: inline-flex; gap: 0.2mm; }
 .pc-cost .pc-rq img.ic { width: 3.9mm; height: 3.9mm; }
 .pc-basic { font-size: 2.2mm; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: #8a7a5c; }
