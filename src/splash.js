@@ -1,4 +1,6 @@
-// Заставка при запуске (11.28, задача штаба): стол-сукно, веер рубашек пяти колод, корона, название и индикатор загрузки.
+// Заставка при запуске (11.28, задача штаба): стол-сукно, сцена, название и индикатор загрузки.
+// 11.29 (владелец): шесть разных сцен (src/splash-scenes.js); каждый запуск — случайная, но не та, что в прошлый раз
+// (номер прошлой — в localStorage «pretendenty-splash»). ?scene=1…6 — показать нужную (для проверки).
 // Разметка, стили и маленький скрипт вставляются в начало <body> при сборке (src/build.py): заставка видна сразу,
 // пока браузер разбирает и запускает остальной файл (~2 МБ). Убирает её ui.js (splashDone): не раньше 15 с от запуска
 // и не раньше, чем игра готова (шрифты, рисунки подготовлены). Вся анимация — CSS (transform/opacity), идёт и тогда,
@@ -8,10 +10,10 @@
 const PC = require('./pcards.js');
 const fs = require('fs'), path = require('path');
 
-const DECKS = ['estates', 'court', 'vassals', 'lords', 'foreign']; // веер слева направо
-// корона — картинкой (data URI): у значка свой <style>, встроенный в страницу он задел бы чужие элементы
-const crown = `<img alt="" src="data:image/svg+xml;base64,${fs.readFileSync(path.join(__dirname, 'dist', 'icons', 'i_crown.svg')).toString('base64')}">`;
-const STEPS = ['Тасуем колоды', 'Созываем вассалов', 'Лорды съезжаются ко двору', 'Великие лорды делят трон', 'Стол накрыт'];
+// значки сцен — картинками (data URI): у значка свой <style>, встроенный в страницу он задел бы чужие элементы
+const { SCENES, common } = require('./splash-scenes.js');
+const NSTEP = 5; // подписей у каждой сцены
+for (const sc of SCENES) if (sc.steps.length !== NSTEP) throw new Error(`заставка «${sc.name}»: подписей должно быть ${NSTEP}`);
 
 const css = `
 html.spl-on, html.spl-on body { background: #0f2219; }
@@ -26,19 +28,10 @@ html.spl-on, html.spl-on body { background: #0f2219; }
 .spl-in { position: relative; display: grid; justify-items: center; gap: 2.2vh; width: min(92vw, 560px);
   padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
 .spl-eyebrow { font: 700 11px/1 Inter, system-ui, sans-serif; letter-spacing: .34em; text-transform: uppercase; color: #d9b45a; opacity: .85; }
-.spl-fan { --w: min(24vw, 128px, 16.5vh); position: relative; width: min(78vw, 420px); height: calc(var(--w) * 2.05); margin: 0 0 1.5vh; }
-.spl-card { position: absolute; left: 50%; width: var(--w); aspect-ratio: 63.5 / 88.9; margin-left: calc(var(--w) / -2); bottom: calc(var(--w) * .18);
-  border-radius: 7%; overflow: hidden; box-shadow: 0 10px 22px rgba(0,0,0,.5), 0 0 0 1px rgba(243,210,122,.35);
-  transform-origin: 50% 135%; transform: rotate(var(--r)) translateY(var(--y));
-  animation: splDeal .9s cubic-bezier(.2,.9,.25,1.05) both; animation-delay: var(--d); }
-.spl-card svg { display: block; width: 100%; height: 100%; }
-@keyframes splDeal { from { transform: translate(0, 60vh) rotate(0deg) scale(.7); opacity: 0; } 60% { opacity: 1; } to { transform: rotate(var(--r)) translateY(var(--y)); opacity: 1; } }
-.spl-crown { position: absolute; left: 50%; top: 0; width: calc(var(--w) * .62); margin-left: calc(var(--w) * -.31); z-index: 2;
-  filter: drop-shadow(0 0 18px rgba(255,214,110,.55)) drop-shadow(0 6px 10px rgba(0,0,0,.5));
-  animation: splCrown 1s cubic-bezier(.2,.9,.3,1.2) 4.9s both, splGlow 3.2s ease-in-out 6s infinite; }
-.spl-crown img { display: block; width: 100%; height: auto; }
-@keyframes splCrown { from { transform: translateY(-40px) scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
-@keyframes splGlow { 50% { transform: translateY(-4px); filter: drop-shadow(0 0 30px rgba(255,214,110,.85)) drop-shadow(0 8px 12px rgba(0,0,0,.5)); } }
+.spl-stage { --w: min(24vw, 128px, 16.5vh); position: relative; width: min(78vw, 420px); height: calc(var(--w) * 2.05); margin: 0 0 1.5vh; }
+.spl-sc { position: absolute; inset: 0; }
+.spl-sc, .spl-steps { display: none; }
+/*SHOW*/
 .spl-title { margin: 0; font: 400 clamp(40px, 11vw, 66px)/1 'Forum', 'Iowan Old Style', 'Palatino', Georgia, serif; letter-spacing: .02em;
   background: linear-gradient(180deg, #fff1c2 0%, #f2cb64 45%, #b8841f 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 3px 0 rgba(42,19,6,.55)); animation: splTitle 1.4s ease 5.6s both; }
@@ -83,31 +76,37 @@ html.spl-on, html.spl-on body { background: #0f2219; }
   .spl-tap { transform: none; }
 }`;
 
-const n = DECKS.length, mid = (n - 1) / 2;
-const cards = DECKS.map((k, i) => {
-  const r = (i - mid) * 13, y = Math.abs(i - mid) * 4;
-  return `<div class="spl-card" style="--r:${r}deg;--y:${y}%;--d:${(0.25 + i * 0.75).toFixed(2)}s">${PC.back(k, { web: true }).replace(/\s*\n\s*/g, ' ')}</div>`;
-}).join('');
 const dust = Array.from({ length: 14 }, (_, i) => {
   const left = (i * 37 + 11) % 100, t = 9 + (i * 7) % 7, d = (i * 1.3) % 9, x = ((i * 53) % 60) - 30;
   return `<b style="left:${left}%;--t:${t}s;--d:${d.toFixed(1)}s;--x:${x}px"></b>`;
 }).join('');
-const steps = STEPS.map((s, i) => `<span style="animation-delay:calc(var(--step, 3s) * ${i})">${s}</span>`).join('') + '<span class="spl-rm">Готовим стол</span>'; // spl-rm — только при уменьшении движения: надпись без смены
+// у каждой сцены свои подписи; spl-rm — только при уменьшении движения: надпись без смены
+const steps = SCENES.map((sc, k) => `<div class="spl-steps" data-sc="${k + 1}">${sc.steps.map((t, i) => `<span style="animation-delay:calc(var(--step, 3s) * ${i})">${t}</span>`).join('')}<span class="spl-rm">Готовим стол</span></div>`).join('');
+const stage = SCENES.map((sc, k) => `<div class="spl-sc" data-sc="${k + 1}">${sc.html}</div>`).join('');
+// видна только выбранная сцена (у скрытых анимации не идут); фон — свой, если у сцены он задан
+const show = SCENES.map((sc, k) => `#splash[data-sc="${k + 1}"] .spl-sc[data-sc="${k + 1}"], #splash[data-sc="${k + 1}"] .spl-steps[data-sc="${k + 1}"] { display: block; }`
+  + (sc.bg ? `\n#splash[data-sc="${k + 1}"] { background: ${sc.bg}; }` : '')).join('\n');
 
 // маленький скрипт: включить фон страницы, задать длительность; в автотестах и после автообновления (адрес …?v=сборка) — сразу убрать
-const js = `(function(){var q=/[?&]splash=(\\d+)/.exec(location.search),el=document.getElementById('splash');
+const js = `(function(){var q=/[?&]splash=(\\d+)/.exec(location.search),el=document.getElementById('splash'),N=${SCENES.length},K='pretendenty-splash';
 var auto=navigator.webdriver&&!q,upd=!q&&/[?&]v=/.test(location.search);if(auto||upd){el.remove();window.__SPLASH={ms:0,skip:true,upd:upd};return;}
 var ms=q&&+q[1]>1?+q[1]:15000;window.__SPLASH={ms:ms};document.documentElement.classList.add('spl-on');
-el.style.setProperty('--dur',ms+'ms');el.style.setProperty('--step',(ms/${STEPS.length}).toFixed(0)+'ms');})();`;
+el.style.setProperty('--dur',ms+'ms');el.style.setProperty('--step',(ms/${NSTEP}).toFixed(0)+'ms');
+var w=/[?&]scene=(\\d+)/.exec(location.search),k;
+if(w){k=(+w[1]-1)%N;}else{var last=-1;try{last=parseInt(localStorage.getItem(K),10);}catch(e){}
+if(last>=0&&last<N){k=Math.floor(Math.random()*(N-1));if(k>=last)k++;}else k=Math.floor(Math.random()*N);
+try{localStorage.setItem(K,String(k));}catch(e){}}
+el.setAttribute('data-sc',String(k+1));window.__SPLASH.scene=k+1;})();`;
 
-const html = `<style>${css.replace(/\n\s*/g, ' ').trim()}</style>
+const allCss = css.replace("/*SHOW*/", show) + common + SCENES.map((sc) => sc.css).join('');
+const html = `<style>${allCss.replace(/\n\s*/g, ' ').trim()}</style>
 <div id="splash" role="img" aria-label="Претенденты — загрузка"><div class="spl-dust">${dust}</div><div class="spl-in">
 <div class="spl-eyebrow">Карточная игра</div>
-<div class="spl-fan">${cards}<div class="spl-crown">${crown}</div></div>
+<div class="spl-stage">${stage}</div>
 <h1 class="spl-title">Претенденты</h1><div class="spl-rule"></div>
-<div class="spl-load"><div class="spl-bar"><i></i></div><div class="spl-steps">${steps}</div></div>
+<div class="spl-load"><div class="spl-bar"><i></i></div>${steps}</div>
 </div><div class="spl-tap">Коснитесь, чтобы начать</div></div>
 <script>${js}</script>
 `;
 if (require.main === module) process.stdout.write(html);
-module.exports = { html };
+module.exports = { html, scenes: SCENES.map((sc) => sc.name) };
