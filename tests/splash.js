@@ -1,8 +1,12 @@
-// заставка при запуске (11.28): на весь экран до низа, держится заданное время, потом уходит;
+// заставка при запуске (11.28; 11.29 — шесть сцен): на весь экран до низа, держится заданное время, потом уходит;
 // при «уменьшении движения» — без анимаций; под тестами (webdriver) без ?splash сразу убирается
 const { chromium } = require('playwright');
 const path = require('path');
 const URL0 = 'file://' + path.join(__dirname, '..', 'index.html');
+// 11.29: страница только с заставкой (без игры) — для замера плавности самих сцен
+const ONLY = path.join(__dirname, '..', '.work', 'splash-only.html');
+require('fs').mkdirSync(path.dirname(ONLY), { recursive: true });
+require('fs').writeFileSync(ONLY, '<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body style="margin:0">' + require('../src/splash.js').html + '</body></html>');
 const fails = [];
 const ok = (c, m) => { console.log((c ? 'ок   ' : 'НЕТ  ') + m); if (!c) fails.push(m); };
 (async () => {
@@ -15,7 +19,7 @@ const ok = (c, m) => { console.log((c ? 'ок   ' : 'НЕТ  ') + m); if (!c) fa
     await p.waitForTimeout(600);
     const s = await p.evaluate(() => {
       const el = document.getElementById('splash'); if (!el) return null;
-      const r = el.getBoundingClientRect(), t = (() => { const rg = document.createRange(); rg.selectNodeContents(el.querySelector('.spl-title')); return rg.getBoundingClientRect(); })(), f = el.querySelector('.spl-fan').getBoundingClientRect(), l = el.querySelector('.spl-load').getBoundingClientRect();
+      const r = el.getBoundingClientRect(), t = (() => { const rg = document.createRange(); rg.selectNodeContents(el.querySelector('.spl-title')); return rg.getBoundingClientRect(); })(), f = el.querySelector('.spl-stage').getBoundingClientRect(), l = el.querySelector('.spl-load').getBoundingClientRect();
       return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, bg: getComputedStyle(el).backgroundImage !== 'none', anim: el.getAnimations({ subtree: true }).length,
         title: [t.top, t.bottom, t.left, t.right], fan: [f.top, f.bottom], load: [l.top, l.bottom], htmlBg: getComputedStyle(document.documentElement).backgroundColor, on: document.documentElement.classList.contains('spl-on') };
     });
@@ -60,6 +64,52 @@ const ok = (c, m) => { console.log((c ? 'ок   ' : 'НЕТ  ') + m); if (!c) fa
   { const ctx = await b.newContext({ viewport: { width: 393, height: 852 } }); const p = await ctx.newPage();
     await p.goto(URL0 + '?v=test-build'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !document.getElementById('splash') && window.__SPLASH && window.__SPLASH.upd === true && !document.documentElement.classList.contains('spl-on')), 'после автообновления заставки нет');
+    await ctx.close(); }
+  // 11.29: шесть сцен — каждая на всех экранах: видна только она, в экране, над названием, без ошибок;
+  // анимируются только transform и opacity (их ведёт видеокарта — плавно и при занятом процессоре)
+  const NS = 6, PROPS = new Set(['transform', 'opacity', 'offset', 'easing', 'composite', 'computedOffset']);
+  for (const [name, w, h, mob] of [['i15', 393, 852, true], ['mini', 744, 1133, true], ['ipad', 1194, 834, true], ['mac', 1512, 900, false], ['se', 375, 667, true]]) {
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: mob, hasTouch: mob }); const p = await ctx.newPage();
+    const errs = []; p.on('pageerror', e => errs.push(e.message));
+    for (let k = 1; k <= NS; k++) {
+      await p.goto(URL0 + '?splash=20000&scene=' + k);
+      await p.waitForTimeout(k === 1 ? 7000 : 6500);
+      const s = await p.evaluate((k) => {
+        const el = document.getElementById('splash'); if (!el) return null;
+        const vis = [...el.querySelectorAll('.spl-sc')].filter(x => getComputedStyle(x).display !== 'none').map(x => +x.dataset.sc);
+        const stepsVis = [...el.querySelectorAll('.spl-steps')].filter(x => getComputedStyle(x).display !== 'none').map(x => +x.dataset.sc);
+        const sc = el.querySelector(`.spl-sc[data-sc="${k}"]`); let t = 1e9, bo = -1e9, l = 1e9, r = -1e9;
+        for (const x of sc.querySelectorAll('*')) { if (x.ownerSVGElement) continue; const q = x.getBoundingClientRect(); if (!q.width || !q.height || getComputedStyle(x).opacity === '0') continue; if (/halo|glow|before/.test(x.className)) continue;
+          t = Math.min(t, q.top); bo = Math.max(bo, q.bottom); l = Math.min(l, q.left); r = Math.max(r, q.right); }
+        const rg = document.createRange(); rg.selectNodeContents(el.querySelector('.spl-title')); const tt = rg.getBoundingClientRect();
+        const bad = new Set(); for (const a of el.getAnimations({ subtree: true })) for (const kf of a.effect.getKeyframes()) for (const key of Object.keys(kf)) if (!['transform', 'opacity', 'offset', 'easing', 'composite', 'computedOffset'].includes(key)) bad.add((a.animationName || a.transitionProperty) + ':' + key);
+        return { vis, stepsVis, t, bo, l, r, title: tt.top, scene: window.__SPLASH && window.__SPLASH.scene, bad: [...bad] };
+      }, k);
+      const tag = `${name}: сцена ${k}`;
+      ok(s && s.vis.join() === String(k) && s.stepsVis.join() === String(k) && s.scene === k, `${tag} — видна только она и её подписи`);
+      if (s) {
+        ok(s.t >= 0 && s.l >= 0 && s.r <= w && s.bo <= s.title + 4, `${tag} — в экране и над названием (${Math.round(s.t)}…${Math.round(s.bo)}, название ${Math.round(s.title)})`);
+        ok(!s.bad.length, `${tag} — анимируются только transform и opacity ${s.bad.join(' ')}`);
+      }
+    }
+    ok(!errs.length, `${name}: сцены без ошибок ${errs.join('; ')}`);
+    await ctx.close();
+  }
+  // порядок: каждый запуск — случайная сцена, но не та, что в прошлый раз; за 40 запусков встречаются все
+  { const ctx = await b.newContext({ viewport: { width: 393, height: 852 } }); const p = await ctx.newPage(); const seen = []; let rep = 0;
+    for (let i = 0; i < 40; i++) { await p.goto(URL0 + '?splash=1'); const sc = await p.evaluate(() => window.__SPLASH && window.__SPLASH.scene); if (seen.length && seen[seen.length - 1] === sc) rep++; seen.push(sc); }
+    ok(rep === 0, `сцена не повторяется подряд (${seen.join('')})`);
+    ok(new Set(seen).size === NS, `за 40 запусков показаны все ${NS} сцен`);
+    await ctx.close(); }
+  // плавность: процессор замедлен в 4 раза — кадры сцены не рвутся (анимации на видеокарте, основной поток свободен)
+  { const ctx = await b.newContext({ viewport: { width: 393, height: 852 }, isMobile: true }); const p = await ctx.newPage();
+    const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    for (let k = 1; k <= NS; k++) {
+      await p.goto('file://' + ONLY + '?splash=20000&scene=' + k);
+      const fr = await p.evaluate(() => new Promise(res => { const t = []; let last = performance.now(); const f = (n) => { t.push(n - last); last = n; if (t.length < 240) requestAnimationFrame(f); else res(t); }; requestAnimationFrame(f); }));
+      fr.sort((a, b) => a - b); const p95 = fr[Math.floor(fr.length * 0.95)], long = fr.filter(x => x > 50).length;
+      ok(p95 < 25 && long <= 2, `сцена ${k}: плавно при процессоре ×4 (95% кадров ≤ ${p95.toFixed(1)} мс, длинных ${long})`);
+    }
     await ctx.close(); }
   // под тестами без параметра — заставки нет сразу
   const ctx = await b.newContext({ viewport: { width: 393, height: 852 } }); const p = await ctx.newPage();
