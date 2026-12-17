@@ -524,7 +524,7 @@ img.ic { width: 1.15em; height: 1.15em; vertical-align: -0.2em; margin: 0; }
 .pcard.pc-tv { box-shadow: inset 0 0 0 1.1mm #b07a43, inset 0 0 0 1.4mm rgba(0,0,0,.25); }
 .pcard.pc-tl { box-shadow: inset 0 0 0 1.1mm #d9dde4, inset 0 0 0 1.4mm rgba(0,0,0,.25), inset 0 0 0 1.9mm #9aa1ad; }
 .pcard.pc-tg { box-shadow: inset 0 0 0 1.2mm #f1cf6b, inset 0 0 0 1.5mm rgba(0,0,0,.3), inset 0 0 0 2.1mm #c9952c; }
-.pcard.pc-tv .pc-corner { background: #8a5a2e; }
+.pcard.pc-tv .pc-corner { background: #ead2a0; } /* 11.30: светлая плашка — красный флажок вассала читается (была #8a5a2e) */
 .pcard.pc-tl .pc-corner { background: #6b717d; }
 .pcard.pc-tg .pc-corner { background: #a77b18; }
 .pcard.pc-tw { box-shadow: inset 0 0 0 1.1mm #9a9183, inset 0 0 0 1.4mm rgba(0,0,0,.25); } /* 11.2: странник — серая рамка */
