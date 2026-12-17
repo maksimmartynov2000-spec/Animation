@@ -62,7 +62,7 @@
   // FIT[key] — во сколько раз ужать текст эффектов карты, которой и этого мало: для игры, со всеми модулями. Таблицу считает и записывает
   // `node tests/fit.js --write` (после правки текстов карт; затем сборка и tests/cardfit.js).
   // В печати таблица не нужна (o.fit === false): там текст каждой карты подгоняет сама страница (src/print.js, FIT_JS).
-  const FIT = {"c:blackmailer":0.88,"c:recruiter":0.88,"c:sin_envy":0.94,"c:sin_lust":0.91,"c:sin_sloth":0.97,"c:sin_wrath":0.94,"f:blade":0.96,"f:cathedral":0.88,"f:chalice":0.86,"f:coven":0.82,"f:flame":0.88,"f:grain":0.82,"f:harvest":0.83,"f:order":0.92,"f:shade":0.9,"f:star":0.84,"h:raven":0.93,"m:bad":0.96,"r:blade":0.95,"r:grain":0.99,"r:shade":0.97};
+  const FIT = {"c:blackmailer":0.88,"c:ram":0.9,"c:recruiter":0.86,"c:sin_envy":0.94,"c:sin_gluttony":0.99,"c:sin_greed":0.99,"c:sin_lust":0.9,"c:sin_sloth":0.97,"c:sin_wrath":0.92,"f:blade":0.94,"f:cathedral":0.88,"f:chalice":0.86,"f:coven":0.82,"f:flame":0.87,"f:grain":0.81,"f:harvest":0.82,"f:order":0.91,"f:shade":0.89,"f:star":0.84,"h:raven":0.9,"m:court":0.99,"r:blade":0.92,"r:grain":0.99,"r:shade":0.96};
   const fit = (key, o) => (FIT[key] && !(o && o.fit === false) ? ` style="--k:${FIT[key]}"` : '');
   // «гибкий» рисунок: обязательная область (круг с фигурой) видна целиком при любой высоте окна, фон продолжается за края рисунка.
   // Все рисунки карт собраны по одному шаблону (220 × 164, фон — два прямоугольника), поэтому хватает трёх замен.

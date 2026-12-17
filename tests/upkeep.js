@@ -43,7 +43,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   // подробности правил свёрнуты в <details> — раскрываем все, потом читаем
   const rules = await p.evaluate(() => { const pg = [...document.querySelectorAll('.page')].pop(); if (!pg) return ''; pg.querySelectorAll('details').forEach(d => { d.open = true; }); return pg.innerText.replace(/\s+/g, ' '); });
   ok('правила: «вассал 1🪙, лорд 2🪙, великий лорд 4🪙»', /Содержание: первым делом заплатите за знамёна — вассал 1/.test(rules) && /лорд 2/.test(rules) && /великий лорд 4/.test(rules), (rules.match(/Содержание:[^.]*\./) || [''])[0]);
-  ok('правила: крайнюю карту ряда замешивают в колоду', /крайнюю карту замешивают в колоду/.test(rules), (rules.match(/обновляется:[^.]*\./) || [''])[0]);
+  ok('правила: самую старую (левую) карту ряда замешивают в колоду', /самую старую \(левую\) карту замешивают в колоду/.test(rules), (rules.match(/обновляется:[^.]*\./) || [''])[0]);
   ok('ошибок страницы нет', !errs.length, errs.join(' | '));
   console.log(res.join('\n'));
   await b.close();
