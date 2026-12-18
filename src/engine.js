@@ -187,10 +187,18 @@ const Engine = (() => {
   const faithCandles = (S, p) => prod(S, p).faith + ((p.temp && p.temp.faith) || 0);
   const faithStage = (S, p) => { const c = faithCandles(S, p); const up = allBans(p).reduce((t, id) => t + ((D.BAN[id].mods || {}).stageUp || 0), 0); return Math.min(3, 1 + (c >= (R.faithStage2 || 3) ? 1 : 0) + (c >= (R.faithStage3 || 5) ? 1 : 0) + up); };
 
+  // 11.33: свойства Дома; modsOn — те, что действуют только с модулем ({ great: {...} } — с «Великими лордами»)
+  function houseMods(S, p) {
+    const H = D.HOUSES[p.house], mo = H.modsOn;
+    if (!mo) return H.mods;
+    const m = Object.assign({}, H.mods);
+    for (const k in mo) if (on(S, k)) for (const x in mo[k]) m[x] = (m[x] || 0) + mo[k][x];
+    return m;
+  }
   function mods(S, p) {
     const m = {};
     const add = (o) => { if (!o) return; for (const k in o) m[k] = (m[k] || 0) + o[k]; };
-    add(D.HOUSES[p.house].mods);
+    add(houseMods(S, p));
     // отвлечённый лорд (Куртизанка) до конца своего хода не действует
     const off = p.distracted && p.distracted.id;
     for (const id of allBans(p)) if (id !== off) add(D.BAN[id].mods);
@@ -208,7 +216,7 @@ const Engine = (() => {
   function modSources(S, p, key) {
     const out = [];
     const add = (o, name) => { if (o && o[key]) out.push(name); };
-    add(D.HOUSES[p.house].mods, D.HOUSES[p.house].name);
+    add(houseMods(S, p), D.HOUSES[p.house].name);
     const off = p.distracted && p.distracted.id;
     for (const id of allBans(p)) if (id !== off) add(D.BAN[id].mods, D.BAN[id].name);
     for (const id of wandOf(p)) add(D.BAN[id].mods, D.BAN[id].name);
@@ -224,7 +232,7 @@ const Engine = (() => {
   function modParts(S, p, key) {
     const out = [];
     const add = (o, name, k) => { if (o && o[key]) out.push({ name, v: o[key], k }); };
-    add(D.HOUSES[p.house].mods, D.HOUSES[p.house].short, 'house:' + p.house);
+    add(houseMods(S, p), D.HOUSES[p.house].short, 'house:' + p.house);
     const off = p.distracted && p.distracted.id;
     for (const id of allBans(p)) if (id !== off) add(D.BAN[id].mods, D.BAN[id].name, 'ban:' + id);
     for (const id of wandOf(p)) add(D.BAN[id].mods, D.BAN[id].name, 'ban:' + id);
@@ -525,7 +533,7 @@ const Engine = (() => {
     const out = [];
     if (base.g) out.push({ k: 'rule:faith', name: 'Подаяния', v: base.g, why: `🕯${prod(S, p).faith}: каждые ${R.faithStep}🕯 — +1🪙` });
     const cards = [];
-    cards.push(['house:' + p.house, D.HOUSES[p.house].short, D.HOUSES[p.house].mods]);
+    cards.push(['house:' + p.house, D.HOUSES[p.house].short, houseMods(S, p)]);
     const off = p.distracted && p.distracted.id;
     for (const id of allBans(p)) if (id !== off) cards.push(['ban:' + id, D.BAN[id].name, D.BAN[id].mods]);
     for (const e of p.estates) if (!e.ruined && ES(e).mods) cards.push(['est:' + e.uid, ES(e).name, ES(e).mods]);
@@ -4887,7 +4895,7 @@ const Engine = (() => {
     D, R, R11, allyOf, on, needOf, goal, goalText, meetsGoal, cardOn, houseOn, setHooks, newGame, runTurn, startOfTurn, play, roll, buy, hire, build, retire, fetchCard, endTurn, adoptFaith, renounceFaith, canAdopt, faithReq, faithMax,
     SKILL, SKILL_NAMES, SCORE_W, mods, prod, sym, walls, upkeepCost, regCount, banCost, hireBlock, faithBan, faithsOf, tierList, rowOf, allBans, upkeepOf, marketPrice, buysLeft, basicLeft,
     _t: { log: (...a) => log(...a), applyFx: (...a) => applyFx(...a), resolveRoll: (...a) => resolveRoll(...a), payUpkeep: (...a) => payUpkeep(...a), doSpy: (...a) => doSpy(...a), refreshRows, startOfTurn: (...a) => startOfTurn(...a), returnBorrowed: (...a) => returnBorrowed(...a), borrowCard: (...a) => borrowCard(...a), lustLoss: (...a) => lustLoss(...a), envyHire: (...a) => envyHire(...a), doTrash: (...a) => doTrash(...a), hexRuin: (...a) => hexRuin(...a), landDawn: (...a) => landDawn(...a), resolveBedas: (...a) => resolveBedas(...a), fire: (...a) => fire(...a), afterTurn: (...a) => afterTurn(...a), listeners, allyOf, gainCourt }, // для тестов
-    cuFrom, modParts, incomeParts, dawnParts, guardOf, spyWalls, oathFree, discardOf, playedOf, takeFromDiscard, backToDeck, purgeBad, purgeBlock, prodSources, dawnGold, modSources, fetchLeft,
+    cuFrom, houseMods, modParts, incomeParts, dawnParts, guardOf, spyWalls, oathFree, discardOf, playedOf, takeFromDiscard, backToDeck, purgeBad, purgeBlock, prodSources, dawnGold, modSources, fetchLeft,
     nmG, shortG, canOwnEstate, plotSlots, seatMax, fairLimit, fairOf, isCursed, cursed, sinned, sinCount, sinsOf, migrate, sinCond, sinTake, sinCheck, takeSin, marketOk, sinPurge, sinPurgeBlock, resolveBedas, bedaHit,
     rollPreview, RIT, ritualOn, ritualsFor, ritualsOf, ritualBlock, startRitual, doRitual, ritualProgress, ritualCost, ritualCardOpts, ritualCardsHave, ritualEstOpts, faithDone, ownCards, sinSafe,
     stageOf, hitsRoll, swapOwnOpts, swapRowOpts, swapDiff, // v10.22

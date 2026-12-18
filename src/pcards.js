@@ -180,13 +180,16 @@
     const sp = FX.splitMods(m, o.mod);
     return chips(FX.mods(sp.act, prod)) + (sp.offK.length ? `<div class="pc-offs">${chips(FX.mods(sp.off))}</div>` : '');
   }
+  // 11.33: свойства Дома, которые действуют только с модулем (H.modsOn: { great: {...} }) — значок со словами «с великими лордами»; в игре без модуля — бледно
+  const ON_WITH = { great: 'с великими лордами' };
+  const onChips = (H, o) => Object.entries(H.modsOn || {}).map(([k, m]) => { const l = FX.mods(m).map(x => Object.assign({}, x, { c: `${ON_WITH[k] || `с модулем «${(D.MODULES[k] || { name: k }).name}»`}: ${x.c}` })); return o && o.mod && !on(o, k) ? `<div class="pc-offs">${chips(l)}</div>` : chips(l); }).join('');
   function spec(kind, id, o) {
     if (kind === 'house') {
       const H = D.HOUSES[id];
       const extra = [on(o, 'faith') && !(D.MODULES.faith || {}).hidden ? `<b>Вера:</b> ${H.dir === 'faith' ? 'любая' : D.SYM[H.dir]} — на 1🕯 проще` : ''].filter(Boolean).join(' · ');
       return { key: `h_${id}`, c: HOUSE[id], icon: H.sigil, name: H.name, type: `Дом · ${H.path}`,
         // 11.25: свойства Дома — списком: значок слева, подпись справа (у Ворона пять свойств, столбиком они не помещались)
-        fx: `<div class="pc-hl">${(o && o.mod) ? chips([{ v: '+1', i: H.dir, c: 'родной значок' }]) + modChips(H.mods, null, o) : chips([{ v: '+1', i: H.dir, c: 'родной значок' }, ...FX.mods(H.mods, null)])}</div>`,
+        fx: `<div class="pc-hl">${(o && o.mod) ? chips([{ v: '+1', i: H.dir, c: 'родной значок' }]) + modChips(H.mods, null, o) : chips([{ v: '+1', i: H.dir, c: 'родной значок' }, ...FX.mods(H.mods, null)])}${onChips(H, o)}</div>`,
         // 11.5: на карте — способность Дома; старт (золото, владения, колода) — при выборе Дома и на странице правил «Дома»: вместе со способностью не помещался
         post: `${H.act && (!H.act.needs || on(o, H.act.needs)) ? `<b>✦ «${H.act.name}» · ${H.act.cost}🪙</b> <i>(раз в свой ход)</i>: ${D.fxText(H.act.fx).replace(/^./, (x) => x.toLowerCase()).replace(/\.$/, '')}` : `<b>Старт:</b> ${D.RULES.startGold + (H.gold || 0)}🪙; ${H.estates.map(e => `${D.ETYPE[est(e).t].mark} ${est(e).name}`).join(', ')}.`}${extra ? '<br>' + extra : ''}`, left: mtag(D.NEEDS.house[id]) || BASE_TAG,
         // 12.0: стартовое золото — внизу справа (за столом его больше негде взять)
