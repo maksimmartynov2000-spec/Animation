@@ -405,7 +405,7 @@ const dealt = (mods, seed = 3, badCopies) => {
     eq(num(A('deer'), /на (\d+)🪙 дешевле/), Mo('deer').marketDiscount, 'Олени: скидка на рынке'); eq(num(A('deer'), /\+(\d+)🪙 за каждые 2/), Mo('deer').estateGold, 'Олени: Купцы');
     eq(num(A('wolf'), /осада \+(\d+)⚔️/), Mo('wolf').siege, 'Волки: осада'); eq(num(A('wolf'), /клич: в начале хода \+(\d+)⚔️/), Mo('wolf').warCry, 'Волки: боевой клич'); eq(num(A('wolf'), /на (\d+)🪙 меньше/), Mo('wolf').raidShield, 'Волки: защита от Набегов');
     eq(num(A('serpent'), /\+(\d+)🪙/), Mo('serpent').redBonus, 'Змеи: Набеги'); eq(num(A('bear'), /\+(\d+)🪙/), Mo('bear').blueBonus, 'Медведи: Земли'); eq(num(A('bear'), /слабее на (\d+)⚔️/), Mo('bear').defense, 'Медведи: защита');
-    eq(num(A('lion'), /слабее на (\d+)/), Mo('lion').guard, 'Львы: стража'); eq(num(A('bull'), /\+(\d+)🪙/), Mo('bull').greenBonus, 'Быки: Ремёсла');
+    eq(num(A('lion'), /слабее на (\d+)/), Mo('lion').guard, 'Львы: стража'); eq(num(A('owl'), /подготовка — ещё \+(\d+)🪙/), Mo('owl').plotGold, 'Совы: сработавший замысел или подготовка (11.31)'); ok(!/подготовка/.test(D.houseAbility('owl', (k) => k !== 'plots')), 'Совы: строка о замыслах — только с «Замыслами»'); eq(num(A('bull'), /\+(\d+)🪙/), Mo('bull').greenBonus, 'Быки: Ремёсла');
     eq(num(A('raven'), /вам \+(\d+)🪙/), Mo('raven').bedaGold, 'Вороны: золото за беду'); eq(num(A('raven'), /на (\d+)🪙 меньше/), Mo('raven').raidShield, 'Вороны: защита от Набегов');
     eq(/сильнее на/.test(A('raven')) || Mo('raven').guard !== undefined, false, 'Вороны: без «шпионы сильнее» (11.17)'); eq(num(A('owl'), /слабее на (\d+)/), Mo('owl').guard, 'Совы: шпионы слабее'); eq(num(A('raven'), /слабее на (\d+)⚔️/), Mo('raven').defense, 'Вороны: защита от нападений');
     // и в движке
