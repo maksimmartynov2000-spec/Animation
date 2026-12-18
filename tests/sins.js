@@ -68,18 +68,18 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   const sheetOf = (d) => p.evaluate((d) => { const x = document.createElement('div'); x.innerHTML = window.__VD.infoParts(d).body; return x.innerText.replace(/\s+/g, ' '); }, d);
   const ls = await sheetOf({ act: 'info-court', id: 'sin_sloth' });
   ok('лист Лени: условие, «Сейчас», наказание', /без покупок/.test(ls) && /Сейчас/.test(ls) && /один кубик/.test(ls) && !/покаян/i.test(ls), ls.slice(0, 160));
-  // 6. Похоть: в сбросе соперника 6 карт — окно «что забрать», до 4, козни не берутся
-  await p.evaluate(() => { const V = window.__VD, S = V.S, me = S.players[V.ME], op = S.players[1 - V.ME]; op.discard = ['spicer', 'collector', 'tax', 'tax', 'scribe', 'arson']; S.sinPool = S.sinPool.filter(x => x !== 'sin_lust'); S.courtRow[0] = 'sin_lust'; V.redraw(); });
+  // 6. Похоть: в сбросе соперника 12 карт (11.32; было 6) — окно «что забрать», до 4, козни не берутся
+  await p.evaluate(() => { const V = window.__VD, S = V.S, me = S.players[V.ME], op = S.players[1 - V.ME]; op.discard = ['spicer', 'collector', 'tax', 'tax', 'scribe', 'tax', 'tax', 'tax', 'tax', 'tax', 'tax', 'arson']; S.sinPool = S.sinPool.filter(x => x !== 'sin_lust'); S.courtRow[0] = 'sin_lust'; V.redraw(); });
   await p.waitForTimeout(300);
   const h6 = await p.evaluate(() => window.__VD.S.players[window.__VD.ME].hand.length);
   await buySin('sin_lust');
   const ls6 = await waitSheet(/Похоть: что забрать/);
   const nOpt = await p.evaluate(() => document.querySelectorAll('.scrim:not(.out) .optlist [data-i]').length);
-  ok('Похоть: окно «что забрать» (до 4), козней в списке нет', /Похоть: что забрать/.test(ls6) && /до 4/.test(ls6) && nOpt === 5, `${nOpt} · ${ls6.slice(0, 90)}`);
+  ok('Похоть: окно «что забрать» (до 4), козней в списке нет', /Похоть: что забрать/.test(ls6) && /до 4/.test(ls6) && nOpt === 11, `${nOpt} · ${ls6.slice(0, 90)}`);
   for (let k = 0; k < 3; k++) { await p.evaluate((k) => { const bs = document.querySelectorAll('.scrim:not(.out) .optlist [data-i]'); if (bs[k]) bs[k].click(); }, k); await p.waitForTimeout(150); }
   await p.evaluate(() => { const okb = document.querySelector('.scrim:not(.out) [data-ok]'); if (okb) okb.click(); }); await p.waitForTimeout(900);
   const st6 = await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME], op = V.S.players[1 - V.ME]; return { hand: me.hand.length, lust: Engine.sinned(me, 'lust'), op: op.discard }; });
-  ok('Похоть: 3 карты соперника — в руке, Поджог остался у него', st6.hand === h6 + 3 && st6.lust && st6.op.length === 3 && st6.op.includes('arson'), JSON.stringify(st6));
+  ok('Похоть: 3 карты соперника — в руке, Поджог остался у него', st6.hand === h6 + 3 && st6.lust && st6.op.length === 9 && st6.op.includes('arson'), JSON.stringify(st6));
   await closeAll();
   await p.evaluate(() => { const V = window.__VD, me = V.S.players[V.ME]; me.turn.rolled = false; V.redraw(); }); await p.waitForTimeout(400);
   const hint6 = await p.evaluate(() => (document.querySelector('.turnrow .hint') || {}).innerText || '');
