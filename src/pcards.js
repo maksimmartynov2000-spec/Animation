@@ -62,7 +62,7 @@
   // FIT[key] — во сколько раз ужать текст эффектов карты, которой и этого мало: для игры, со всеми модулями. Таблицу считает и записывает
   // `node tests/fit.js --write` (после правки текстов карт; затем сборка и tests/cardfit.js).
   // В печати таблица не нужна (o.fit === false): там текст каждой карты подгоняет сама страница (src/print.js, FIT_JS).
-  const FIT = {"c:blackmailer":0.88,"c:ram":0.9,"c:recruiter":0.86,"c:sin_envy":0.94,"c:sin_gluttony":0.99,"c:sin_greed":0.99,"c:sin_lust":0.9,"c:sin_sloth":0.97,"c:sin_wrath":0.92,"f:blade":0.94,"f:cathedral":0.88,"f:chalice":0.86,"f:coven":0.82,"f:flame":0.87,"f:grain":0.81,"f:harvest":0.82,"f:order":0.91,"f:shade":0.89,"f:star":0.84,"h:raven":0.9,"m:court":0.99,"r:blade":0.92,"r:grain":0.99,"r:shade":0.96};
+  const FIT = {"c:blackmailer":0.88,"c:ram":0.9,"c:recruiter":0.86,"c:sin_envy":0.94,"c:sin_gluttony":0.99,"c:sin_greed":0.99,"c:sin_lust":0.9,"c:sin_sloth":0.97,"c:sin_wrath":0.92,"f:blade":0.94,"f:cathedral":0.88,"f:chalice":0.86,"f:coven":0.82,"f:flame":0.87,"f:grain":0.81,"f:harvest":0.82,"f:order":0.91,"f:shade":0.89,"f:star":0.84,"h:lion":0.99,"h:owl":0.99,"h:raven":0.79,"h:rose":0.92,"h:wolf":0.99,"m:court":0.99,"r:blade":0.92,"r:grain":0.99,"r:shade":0.96};
   const fit = (key, o) => (FIT[key] && !(o && o.fit === false) ? ` style="--k:${FIT[key]}"` : '');
   // «гибкий» рисунок: обязательная область (круг с фигурой) видна целиком при любой высоте окна, фон продолжается за края рисунка.
   // Все рисунки карт собраны по одному шаблону (220 × 164, фон — два прямоугольника), поэтому хватает трёх замен.
@@ -180,13 +180,26 @@
     const sp = FX.splitMods(m, o.mod);
     return chips(FX.mods(sp.act, prod)) + (sp.offK.length ? `<div class="pc-offs">${chips(FX.mods(sp.off))}</div>` : '');
   }
+  // 11.33: свойства Дома, которые действуют только с модулем (H.modsOn: { great: {...} }): корона и короткая подпись «с великими лордами: к осаде»;
+  // одинаковые прибавки — одной строкой («+1⚔️ … к осаде и к боевому кличу»); в игре без модуля — бледно
+  const ON_WITH = { great: { pre: 'crown', t: 'с великими лордами' } };
+  const ON_SHORT = { siege: 'к осаде', warCry: 'к боевому кличу', spy: 'к шпионажу', startGold: 'в начале хода' };
+  const onChips = (H, o) => Object.entries(H.modsOn || {}).map(([k, m]) => {
+    const W = ON_WITH[k] || { t: `с модулем «${(D.MODULES[k] || { name: k }).name}»` }, l = [];
+    for (const key of Object.keys(m)) for (const x of FX.mods({ [key]: m[key] })) {
+      const same = l.find(y => y.v === x.v && String(y.i) === String(x.i));
+      if (same) same.cs.push(ON_SHORT[key] || x.c); else l.push(Object.assign({}, x, { dawn: 0, pre: W.pre || x.pre, cs: [ON_SHORT[key] || x.c] }));
+    }
+    const out = l.map(x => Object.assign(x, { c: `${W.t}: ${x.cs.join(' и ')}` }));
+    return o && o.mod && !on(o, k) ? `<div class="pc-offs">${chips(out)}</div>` : chips(out);
+  }).join('');
   function spec(kind, id, o) {
     if (kind === 'house') {
       const H = D.HOUSES[id];
       const extra = [on(o, 'faith') && !(D.MODULES.faith || {}).hidden ? `<b>Вера:</b> ${H.dir === 'faith' ? 'любая' : D.SYM[H.dir]} — на 1🕯 проще` : ''].filter(Boolean).join(' · ');
       return { key: `h_${id}`, c: HOUSE[id], icon: H.sigil, name: H.name, type: `Дом · ${H.path}`,
         // 11.25: свойства Дома — списком: значок слева, подпись справа (у Ворона пять свойств, столбиком они не помещались)
-        fx: `<div class="pc-hl">${(o && o.mod) ? chips([{ v: '+1', i: H.dir, c: 'родной значок' }]) + modChips(H.mods, null, o) : chips([{ v: '+1', i: H.dir, c: 'родной значок' }, ...FX.mods(H.mods, null)])}</div>`,
+        fx: `<div class="pc-hl">${(o && o.mod) ? chips([{ v: '+1', i: H.dir, c: 'родной значок' }]) + modChips(H.mods, null, o) : chips([{ v: '+1', i: H.dir, c: 'родной значок' }, ...FX.mods(H.mods, null)])}${onChips(H, o)}</div>`,
         // 11.5: на карте — способность Дома; старт (золото, владения, колода) — при выборе Дома и на странице правил «Дома»: вместе со способностью не помещался
         post: `${H.act && (!H.act.needs || on(o, H.act.needs)) ? `<b>✦ «${H.act.name}» · ${H.act.cost}🪙</b> <i>(раз в свой ход)</i>: ${D.fxText(H.act.fx).replace(/^./, (x) => x.toLowerCase()).replace(/\.$/, '')}` : `<b>Старт:</b> ${D.RULES.startGold + (H.gold || 0)}🪙; ${H.estates.map(e => `${D.ETYPE[est(e).t].mark} ${est(e).name}`).join(', ')}.`}${extra ? '<br>' + extra : ''}`, left: mtag(D.NEEDS.house[id]) || BASE_TAG,
         // 12.0: стартовое золото — внизу справа (за столом его больше негде взять)

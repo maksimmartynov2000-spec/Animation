@@ -1105,7 +1105,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     await RR(S, b, 9); eq(a.gold, 2 + 3, 'Колокольня на 9 у соперника (11.5: была на 5–6): +3🪙 (11.11)'); }
   { // Пиратская бухта и Волчье логово — без ⚔️; Змеи и Медведи: способности
     eq(D.ESTATES.piratecove.sym, undefined, 'Пиратская бухта — без ⚔️'); eq(D.ESTATES.wolfden.sym, undefined, 'Волчье логово — без ⚔️');
-    eq(JSON.stringify(D.HOUSES.serpent.mods), '{"redBonus":1,"raidSticky":1}', 'Змеи: +1🪙 к Набегам и Набеги до переброса (11.14)'); eq(JSON.stringify(D.HOUSES.bear.mods), '{"blueBonus":1,"defense":2}', 'Медведи: +1🪙 с Земли на любом броске (11.9), нападения слабее на 2⚔️ (11.14)');
+    eq(JSON.stringify(D.HOUSES.serpent.mods), '{"redBonus":1,"raidSticky":1}', 'Змеи: +1🪙 к Набегам и Набеги до переброса (11.14)'); eq(JSON.stringify(D.HOUSES.bear.mods), '{"blueBonus":1,"defense":2,"greatCheap":-10}', 'Медведи: +1🪙 с Земли на любом броске (11.9), нападения слабее на 2⚔️ (11.14), великие лорды дороже на 10🪙 (11.33)');
     eq(D.ESTATES.apiary.n.join(), '1', 'Пасека — на 1'); eq(D.ESTATES.meadery.n.join(), '2', 'Ягодная поляна — на 2'); }
   // ---- 11.14 (очередь 14): пары Домов вдвоём ----
   { // Змей: Набеги срабатывают и до переброса соперника
@@ -1359,7 +1359,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
   { // Ворон: Вещие птицы — +4🪙 за беду, открытую покупкой соперника
     const S = mk(['owl', 'raven']), [a, b] = S.players; const gb = b.gold; S.bedaQ = [{ id: 'blight', kind: 'estate', by: 0 }]; await E.resolveBedas(S); eq(b.gold - gb, 4, 'Вещие птицы: +4🪙'); }
   { // Волк: Боевой клич — +2⚔️ в начале хода
-    const S = mk(['wolf', 'owl']), [a] = S.players; const w0 = a.temp.war; await E.startOfTurn(S, a); eq(a.temp.war - w0, 2, 'Волк: Боевой клич +2⚔️'); }
+    const S = mk(['wolf', 'owl']), [a] = S.players; const w0 = a.temp.war; await E.startOfTurn(S, a); eq(a.temp.war - w0, 2 + (E.on(S, 'great') ? D.HOUSES.wolf.modsOn.great.warCry : 0), 'Волк: Боевой клич +2⚔️ (с великими лордами — ещё +1, 11.33)'); }
   { // Сова: Звёздный атлас — +1🪙 и переброс; Перо летописца — +2🪙
     const S = mk(), [a] = S.players; await fx(S, a, D.COURT.owl_atlas.fx); eq(a.gold, 21, 'Звёздный атлас: +1🪙'); eq(a.turn.rerolls, 1, 'Звёздный атлас: переброс');
     await fx(S, a, D.COURT.owl_quill.fx); eq(a.gold, 23, 'Перо летописца: +2🪙'); }

@@ -299,7 +299,7 @@ const PER_SPY = ['whisperhouse']; // шпионаж без карты — дох
   // ключи свойств: каждый читает движок или интерфейс (мёртвый ключ = карта не делает написанного)
   const keys = {}; const addK = (o, where) => { for (const k in o || {}) (keys[k] = keys[k] || []).push(where); };
   for (const [id, b] of Object.entries(D.BAN)) { if (b.off || (b.needs && /faith/.test(b.needs) && !/sins/.test(b.needs))) continue; addK(b.mods, id); }
-  for (const [id, h] of Object.entries(D.HOUSES)) addK(h.mods, id);
+  for (const [id, h] of Object.entries(D.HOUSES)) { addK(h.mods, id); for (const k in h.modsOn || {}) { ok(D.MODULE_KEYS.includes(k), `${id}: modsOn — модуль ${k} есть`); addK(h.modsOn[k], id + ' (' + k + ')'); } } // 11.33: и свойства «только с модулем»
   for (const [id, a] of Object.entries(D.ANOM)) addK(a.mods, id);
   for (const [id, a] of Object.entries(D.DISC)) addK(a.mods, id);
   for (const id of ESTS) addK(D.ESTATES[id].mods, id);

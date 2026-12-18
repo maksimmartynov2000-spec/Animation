@@ -45,7 +45,8 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
     ok(`${nm}: срок вышел — подсказка «Срок аномалии вышел»`, /Срок аномалии вышел: «Время крепостей» больше не действует/.test(tst), tst.slice(0, 160));
     await p.evaluate((id) => { const V = window.__VD; V.S.anom = id; V.S.round = 1; V.redraw(); }, an.id); await p.waitForTimeout(300); // вернуть аномалию партии
     // открытие: 6-й круг — окно выбора из четырёх
-    const pick = p.evaluate(async () => { const V = window.__VD, S = V.S, me = S.players[V.ME]; S.round = 6; await Engine.discPick(S, me); V.redraw(); return me.disc.slice(); });
+    // 11.32: если выпало «Время открытий» (открытия на 4-м и 7-м круге), на 6-м окна нет — на этот шаг ставим аномалию без сдвига
+    const pick = p.evaluate(async () => { const V = window.__VD, S = V.S, me = S.players[V.ME], keep = S.anom, A = Engine.D.ANOM[keep]; if (A && A.rule && A.rule.discAt) S.anom = 'walls'; S.round = 6; await Engine.discPick(S, me); S.anom = keep; V.redraw(); return me.disc.slice(); });
     // 11.25: окно ждём, а не отсчитываем 0,7 с — под нагрузкой полной проверки оно появлялось позже, и тест падал на нажатии
     await p.waitForSelector('.scrim:not(.out) .opt[data-v="1"]', { timeout: 8000 }).catch(() => {}); await p.waitForTimeout(400);
     const dlg = await p.evaluate(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); if (!s) return null; const o = [...s.querySelectorAll('.opt[data-v]')]; const sb = s.querySelector('.sheet').getBoundingClientRect(); return { t: s.innerText.replace(/[\u2060\u00ad]/g, '').replace(/\s+/g, ' '), n: o.length, fit: o.every(x => { const r = x.getBoundingClientRect(); return r.left >= sb.left && r.right <= sb.right + 0.5; }), first: o[1] && o[1].querySelector('b').textContent }; });
@@ -58,7 +59,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
     await p.waitForTimeout(400);
     await p.evaluate(() => document.querySelector('[data-act="my"]').click()); await p.waitForTimeout(600);
     const my = await top(p);
-    ok(`${nm}: лист Дома — «Открытия» с картой и «Аномалия партии»`, my.includes('Открытия') && my.includes(dname) && /большое — на 9-м круге/.test(my) && my.includes('Аномалия партии') && my.includes(an.name), (my.match(/Открытия.{0,80}/) || [''])[0]);
+    ok(`${nm}: лист Дома — «Открытия» с картой и «Аномалия партии»`, my.includes('Открытия') && my.includes(dname) && /большое — на [79]-м круге/.test(my) && my.includes('Аномалия партии') && my.includes(an.name), (my.match(/Открытия.{0,80}/) || [''])[0]);
     await close(p);
     // открытие соперника — в его карточке
     await p.evaluate(() => { const V = window.__VD, o = V.S.players.find(q => q.i !== V.ME); o.disc = ['mint']; V.redraw(); });

@@ -68,7 +68,7 @@ const dealt = (mods, seed = 3, badCopies) => {
     await E.startOfTurn(S, a); ans = null;
     ok(!!q0, `${label}: в начале хода — шпионаж без карты`);
     eq(q0 && q0.bonus, num(text, /\(\+(\d+)🔗\)/), `${label}: +🔗 на карте = бонус движка`);
-    eq(q0 && q0.options.find(o => o.i === b.i).A, E.sym(S, a, 'int') + 1, `${label}: сила шпиона — 🔗 игрока +1`);
+    eq(q0 && q0.options.find(o => o.i === b.i).A, E.sym(S, a, 'int') + 1 + (E.mods(S, a).spy || 0), `${label}: сила шпиона — 🔗 игрока +1 (и «шпионаж +N» Дома, 11.33)`);
     eq(20 - b.gold, num(text, /украдите (\d+)🪙/), `${label}: удача — украдите 2🪙`);
   }
   eq(CardFX.mods({ freeSpy: 1 })[0].v, '+1', 'значок freeSpy на карте — «+1» 🔗');
@@ -410,8 +410,10 @@ const dealt = (mods, seed = 3, badCopies) => {
     eq(/сильнее на/.test(A('raven')) || Mo('raven').guard !== undefined, false, 'Вороны: без «шпионы сильнее» (11.17)'); eq(num(A('owl'), /слабее на (\d+)/), Mo('owl').guard, 'Совы: шпионы слабее'); eq(num(A('raven'), /слабее на (\d+)⚔️/), Mo('raven').defense, 'Вороны: защита от нападений');
     // и в движке
     { const S = mk(['deer', 'tB']), [a] = S.players; est(S, a, 'field', 'bakery', 'shop', 'pasture'); eq(await dawn(S, a), 2, 'Олени: 4 владения — +2🪙 в начале хода'); }
-    { const S = mk(['wolf', 'tB']), [a, b] = S.players; await E.startOfTurn(S, a); eq(a.temp.war, Mo('wolf').warCry, 'Волки: боевой клич в начале хода');
-      eq(E.siegeOdds(S, a, b, 0).A, E.sym(S, a, 'war') + Mo('wolf').siege, 'Волки: нападение сильнее'); }
+    // 11.33: у Волков с великими лордами осада и клич сильнее (modsOn.great) — без модуля числа как напечатаны в основной строке
+    for (const [mods, add] of [[FULL.filter(k => k !== 'great'), 0], [FULL, 1]]) { const W = add ? (D.HOUSES.wolf.modsOn || {}).great || {} : {}, w = add ? ' (с великими лордами)' : '';
+      const S = mk(['wolf', 'tB'], mods), [a, b] = S.players; await E.startOfTurn(S, a); eq(a.temp.war, Mo('wolf').warCry + (W.warCry || 0), 'Волки: боевой клич в начале хода' + w);
+      eq(E.siegeOdds(S, a, b, 0).A, E.sym(S, a, 'war') + Mo('wolf').siege + (W.siege || 0), 'Волки: нападение сильнее' + w); }
     for (const h of ['wolf', 'raven']) { const S = mk([h, 'tB']), [a, b] = S.players; est(S, b, 'den'); a.gold = 10; eq((await gains(S, a, D.ESTATES.den.n[0]))[0], -(D.ESTATES.den.inc - Mo(h).raidShield), `${D.HOUSES[h].name}: чужой Набег забирает меньше`); }
     { const S = mk(['serpent', 'tB']), [a, b] = S.players; est(S, a, 'den'); b.gold = 10; eq((await gains(S, b, D.ESTATES.den.n[0]))[0], D.ESTATES.den.inc + 1, 'Змеи: Набег +1🪙'); }
     { const S = mk(['bull', 'tB']), [a] = S.players; est(S, a, 'bakery'); eq((await gains(S, a, D.ESTATES.bakery.n[0]))[0], D.ESTATES.bakery.inc + 1, 'Быки: Ремесло +1🪙'); }
@@ -424,6 +426,18 @@ const dealt = (mods, seed = 3, badCopies) => {
       const gb = b.gold; await E.buy(S, a, 'estate', 0); eq(b.gold - gb, Mo('raven').bedaGold, 'Вороны: покупка соперника открыла беду — +4🪙'); }
     { const S = mk(['raven', 'tB']), [a] = S.players; a.turn.rolled = true; a.gold = 50; est(S, a, 'field'); S.estateDeck = S.estateDeck.filter(id => id !== 'blight'); S.estateRow[0] = 'bakery'; S.estateDeck.push('blight');
       await E.buy(S, a, 'estate', 0); ok(!a.estates.find(e => e.id === 'field').ruined, 'Вороны: беда от своей покупки не трогает'); }
+    // 11.33: строки «с великими лордами» — числа = свойства, цена великого лорда в движке; без модуля их нет
+    { const Ab = (h) => D.houseAbility(h, (k) => k === 'great'), A0 = (h) => D.houseAbility(h, (k) => k !== 'great'), NG = FULL.filter(k => k !== 'great');
+      const gid = Object.keys(D.BAN).find(id => D.BAN[id].tier === 'g' && !D.BAN[id].off);
+      for (const h of HS) { const H = D.HOUSES[h], gc = H.mods.greatCheap || 0, S = mk([h, 'tB']), S0 = mk(['tA', 'tB']);
+        eq(E.banCost(S, S.players[0], gid).total, Math.max(1, E.banCost(S0, S0.players[0], gid).total - gc), `${H.name}: цена великого лорда (${gc > 0 ? '−' : '+'}${Math.abs(gc)}🪙)`);
+        if (gc) eq(num(Ab(h), new RegExp(`великий лорд вам на (\\d+)🪙 ${gc > 0 ? 'дешевле' : 'дороже'}`)), Math.abs(gc), `${H.name}: на карте — великие лорды на ${Math.abs(gc)}🪙 ${gc > 0 ? 'дешевле' : 'дороже'}`);
+        else ok(!/великий лорд вам/.test(Ab(h)), `${H.name}: строки о цене великих лордов нет`);
+        ok(!/великий лорд вам|ещё \+\d+⚔️, боевой клич|Каждый ваш шпионаж \+/.test(A0(h)), `${H.name}: без великих лордов строки «с великими лордами» не видно`);
+        if (H.modsOn && H.modsOn.great) { const g = H.modsOn.great, Sg = mk([h, 'tB']), Sn = mk([h, 'tB'], NG); for (const k in g) eq((E.mods(Sg, Sg.players[0])[k] || 0) - (E.mods(Sn, Sn.players[0])[k] || 0), g[k], `${H.name}: с великими лордами ${k} +${g[k]}`); } }
+      const W = (D.HOUSES.wolf.modsOn || {}).great; if (W) { eq(num(Ab('wolf'), /осада ещё \+(\d+)⚔️/), W.siege, 'Волки: с великими лордами — осада'); eq(num(Ab('wolf'), /клич — ещё \+(\d+)⚔️/), W.warCry, 'Волки: с великими лордами — клич'); }
+      const Ro = (D.HOUSES.rose.modsOn || {}).great; if (Ro) eq(num(Ab('rose'), /Каждый ваш шпионаж \+(\d+)🔗/), Ro.spy, 'Розы: с великими лордами — шпионаж');
+    }
     for (const [h, need] of Object.entries(D.NEEDS.house)) { ok(!E.houseOn(E.newGame({ seed: 1, modules: VIS.filter(k => k !== need), players: [{ house: 'deer' }, { house: 'owl' }], first: 0 }), h), `${D.HOUSES[h].name}: без модуля Дом недоступен`); }
   }
 

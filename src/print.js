@@ -213,6 +213,8 @@ html, body { margin: 0; padding: 0; background: #fff; -webkit-print-color-adjust
 .sheet { position: relative; width: ${F.PW}mm; height: ${F.PH}mm; overflow: hidden; break-after: page; }
 .cell { position: absolute; overflow: hidden; }
 .cell > svg { display: block; }
+/* 11.33: у карты Дома рисунок может уступить тексту больше (до 21 мм): с великими лордами у Ворона на строку больше */
+.pcw.pc-c .pc-panel:has(.pc-hl) { grid-template-rows: minmax(calc(var(--u0) * 21), calc(var(--u0) * 34.3)) auto auto 1fr auto; }
 .mk { position: absolute; background: #000; }
 /* памятка: две карты рядом (133 × 88,9 мм в обрез), та же рамка, что у карт; текст — из src/aid.js (один текст с листом «Памятка» в игре), в две колонки */
 .pa { position: relative; width: ${AW}mm; height: ${SH}mm; padding: 5.4mm; background: #6e5a3c; font: 400 2.6mm/1.3 'Lora', Georgia, serif; color: #241d14; }
