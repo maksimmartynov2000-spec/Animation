@@ -85,7 +85,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok(!c('greed', b), 'Алчность: только в свой ход');
     a.gold -= 5; ok(c('greed'), 'Алчность: потраченное не отнимается от полученного');
     a.turn.played = Array(7).fill('tax'); ok(!c('gluttony'), 'Чревоугодие: 7 сыгранных — мало'); a.turn.played.push('tax'); ok(c('gluttony') && !c('gluttony', b), 'Чревоугодие: 8 сыгранных, только в свой ход');
-    b.discard = Array(5).fill('tax'); ok(!c('lust'), 'Похоть: в сбросе соперника 5'); b.discard.push('tax'); ok(c('lust') && !c('lust', b), 'Похоть: в сбросе соперника 6');
+    b.discard = Array(11).fill('tax'); ok(!c('lust'), 'Похоть: в сбросе соперника 11'); b.discard.push('tax'); ok(c('lust') && !c('lust', b), 'Похоть: в сбросе соперника 12 (11.32; было 6)');
     ok(!c('wrath') && !c('envy') && !c('sloth'), 'Гнев, Зависть, Лень: по умолчанию условий нет'); }
   { // Лень: прошлый ход без покупок и найма; Гнев и Зависть сбрасываются в конце своего хода
     const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.wronged = true; a.envied = true;
@@ -99,7 +99,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(), [a, b] = S.players; est(S, b, 'barracks'); S.cur = 0; a.gold = 10; await T.resolveRoll(S, a, 4); ok(a.wronged, 'Гнев: Набег соперника забрал золото');
     const S2 = mk(), [c, d] = S2.players; big(c); est(S2, d, 'shop'); ans = (q) => (q.type === 'target' ? 1 : q.type === 'capture' ? q.options[0] : null); await fx(S2, c, D.COURT.siegeband.fx); ans = null; ok(d.wronged && !c.wronged, 'Гнев: осада соперника'); }
   { // условие выполнено — открытый грех замешивается в колоду двора; убран из игры — снова открыт
-    const S = mk(), [a, b] = S.players; S.cur = 0; const id = SIN('lust'); b.discard = Array(6).fill('tax'); E.sinCheck(S);
+    const S = mk(), [a, b] = S.players; S.cur = 0; const id = SIN('lust'); b.discard = Array(12).fill('tax'); E.sinCheck(S);
     ok(!S.sinPool.includes(id) && S.courtDeck.includes(id) && S.sinPool.length === 6, 'Похоть: условие у Тест А — грех в колоде двора');
     S.courtDeck.splice(S.courtDeck.indexOf(id), 1); a.trashed.push(id); b.discard = []; E.sinCheck(S); ok(S.sinPool.includes(id) && !a.trashed.includes(id), 'грех убран из игры — снова лежит открыто'); }
   { // взять: только из ряда двора и при условии; 0🪙, без действия; «Сейчас», потом — в колоду
@@ -127,7 +127,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     await E.buy(S, a, 'court', 0); eq(a.slothNext, 1, 'Лень: ещё один ход впереди');
     E.endTurn(S, a); ok(S.cur === 0 && a.slothBonus, 'Лень: ход снова ваш'); await E.startOfTurn(S, a); eq(a.turn.buys, 1, 'Лень: в этом ходе +1 действие'); ok(!a.slothBonus, 'Лень: бонус один раз'); }
   { // Похоть: до 4 карт из сброса соперника, грехи и козни не берутся
-    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; b.discard = ['spicer', 'arson', 'collector', 'tax', 'scribe', 'tax', SIN('envy')]; S.courtRow = [SIN('lust')]; const h0 = a.hand.length;
+    const S = mk(), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; b.discard = ['spicer', 'arson', 'collector', 'tax', 'scribe', 'tax', 'tax', 'tax', 'tax', 'tax', 'tax', SIN('envy')]; S.courtRow = [SIN('lust')]; const h0 = a.hand.length;
     let seen = null; ans = (q) => (q.type === 'lustTake' ? (seen = q, [0, 1, 2, 3, 4]) : null); await E.buy(S, a, 'court', 0); ans = null;
     ok(seen && seen.max === 4 && !seen.options.includes('arson') && !seen.options.includes(SIN('envy')), 'Похоть: на выбор — без козней и грехов, не больше 4');
     eq(a.hand.length - h0, 4, 'Похоть: взяли 4'); }
@@ -161,7 +161,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     ok(/Уже/.test(E.sinPurgeBlock(S, a) || ''), 'Климент: раз в ход');
     S.cur = 1; ok(!!E.sinPurgeBlock(S, a), 'Климент: только в свой ход'); }
   { // Сводня Мелания: соперник взял грех — 4🪙 ей
-    const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; b.vassals = ['melania']; b.discard = Array(6).fill('tax'); S.courtRow = [SIN('lust')]; const gb = b.gold;
+    const S = mk(), [a, b] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; b.vassals = ['melania']; b.discard = Array(12).fill('tax'); S.courtRow = [SIN('lust')]; const gb = b.gold;
     ans = (q) => (q.type === 'lustTake' ? [] : null); await E.buy(S, a, 'court', 0); ans = null; eq(b.gold - gb, 4, 'Мелания: +4🪙'); }
   { // все семь грехов — призыв: до 7 знамён бесплатно; один раз
     const S = mk(), [a] = S.players; S.cur = 0; await E.startOfTurn(S, a); a.turn.rolled = true; a.discard = ['pride', 'wrath', 'envy', 'gluttony', 'sloth', 'lust'].map(SIN); S.courtRow = [SIN('greed')]; a.turn.gain = 15;
@@ -1353,7 +1353,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     const S = mk(['owl', 'lion']), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.envied = true; b.vassals = ['fuller', 'grain']; S.courtRow = [SIN('envy')];
     await E.buy(S, a, 'court', 0); ok(a.vassals.length === 0 && b.vassals.length === 2, 'Лев (11.12): «Зависть» не забирает его вассала');
     ok(logHas(S, /Зависть: забрать нечего/), 'Лев: в журнале — забрать нечего');
-    const S2 = mk(['owl', 'lion']), [a2, b2] = S2.players; S2.cur = 0; a2.turn.rolled = true; b2.discard = ['spicer', 'collector', 'tax', 'scribe', 'tax', 'tax']; S2.courtRow = [SIN('lust')]; const h0 = a2.hand.length;
+    const S2 = mk(['owl', 'lion']), [a2, b2] = S2.players; S2.cur = 0; a2.turn.rolled = true; b2.discard = ['spicer', 'collector', 'tax', 'scribe', 'tax', 'tax', 'tax', 'tax', 'tax', 'tax', 'tax', 'tax']; S2.courtRow = [SIN('lust')]; const h0 = a2.hand.length;
     ans = (q) => (q.type === 'lustTake' ? [0, 1] : null); await E.buy(S2, a2, 'court', 0); ans = null; eq(a2.hand.length - h0, 2, 'Лев: «Похоть» его карты берёт, как раньше');
     ok(/«Зависть» не забирает/.test(D.houseAbility('lion', (k) => k === 'sins')) && !/Зависть/.test(D.houseAbility('lion', () => false)), 'Лев: строка про «Зависть» — только с «Грехами»'); }
   { // Ворон: Вещие птицы — +4🪙 за беду, открытую покупкой соперника
