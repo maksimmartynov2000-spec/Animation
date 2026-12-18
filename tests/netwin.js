@@ -131,7 +131,7 @@ function broker() {
   ok('Гордыня по сети: знамя нанято у хозяина', await until((S, g, h, v0) => Engine.regCount(g) === v0 + 1, v0), `было ${v0}`);
   await gCloseAll();
   await hostSet((S, g, h) => { h.vassals = h.vassals.slice(0, window.__hv); }); // вассалы для условия Гордыни — назад, иначе хозяин может выиграть
-  await hostSet((S, g, h) => { g.turn.buysUsed = 0; S.sinPool = S.sinPool.filter(x => x !== 'sin_lust'); S.courtRow[0] = 'sin_lust'; h.discard = ['spicer', 'collector', 'tax', 'tax', 'scribe', 'arson']; });
+  await hostSet((S, g, h) => { g.turn.buysUsed = 0; S.sinPool = S.sinPool.filter(x => x !== 'sin_lust'); S.courtRow[0] = 'sin_lust'; h.discard = ['spicer', 'collector', 'tax', 'tax', 'scribe', 'tax', 'tax', 'tax', 'tax', 'tax', 'tax', 'arson']; });
   const h0 = await hostQ((S, g) => g.hand.length);
   await gClick('.abar [data-act="drawer"][data-d="market"]'); await guest.waitForTimeout(500);
   await guest.evaluate(() => { const c = document.querySelector('.drawer .mcard[data-id="sin_lust"]'); if (c) c.click(); }); await guest.waitForTimeout(500);
@@ -140,7 +140,7 @@ function broker() {
   ok('Похоть: окно «какие карты забрать» пришло гостю, козней в нём нет', !!lt && !/Поджог/.test(lt), lt.slice(0, 80));
   for (const k of [0, 1, 2]) { await guest.evaluate((k) => { const bs = document.querySelectorAll('.scrim:not(.out) .optlist [data-i]'); if (bs[k]) bs[k].click(); }, k); await guest.waitForTimeout(200); }
   await gClick('.scrim:not(.out) [data-ok]');
-  ok('Похоть по сети: 3 карты в руке гостя, Поджог остался у хозяина', await until((S, g, h, h0) => g.hand.length === h0 + 3 && h.discard.length === 3 && h.discard.includes('arson') && Engine.sinned(g, 'lust'), h0), JSON.stringify(await hostQ((S, g, h) => ({ hand: g.hand, hd: h.discard }))) + ' было ' + h0);
+  ok('Похоть по сети: 3 карты в руке гостя, Поджог остался у хозяина', await until((S, g, h, h0) => g.hand.length === h0 + 3 && h.discard.length === 9 && h.discard.includes('arson') && Engine.sinned(g, 'lust'), h0), JSON.stringify(await hostQ((S, g, h) => ({ hand: g.hand, hd: h.discard }))) + ' было ' + h0);
   await gCloseAll();
   // 3. Похоть: итог 2 на одном кубике — окно «откуда возьмут карту» у гостя
   ok('гость завершил ход', await gEnd());
