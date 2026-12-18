@@ -90,9 +90,9 @@ const dealt = (mods, seed = 3, badCopies) => {
   ok(!/подряд/.test(CardFX.mods({ extraTurn: 1 })[0].c), 'значок extraTurn — без «не два подряд»');
   // A2б. «Колесо фортуны» (11.19): в конце каждого хода шанс 1 из 6 на ещё один ход — кубики ни при чём; с дублем не складывается
   { const W = D.ANOM.fortune, wheelLog = (S, L) => S.log.slice(L).some(x => /колесо фортуны — ещё один ход/.test(x.t));
-    eq(num(W.text, /1 из (\d+)/), W.rule.wheel, 'Колесо фортуны: «1 из N» на карте = правило движка');
+    eq(num(W.text, /бросьте кубик: выпало (\d+)/), W.rule.wheel, 'Колесо фортуны: «бросьте кубик: выпало 6» на карте = шанс 1 из 6 в движке');
     eq(W.rule.wheel, 6, 'Колесо фортуны: шанс 1 из 6');
-    ok(!/дубл/.test(W.text) && !W.mods, 'Колесо фортуны: без дубля и без свойства «дубль — ход»');
+    ok(/\(дубль\) — не бросайте/.test(W.text) && !W.mods, 'Колесо фортуны: «ходите ещё раз (дубль) — не бросайте», без свойства «дубль — ход»');
     let n = 0, hit = 0, bad = 0, n2 = 0, hit2 = 0;
     for (let s = 1; s <= 1500; s++) {
       const S = mk(), [a] = S.players; S.anom = 'fortune';
@@ -403,7 +403,7 @@ const dealt = (mods, seed = 3, badCopies) => {
   // B2. Дома: числа способности = свойства движка
   { const A = (h) => D.houseAbility(h, () => true), Mo = (h) => D.HOUSES[h].mods;
     eq(num(A('deer'), /на (\d+)🪙 дешевле/), Mo('deer').marketDiscount, 'Олени: скидка на рынке'); eq(num(A('deer'), /\+(\d+)🪙 за каждые 2/), Mo('deer').estateGold, 'Олени: Купцы');
-    eq(num(A('wolf'), /нападение \+(\d+)⚔️/), Mo('wolf').siege, 'Волки: нападение'); eq(num(A('wolf'), /клич: в начале хода \+(\d+)⚔️/), Mo('wolf').warCry, 'Волки: боевой клич'); eq(num(A('wolf'), /на (\d+)🪙 меньше/), Mo('wolf').raidShield, 'Волки: защита от Набегов');
+    eq(num(A('wolf'), /осада \+(\d+)⚔️/), Mo('wolf').siege, 'Волки: осада'); eq(num(A('wolf'), /клич: в начале хода \+(\d+)⚔️/), Mo('wolf').warCry, 'Волки: боевой клич'); eq(num(A('wolf'), /на (\d+)🪙 меньше/), Mo('wolf').raidShield, 'Волки: защита от Набегов');
     eq(num(A('serpent'), /\+(\d+)🪙/), Mo('serpent').redBonus, 'Змеи: Набеги'); eq(num(A('bear'), /\+(\d+)🪙/), Mo('bear').blueBonus, 'Медведи: Земли'); eq(num(A('bear'), /слабее на (\d+)⚔️/), Mo('bear').defense, 'Медведи: защита');
     eq(num(A('lion'), /слабее на (\d+)/), Mo('lion').guard, 'Львы: стража'); eq(num(A('bull'), /\+(\d+)🪙/), Mo('bull').greenBonus, 'Быки: Ремёсла');
     eq(num(A('raven'), /вам \+(\d+)🪙/), Mo('raven').bedaGold, 'Вороны: золото за беду'); eq(num(A('raven'), /на (\d+)🪙 меньше/), Mo('raven').raidShield, 'Вороны: защита от Набегов');
@@ -514,7 +514,7 @@ const dealt = (mods, seed = 3, badCopies) => {
     await run('toll', async (S, a, b) => { S.cur = 1; b.turn.rolled = true; b.gold = 20; S.estateRow[0] = 'bakery'; const ga = a.gold; await E.buy(S, b, 'estate', 0); eq(a.gold - ga, 1, 'Мытня: соперник купил — 1🪙 вам'); eq(b.gold, 20 - E.marketPrice(S, b, D.ESTATES.bakery.cost) - 1, 'Мытня: у покупателя −1🪙'); });
     await run('post', async (S, a) => { a.turn.rolled = true; a.gold = 60; S.estateRow = ['bakery', 'field', 'shop']; const r = []; for (let k = 0; k < 3; k++) r.push((await E.buy(S, a, 'estate', 0)).ok); eq(r.join(), 'true,true,false', 'Почта: одна покупка без действия + действие'); });
     await run('academy', async (S, a) => { a.hand = ['spicer']; a.deck = ['tax', 'tax']; const g = a.gold; await E.play(S, a, 0); eq(a.gold - g, 2 + E.R11.ROLE_ALLY.merchant[0][1], 'Академия: первая карта — со свитой'); });
-    await run('army', async (S, a) => { let q0 = null; ans = (q) => (q.type === 'freeSiege' ? ((q0 = q), null) : null); await E.startOfTurn(S, a); ans = null; eq(q0 && q0.bonus, 3, 'Регулярная армия: нападение +3⚔️'); eq(q0 && q0.fee, num(D.DISC.army.text, /отдайте (\d+)🪙/), 'Регулярная армия: проиграли — отдайте 3🪙'); });
+    await run('army', async (S, a) => { let q0 = null; ans = (q) => (q.type === 'freeSiege' ? ((q0 = q), null) : null); await E.startOfTurn(S, a); ans = null; eq(q0 && q0.bonus, 3, 'Регулярная армия: нападение +3⚔️'); eq(q0 && q0.fee, num(D.DISC.army.text, /отдайте ему (\d+)🪙/), 'Регулярная армия: проиграли — отдайте 3🪙'); });
   }
 
   // B5. Общие правила: цель по длине партии и наборам, содержание знамён, конец партии

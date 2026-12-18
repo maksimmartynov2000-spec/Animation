@@ -1130,7 +1130,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     eq(D.ESTATES.sacredgrove.walls, 2, 'Священная роща: 🧱 2');
     const S = mk(), [a, b] = S.players; b.house = 'wolf'; est(S, a, 'outpost'); b.gold = 10; a.gold = 0;
     await RR(S, b, 9); eq(a.gold, D.ESTATES.outpost.inc - 1, 'Набег против Волков — на 1🪙 меньше');
-    ok(/Нападения на вас слабее на 2⚔️/.test(D.houseAbility('bear', (k) => k === 'sieges')), 'Медведи: строка о нападениях — с «Осадами»');
+    ok(/Осады против вас слабее на 2⚔️/.test(D.houseAbility('bear', (k) => k === 'sieges')), 'Медведи: строка о нападениях — с «Осадами»');
     ok(!/Нападения/.test(D.houseAbility('bear', (k) => k === 'spy')), 'Медведи: без «Осад» строки нет'); }
   { // бот в окне содержания считает цены из окна (с Аделардом лорд — 1🪙)
     const S = mk(), [a] = S.players; a.lords = ['anselm', 'heir_owl']; a.greats = ['jacob'];
@@ -1348,7 +1348,7 @@ const big = (p, s = 'war') => { p.temp[s] = 60; };
     a.house = 'tA'; const g0 = E.guardOf(S, a); a.house = 'raven'; eq(E.guardOf(S, a) - g0, 0, 'Ворон (11.17): защита от шпионов обычная (было −2 с 11.12)');
     ok(!/шпион/i.test(D.houseAbility('raven', (k) => k === 'spy')), 'Ворон (11.17): строки про шпионов нет');
     a.house = 'tA'; const g1 = E.guardOf(S, a); a.house = 'owl'; eq(E.guardOf(S, a) - g1, 2, 'Сова (11.17): шпионы против вас слабее на 2'); ok(/слабее на 2/.test(D.HOUSES.owl.ability), 'Сова: строка в тексте способности'); a.house = 'raven';
-    ok(/бьёт соперника, у которого все Земли целы/.test(D.fxText(D.HOUSES.raven.act.fx)), 'Ворон: текст «Мора» — с передышкой'); } // 11.25: было «…соперника без Земли в руинах»
+    ok(/бьёт соперника на ваш выбор, у которого все Земли целы/.test(D.fxText(D.HOUSES.raven.act.fx)), 'Ворон: текст «Мора» — с передышкой'); } // 11.25: было «…соперника без Земли в руинах»
   { // 11.12 (очередь 13): Лев — «Зависть» не забирает его знамён; «Похоть» и «Гнев» — как раньше
     const S = mk(['owl', 'lion']), [a, b] = S.players; S.cur = 0; a.turn.rolled = true; a.envied = true; b.vassals = ['fuller', 'grain']; S.courtRow = [SIN('envy')];
     await E.buy(S, a, 'court', 0); ok(a.vassals.length === 0 && b.vassals.length === 2, 'Лев (11.12): «Зависть» не забирает его вассала');

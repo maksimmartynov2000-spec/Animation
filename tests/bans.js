@@ -1,5 +1,5 @@
 // v10.21: новые знамёна в интерфейсе — Клара (долг), Евстафий (сбросить и взять), Ортензия (обмен с рынком), Гертруда (два ритуала),
-// Климент (проклятие снять бесплатно), окна Вольфрады (бесплатное нападение) и Мирона (верхняя карта колоды), Северин (снять с торгов),
+// Климент (проклятие снять бесплатно), окна Вольфрады (бесплатная осада) и Мирона (верхняя карта колоды), Северин (снять с торгов),
 // Эльвира (вклад), окна вопросов сворачиваются («Свернуть ▾» / «▴ Вернуться»). iPhone 15.
 // 11.11: «Вера» спрятана — партия как старая, с «Верой» (oldFaith): Гертруда и ритуал — только в таких партиях.
 // node bans.js [file]
@@ -79,9 +79,9 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   await me(() => { const V = window.__VD, a = V.S.players[V.ME]; a.greats = ['wolfrada']; a.vassals = ['miron']; window.__q7 = V.ask({ type: 'freeSiege', bonus: 4, fee: 3, options: [{ i: 1 - V.ME, p: 0.42, A: 9, D: 10, loot: 2, gold: 5 }] }); });
   await p.waitForTimeout(500);
   const t7 = await sheet();
-  ok('Вольфрада: окно — напасть или не нападать', /бесплатное нападение \+4/.test(t7) && /Не нападать/.test(t7) && /42%/.test(t7), t7.slice(0, 160));
-  await pick(/Не нападать/); await p.waitForTimeout(300);
-  ok('Вольфрада: «Не нападать» → -1', (await p.evaluate(() => window.__q7)) === -1);
+  ok('Вольфрада: окно — осадить или не осаждать', /бесплатная осада \+4/.test(t7) && /Не осаждать/.test(t7) && /42%/.test(t7), t7.slice(0, 160));
+  await pick(/Не осаждать/); await p.waitForTimeout(300);
+  ok('Вольфрада: «Не осаждать» → -1', (await p.evaluate(() => window.__q7)) === -1);
   await me(() => { window.__q8 = window.__VD.ask({ type: 'dream', cards: ['collector'] }); }); await p.waitForTimeout(500);
   const t8 = await sheet();
   ok('Мирон: окно «Верхняя карта колоды»', /Верхняя карта колоды/.test(t8) && /Мирон Звездочёт/.test(t8) && /колоды двора/.test(t8), t8.slice(0, 160));
@@ -143,8 +143,8 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   await p.click('.scrim.mini [data-ret]'); await p.waitForTimeout(300);
   const m3 = await me(() => { const s = [...document.querySelectorAll('.scrim:not(.out)')].pop(); return s ? { mini: s.classList.contains('mini'), sheet: getComputedStyle(s.querySelector('.sheet')).display, t: s.innerText.slice(0, 60) } : null; });
   ok('«▴ Вернуться»: окно вопроса снова на месте', !!m3 && !m3.mini && m3.sheet !== 'none' && /Вольфрада/.test(m3.t), JSON.stringify(m3));
-  await pick(/Не нападать/); await p.waitForTimeout(300);
-  ok('ответ после сворачивания доходит: «Не нападать» → -1', (await p.evaluate(() => window.__q9)) === -1, String(await p.evaluate(() => window.__q9)));
+  await pick(/Не осаждать/); await p.waitForTimeout(300);
+  ok('ответ после сворачивания доходит: «Не осаждать» → -1', (await p.evaluate(() => window.__q9)) === -1, String(await p.evaluate(() => window.__q9)));
   ok('ошибок на странице нет', !errs.length, errs.join(' | '));
   console.log(res.join('\n'));
   await b.close();

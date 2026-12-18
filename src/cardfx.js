@@ -22,8 +22,8 @@
     tax: () => ({ v: '−1', i: 'gold', x: 'craft', c: 'в банк — за каждое ваше 🟩 Ремесло', big: true }),
     blight: () => ({ v: '✕', i: 'land', c: 'ваша самая дорогая 🟦 Земля — в руинах', big: true }),
     quarantine: () => ({ v: '✕', i: 'tag', c: 'в следующий ход вы не покупаете владения', big: true }), // 11.25: ценник — покупка (был ромб «без роли»)
-    bandits: () => ({ v: '−2', i: 'gold', c: 'отдайте каждому сопернику; не хватает — сколько есть', big: true }), // 11.25: было «каждому сопернику — у вас, сколько есть»
-    walls: () => ({ v: '✕2', i: 'raze', c: 'два ваших самых дешёвых владения — в руинах', big: true }),
+    bandits: () => ({ v: '−2', i: 'gold', c: 'отдайте каждому сопернику по порядку хода; не хватает — сколько есть', big: true }), // 11.25: было «каждому сопернику — у вас, сколько есть»
+    walls: () => ({ v: '✕2', i: 'raze', c: 'два ваших самых дешёвых владения (кроме Каменной стены) — в руинах', big: true }),
     evileye: () => ({ v: '1', i: 'dice', c: 'в следующий ход — только один кубик', big: true }),
     relic: () => ({ v: '✕', i: 'faith', c: 'в следующий ход ваша вера не действует: ни ступени, ни обряд, ни карты веры', big: true }),
     schemer: () => ({ v: '✕', i: 'banner', c: 'в следующий ход вы не нанимаете знамёна', big: true }),
@@ -61,7 +61,7 @@
     if (d.draw) main.push({ v: `+${d.draw}`, i: 'card', c: main.length ? '' : plural(d.draw, 'карта', 'карты', 'карт'), big: !main.length });
     if (d.temp) for (const k in d.temp) main.push({ v: `+${d.temp[k]}`, i: k, c: 'до конца хода', big: !main.length });
     if (d.fairCourt) main.push({ v: '0', i: 'action', c: `в этот ход карту двора можно купить, не тратя действие; она идёт ${RR().gainTo === 'deck' ? 'в колоду' : 'в сброс'}, не в руку` }); // 11.25: было «карта двора в этот ход — без траты действия; купленная — в колоду» // аудит: и у Льва не в руку — как в движке
-    if (d.courtDisc) main.push({ v: `−${d.courtDisc}`, i: 'gold', c: 'следующая карта двора в этот ход' });
+    if (d.courtDisc) main.push({ v: `−${d.courtDisc}`, i: 'gold', c: 'ваш бросок: следующая карта двора в этот ход' });
     if (d.faithTwice) main.push({ v: '↻', i: 'faith', c: 'есть вера — срабатывает ещё раз' });
     // пара: ещё одно ваше владение этой же провинции — владение приносит больше
     if (d.pair && d.p) main.push({ pre: 'prov' + d.p, v: `+${d.pair}`, i: 'gold', c: `пара — у вас есть ещё владение ${PGEN[d.p]}` });
@@ -70,7 +70,7 @@
     if (d.walls && d.t !== 'wall' && !d.bad) perm.push({ v: `+${d.walls}`, i: 'wall' });
     if (d.guard) perm.push({ v: `+${d.guard}`, i: 'guard' });
     if (d.mods) perm.push(...mods(d.mods));
-    if (d.fixed) perm.push({ c: 'захватить нельзя, разрушит только Таран' }); // 11.25: короче — встаёт в две строки
+    if (d.fixed) perm.push({ c: 'в руины её отправит только Таран; оттуда сама не вернётся' }); // 11.25: короче — встаёт в две строки
     return { trig, main, perm, note: '' };
   }
 
@@ -83,7 +83,7 @@
     if (eff === 'estate') return `его владение на ваш выбор до ${p}🪙 — ваше`;
     if (eff === 'grab') return 'карта из его сброса — в ваш сброс';
     if (eff === 'burn') return `${p} ${plural(p, 'карта', 'карты', 'карт')} из его сброса — из игры`;
-    if (eff === 'poach') return (typeof DATA !== 'undefined' ? DATA : require('./data.js')).RULES.poachHalf ? 'его вассал на ваш выбор — ваш; половину цены с карты — в банк' : 'его вассал на ваш выбор — ваш; заплатите ему цену с карты';
+    if (eff === 'poach') return (typeof DATA !== 'undefined' ? DATA : require('./data.js')).RULES.poachHalf ? 'его вассал на ваш выбор — ваш; заплатите в банк половину его цены (с округлением вверх)' : 'его вассал на ваш выбор — ваш; заплатите ему цену с карты';
     if (eff === 'lock') return 'в свой следующий ход он не нанимает знамён';
     if (eff === 'tax') return `он отдаёт в банк ${p}🪙 за каждое своё знамя`;
     if (eff === 'distract') return 'его лорд на ваш выбор не действует до конца его следующего хода';
@@ -115,12 +115,12 @@
         case 'discount': return { v: `−${a}🪙`, i: 'tag', c: 'следующая ваша покупка на рынке в этот ход' };
         case 'regDiscount': return { v: `−${a}🪙`, i: 'banner', c: 'следующее знамя в этот ход' };
         case 'fairCourt': return { i: 'action', c: `Ярмарка: карту двора можно купить, не тратя действие; она идёт ${RR().gainTo === 'deck' ? 'в колоду' : 'в сброс'}, не в руку` }; // аудит: и у Льва не в руку — как в движке
-        case 'reroll': return { i: 'reroll', c: 'сыграйте до броска: в этот ход можно перебросить кубики' };
+        case 'reroll': return { i: 'reroll', c: 'сыграйте до броска: в этот ход — ещё один переброс кубиков' };
         case 'forage': return { v: `+${b}`, i: 'gold', c: `заберите у самого богатого, у кого ${SYM[a]} меньше, чем у вас` };
-        case 'siege': return { pre: 'siege', v: `+${a}`, i: 'war', c: RR().siegeRuin ? `победа: владение в руинах, +${RR().siegeGold}🪙` : 'победа — возьмите любое его владение до 4🪙 (оно в руинах)' };
+        case 'siege': return { pre: 'siege', v: `+${a}`, i: 'war', c: RR().siegeRuin ? `победа: его владение в руинах, +${RR().siegeGold}🪙 с него` : 'победа — возьмите любое его владение до 4🪙 (оно в руинах)' };
         case 'stageGold': return { v: `+${a}`, i: 'gold', c: 'за каждую ступень вашей веры (I–III)' };
-        case 'perPlayed': return { v: `+${b}`, i: 'gold', c: `за каждую «Подать», сыгранную до него` };
-        case 'raze': if (RR().siegeRuin) return { pre: 'siege', v: `+${a}`, i: 'war', c: `победа: владение${c === 'wall' ? ' и стена' : ''} в руинах, +${RR().siegeGold}🪙${c === 'nowalls' ? '; стены не в счёт' : ''}` };
+        case 'perPlayed': return { v: `+${b}`, i: 'gold', c: `за каждую «Подать», сыгранную в этот ход до него` };
+        case 'raze': if (RR().siegeRuin) return { pre: 'siege', v: `+${a}`, i: 'war', c: `победа: его владение${c === 'wall' ? ' и Каменная стена' : ''} в руинах, +${RR().siegeGold}🪙 с него${c === 'wall' ? '; стена сама не отстраивается' : ''}${c === 'nowalls' ? '; стены не в счёт' : ''}` };
         return { pre: 'raze', v: `+${a}`, i: 'war', c: `победа — его владение на ваш выбор${b >= 99 ? '' : ` до ${b}🪙`} ${c === 'wall' ? 'и одна стена разрушаются' : 'разрушается'}${c === 'nowalls' ? '; его стены не в счёт' : ''}` };
         case 'plant': return { pre: 'spy', v: `+${a}`, i: 'int', c: 'купили или сыграли — подсуньте сопернику: удача — беда в его сбросе, провал — замешайте в колоду двора' };
         case 'trashGold': return { v: `до ${a}`, i: 'trash', c: `${plural(a, 'карты', 'карт', 'карт')} из руки уберите из игры, +${b}🪙 за каждую` };
@@ -140,16 +140,16 @@
         case 'unseat': return { i: 'seat', c: 'опала: придворный соперника — в его сброс' };
         // ---------- v10.22: фамильные карты Домов ----------
         case 'goldPerEstate': return { v: `+${a}`, i: 'gold', c: 'за каждое ваше владение' };
-        case 'swapEstate': return { v: '⇄', i: 'gold', c: 'своё владение — на владение из ряда рынка; дороже — доплатите разницу' };
+        case 'swapEstate': return { v: '⇄', i: 'gold', c: 'своё владение — на владение из ряда рынка; дороже — доплатите разницу, дешевле — без сдачи' };
         case 'drawPerSym': return { v: '+1', i: 'card', x: a, c: `за каждые ${b} ваших значка` };
         case 'ownRoll': return { v: '+1', i: 'dice', c: 'бросок только для вас: срабатывают ваши владения, у соперников — ничего' };
-        case 'goldPerCapture': return { v: `+${a}`, i: 'gold', x: 'siege', c: RR().siegeRuin ? `за каждую вашу удачную осаду за партию (пока ни одной — +${b}🪙)` : `за каждое владение, захваченное вами за партию (пока ни одного — +${b}🪙)` };
-        case 'siegeGold': return { v: `+${a}`, i: 'gold', x: 'siege', c: 'за каждую удачную осаду в этот ход' }; // 11.25: было «к осадам в этот ход»
+        case 'goldPerCapture': return { v: `+${a}`, i: 'gold', x: 'siege', c: RR().siegeRuin ? `за каждую вашу удачную осаду за партию — отмечайте их жетонами (пока ни одной — +${b}🪙)` : `за каждое владение, захваченное вами за партию (пока ни одного — +${b}🪙)` };
+        case 'siegeGold': return { v: `+${a}`, i: 'gold', x: 'siege', c: 'с соперника за каждую удачную осаду в этот ход' }; // 11.25: было «к осадам в этот ход»
         case 'spyGold': return { v: `+${a}`, i: 'gold', x: 'spy', c: 'за каждый удачный шпионаж в этот ход' }; // 11.25: было «к шпионажам в этот ход»
         case 'again': return { i: 'card', c: 'ещё раз первый эффект' };
         case 'raidNow': return a ? { v: `+${a}`, i: 'gold', x: 'raid', c: 'за каждый ваш Набег — сразу, с каждого соперника' } : { v: '!', i: 'raid', c: 'ваши Набеги — прямо сейчас, у каждого соперника' };
         case 'landUp': return { pre: 'land', v: `+${a}`, i: 'gold', c: 'одной вашей Земле — до конца партии' };
-        case 'sleep': return { pre: 'dice', v: `+${a}`, i: 'gold', x: 'land', c: 'до броска: в этот ход без броска — за каждую вашу Землю' };
+        case 'sleep': return { pre: 'dice', v: `+${a}`, i: 'gold', x: 'land', c: 'сыграйте до броска и в этот ход не бросайте — за каждую вашу Землю' };
         case 'goldPerPlay': return { v: `+${a}`, i: 'gold', x: 'card', c: 'за каждую сыгранную вами в этот ход карту (и эту тоже)' };
         case 'goldPerRole': return { v: `+${a}`, i: 'gold', x: 'card', c: 'за каждую роль среди сыгранных вами в этот ход карт (и этой тоже)' }; // 11.9: Прайд
         case 'swapHand': return { v: '⇄', i: 'card', c: 'ваша карта из руки — на случайную из руки соперника' };
@@ -217,8 +217,8 @@
     freeRenounce: () => ({ i: 'faith', c: 'отречение от веры — бесплатно' }),
     infidelTithe: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — у самого богатого соперника не вашей веры (или без веры)' }),
     faithTithe: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — у самого богатого соперника не вашей веры; каждому единоверцу +1🪙 из банка' }),
-    shield: (n) => ({ v: `−${n}`, i: 'siege', c: 'нападения и шпионы против вас слабее' }),
-    spyWinGold: (n) => ({ pre: 'spy', v: `+${n}`, i: 'gold', c: 'с цели за каждый удачный шпионаж' }), // 11.2: у цели, а не из банка
+    shield: (n) => ({ v: `−${n}`, i: 'siege', c: 'осады и шпионаж против вас слабее' }),
+    spyWinGold: (n) => ({ pre: 'spy', v: `+${n}`, i: 'gold', c: 'с соперника за каждый удачный шпионаж' }), // 11.2: у цели, а не из банка
     freeSpy: () => ({ dawn: 1, pre: 'spy', v: '+1', i: 'int', c: 'в начале хода — шпионаж без карты: удача — украдите 2🪙' }),
     faithDraw: (n) => ({ dawn: 1, v: `+${n}`, i: 'card', c: 'в начале хода, пока у вас есть вера' }), // Дом Солнца (v10.22)
     stageDawn: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждую ступень вашей веры' }), // Элиан
@@ -262,10 +262,10 @@
     timedPlotBonus: (n) => ({ v: `+${n}`, i: 'gold', c: 'ещё за каждый ваш сработавший ⏳-замысел' }),
     plotProtect: () => ({ i: 'plot', c: 'ваши замыслы нельзя сорвать' }),
     plotSpread: (n) => ({ v: `±${n}`, i: 'dice', c: 'ваши 🎲-замыслы срабатывают и на соседних числах' }),
-    siege: (n) => ({ pre: 'siege', v: `+${n}`, i: 'war', c: 'к каждому вашему нападению' }),
-    defense: (n) => ({ pre: 'siege', v: `−${n}`, i: 'war', c: 'нападениям на вас' }), // 11.25: было «+N🧱 к обороне» — но это не Стены: от шпионов не защищает
+    siege: (n) => ({ pre: 'siege', v: `+${n}`, i: 'war', c: 'к каждой вашей осаде' }),
+    defense: (n) => ({ pre: 'siege', v: `−${n}`, i: 'war', c: 'осадам против вас' }), // 11.25: было «+N🧱 к обороне» — но это не Стены: от шпионов не защищает
     walls: (n) => ({ v: `+${n}`, i: 'wall', c: 'к Стенам — от осад и шпионов' }), // 11.25: подпись (на карте Бранда было голое «+3🧱»)
-    siegeWinGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'за каждое ваше удачное нападение' }), // аудит 11.16: захвата больше нет (осада — в руины), было «победу в захвате или разрушении»
+    siegeWinGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'за каждую вашу удачную осаду' }), // аудит 11.16: захвата больше нет (осада — в руины), было «победу в захвате или разрушении»
     siegeLoot: (n) => ({ pre: 'siege', v: `+${n}`, i: 'gold', c: 'с соперника за каждую вашу удачную осаду' }), // аудит 11.16: Готфрид, Ульрик — был голый ключ
     repairStart: (n) => ({ dawn: 1, i: 'raze', c: n > 1 ? `в начале хода ${n} ваших владения в руинах отстраиваются` : 'в начале хода одно ваше владение в руинах отстраивается' }), // аудит 11.16: Дитрих — был голый ключ
     redBonus: (n) => ({ pre: 'raid', v: `+${n}`, i: 'gold', c: 'каждый ваш Набег забирает больше' }),
@@ -325,7 +325,7 @@
     darkSpy: (n) => ({ v: `+${n}`, i: 'int', c: 'вашим проклятиям и козням' }),
     darkWinGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'проклятие легло или козни удались' }),
     loan: () => [{ v: '+3', i: 'gold', c: 'по желанию, раз в ход — в долг' }, { dawn: 1, v: '−4', i: 'gold', c: 'если брали: в начале следующего хода, после содержания' }], // аудит 11.16: как в тексте Клары и в движке (v10.22: сначала содержание)
-    defendGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'отбили нападение или шпионаж' }),
+    defendGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'отбили осаду или шпионаж' }),
     sinFee: (n) => ({ v: `+${n}`, i: 'gold', c: 'соперник взял грех — возьмите у него' }),
     markGold: (n) => ({ v: `+${n}`, i: 'gold', c: 'за каждую отметку вашего ритуала' }),
     schemeKeep: () => ({ i: 'card', c: 'ваши козни после розыгрыша — в ваш сброс, а не в колоду двора' }),
@@ -338,7 +338,7 @@
     idleGold: (n, m) => ({ v: `+${n}`, i: 'gold', c: `${m && m.idleDraw ? `и ${m.idleDraw === 1 ? 'карта' : `${m.idleDraw} карты`} ` : ''}в конце хода, если ничего не купили и не наняли` }),
     idleDraw: (n, m) => (m && m.idleGold ? null : { v: `+${n}`, i: 'card', c: 'в конце хода, если ничего не купили и не наняли' }),
     freePurge: () => ({ i: 'action', c: 'раз в ход снимите с себя проклятие — без действия и без золота' }),
-    siegeLossFee: (n) => ({ v: `−${n}`, i: 'gold', c: 'проиграли нападение — отдайте тому, на кого нападали' }),
+    siegeLossFee: (n) => ({ v: `−${n}`, i: 'gold', c: 'проиграли осаду — отдайте тому, кого осаждали' }),
     sinGold: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждый ваш грех' }),
     twoRituals: () => ({ i: ['faith', 'faith'], c: 'можно пройти оба ритуала своей веры и вести два сразу' }),
     cleanCapture: () => ({ i: 'siege', c: 'захваченное вами владение приходит без руин' }),
@@ -346,14 +346,14 @@
     curseSure: () => ({ i: 'int', c: 'ваши проклятия ложатся без броска, откупиться нельзя' }),
     curseIncome: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — за каждое ваше проклятие у соперников' }),
     marketSwap: () => ({ i: 'card', c: 'раз в ход: карту двора из руки (не Подать и не фамильную) — в ряд рынка, взамен любую карту этого ряда — в руку' }),
-    freeSiege: (n) => ({ dawn: 1, pre: 'siege', v: `+${n}`, i: 'war', c: 'в начале хода — бесплатное нападение на любого соперника; проиграли — отдайте ему 3🪙' }),
-    sinTax: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале вашего хода — с каждого соперника за каждый его грех' }),
+    freeSiege: (n) => ({ dawn: 1, pre: 'siege', v: `+${n}`, i: 'war', c: 'в начале хода можно бесплатно осадить любого соперника; проиграли — отдайте ему 3🪙' }),
+    sinTax: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода — с каждого соперника за каждый его грех' }),
     deposit: () => [{ v: '−1', i: 'gold', c: 'раз в ход — во вклад' }, { dawn: 1, v: '+N', i: 'gold', c: 'N — сколько во вкладе; уйдёт Эльвира — вклад пропадёт' }],
     delist: (n) => ({ v: '✕', i: n > 1 ? ['card', 'card'] : 'card', c: `раз в ход — снимите с торгов до ${n === 1 ? 'одной карты' : n + ' карт'} рынка: владения или двор; выйдут новые` }), // 11.25: было «−2 🏷» — так же, как скидка «−2» у Феррана
     sinSafe: () => ({ i: 'faith', c: 'грехи не мешают вашим ритуалам: начинать можно, отметки не сгорают, чудеса не молчат' }),
     bedaWard: () => ({ v: '✕', i: 'bad', c: 'раз в ход: беда от вашей покупки без броска уходит из игры' }), // 11.25: значок беды (был ромб «без роли»)
     bedaPeek: () => ({ i: 'spy', c: 'вы видите верхние карты колод владений и двора' }),
-    bedaGold: (n, m) => ({ v: `+${n}`, i: 'gold', c: m && m.bedaDraw ? 'покупка соперника открыла беду; ещё возьмите карту' : 'покупка соперника открыла беду' }), // 11.5: у Ворона карты нет
+    bedaGold: (n, m) => ({ v: `+${n}`, i: 'gold', c: m && m.bedaDraw ? 'покупка соперника открыла беду — и возьмите карту' : 'покупка соперника открыла беду' }), // 11.5: у Ворона карты нет
     bedaDraw: () => null,
     sinPurge: () => ({ v: '✕', i: 'sins', c: 'раз в ход, без действия: грех из руки — из игры, он снова лежит открыто' }),
     bedaRedirect: (n) => ({ v: `+${n}`, i: 'gold', c: 'беда от вашей покупки бьёт соперника на ваш выбор — без броска' }), // 11.25: порядок слов (было «бьёт без броска соперника на ваш выбор»)
@@ -363,7 +363,7 @@
     pureGold: (n) => ({ dawn: 1, v: `+${n}`, i: 'gold', c: 'в начале хода, пока у вас нет греха' }),
     seasonDouble: () => ({ i: 'spring', c: 'хорошее от сезона ×2, плохое — нет' }),
   };
-  const ORDER = ['provBonus_N', 'provBonus_S', 'provBonus_E', 'provBonus_W', 'dice2', 'buys', 'advantage', 'peek', 'rerollOne', 'doubleDraw', 'extraTurn', 'raidSym', 'riteTwice', 'candleGold', 'estateGold', 'dreamPeek', 'freeCourtBuy', 'freeEstateBuy', 'freeLandBuy', 'freeRaidBuy', 'craftAny', 'banIncome', 'allyAll', 'doubleGold', 'stageUp', 'oathFree', 'lootPlus', 'fetch', 'hand', 'reroll', 'predict', 'shift', 'vasCheap', 'lordCheap', 'savings', 'retireDraw', 'retireGold', 'faithGold', 'faithEase', 'faithAdoptGold', 'freeRenounce', 'twoFaiths', 'infidelTithe', 'faithTithe', 'shield', 'spyWinGold', 'freeSpy', 'plotThird', 'symIncome_trade', 'symIncome_faith', 'symFee_trade', 'symFee_faith', 'regCheap', 'symBuy', 'tradeCheap', 'blueBonus', 'greenBonus', 'winter', 'redBonus', 'raidSticky', 'raidShield', 'redOwn', 'siege', 'defense', 'walls', 'spy', 'guard', 'stealBonus',
+  const ORDER = ['provBonus_N', 'provBonus_S', 'provBonus_E', 'provBonus_W', 'dice2', 'buys', 'advantage', 'peek', 'rerollOne', 'doubleDraw', 'extraTurn', 'raidSym', 'riteTwice', 'candleGold', 'estateGold', 'dreamPeek', 'freeCourtBuy', 'freeEstateBuy', 'freeLandBuy', 'freeRaidBuy', 'craftAny', 'banIncome', 'allyAll', 'doubleGold', 'stageUp', 'oathFree', 'lootPlus', 'fetch', 'hand', 'reroll', 'predict', 'shift', 'vasCheap', 'lordCheap', 'savings', 'retireDraw', 'retireGold', 'faithGold', 'faithEase', 'faithAdoptGold', 'freeRenounce', 'twoFaiths', 'infidelTithe', 'faithTithe', 'shield', 'freeSpy', 'plotThird', 'symIncome_trade', 'symIncome_faith', 'symFee_trade', 'symFee_faith', 'regCheap', 'symBuy', 'tradeCheap', 'blueBonus', 'greenBonus', 'winter', 'redBonus', 'raidSticky', 'raidShield', 'redOwn', 'siege', 'defense', 'walls', 'spy', 'spyWinGold', 'guard', 'stealBonus',
     'warCry', 'startGold', 'tithe', 'buyToll', 'interest', 'symIncome_sci', 'symIncome_war', 'symIncome_int', 'landIncome', 'craftIncome', 'plotIncome', 'redIncome', 'tribute', 'symFee_sci', 'symFee_int', 'symFee_war', 'siegeWinGold', 'siegeLoot', 'ruinedGold', 'repairStart',
     'fairPlus', 'freeBasic', 'allyScholar', 'lowRollGold', 'regGold', 'oppRegGold', 'seatSlots', 'seatIncome', 'seatGold', 'seatFromDiscard', 'seatGuard', 'provIncome', 'warmGold', 'holdBonus', 'raidDraw', 'lordIncome', 'landBuyGold',
     'plotSlots', 'plotSpread', 'plotGold', 'timedPlotBonus', 'plotProtect', 'harbor', 'extraTurn', 'captureImmune', 'envyImmune', 'lordUpkeep1', 'marketDiscount', 'landOthers', 'landOwn', 'courtCheap', 'ownCheap', 'greatCheap', 'courtToHand', 'seasonDouble', 'seasonBonus', 'freeCheap', 'seatGuard', 'riteExtra', 'riteGold', 'peekTop', 'darkSpy', 'darkWinGold', 'darkGuard', 'curseSure', 'curseIncome', 'loan', 'defendGold', 'sinFee', 'markGold', 'schemeKeep', 'cycle', 'freePurge', 'siegeLossFee', 'sinGold', 'twoRituals', 'cleanCapture', 'sinDouble', 'marketSwap', 'freeSiege', 'sinTax', 'sinSafe', 'sinNoPen', 'pureDraw', 'pureGold', 'deposit', 'delist'];

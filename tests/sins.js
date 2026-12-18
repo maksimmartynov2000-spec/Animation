@@ -109,7 +109,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   ok('Климент: грех убран из игры — снова открыт (условие Алчности ещё выполнено — сразу в колоде двора)', !st8.hand && st8.pool && st8.used, JSON.stringify(st8));
   await closeAll();
   const lw = await sheetOf({ act: 'info-court', id: 'sin_wrath' });
-  ok('лист Гнева: «чужие Набеги срабатывают на вас ещё раз», условие и «до 8🪙»', /Набеги срабатывают на вас ещё раз/.test(lw) && /разрушил/.test(lw) && /8/.test(lw), lw.slice(0, 160));
+  ok('лист Гнева: «чужие Набеги срабатывают на вас ещё раз», условие и «до 8🪙»', /Набеги срабатывают на вас ещё раз/.test(lw) && /в руины/.test(lw) && /8/.test(lw), lw.slice(0, 160));
   console.log(res.join('\n')); console.log('ошибки', errs.slice(0, 5));
   await b.close();
 })();

@@ -628,8 +628,8 @@ const Engine = (() => {
         const bonus = m.freeSiege, options = os.map(o => ({ i: o.i, ...siegeOdds(S, p, o, bonus), loot: capturable(S, o, p, R.siegeLoot + (m.lootPlus || 0)).length, gold: o.gold }));
         const ti = await ask(S, p, { type: 'freeSiege', bonus, fee: R.freeSiegeFee || 3, options });
         const t = os.find(o => o.i === ti);
-        if (t) { log(S, `${nm(p)}: ${modSources(S, p, 'freeSiege').join(', ') || 'Вольфрада'} — бесплатное нападение`, p.i, 'info'); await siegeAt(S, p, t, bonus, { lossFee: R.freeSiegeFee || 3 }); if (S.winner !== null) return; }
-        else log(S, `${nm(p)}: бесплатное нападение — в этот ход нет`, p.i, 'quiet');
+        if (t) { log(S, `${nm(p)}: ${modSources(S, p, 'freeSiege').join(', ') || 'Вольфрада'} — бесплатная осада`, p.i, 'info'); await siegeAt(S, p, t, bonus, { lossFee: R.freeSiegeFee || 3 }); if (S.winner !== null) return; }
+        else log(S, `${nm(p)}: бесплатной осады в этот ход нет`, p.i, 'quiet');
       }
     }
     const timed = p.plots.filter(x => x.kind === 'timed');
@@ -972,7 +972,7 @@ const Engine = (() => {
   // проиграли нападение: Готье Кровавый (и бесплатное нападение Вольфрады) — золото тому, на кого нападали; защитнику — Хельга
   function lostAttack(S, a, t, fee) {
     const f = (mods(S, a).siegeLossFee || 0) + (fee || 0), v = Math.min(f, a.gold);
-    if (v > 0) { a.gold -= v; t.gold += v; log(S, `   ${nm(a)} проиграли нападение — отдают ${v}🪙 ${nmD(t)}`, a.i, 'steal'); }
+    if (v > 0) { a.gold -= v; t.gold += v; log(S, `   ${nm(a)} проиграли осаду — отдают ${v}🪙 ${nmD(t)}`, a.i, 'steal'); }
     defended(S, t);
   }
   function defended(S, t) { const g = mods(S, t).defendGold || 0; if (g) { t.gold += g; log(S, `   ${modSources(S, t, 'defendGold').join(', ') || 'Хельга'}: ${nm(t)} отбились — +${g}🪙`, t.i, 'gold'); } }
@@ -4104,6 +4104,10 @@ const Engine = (() => {
         if (!ok) return true;
       }
       const pg = mods(S, p).plotGold || 0;
+      // 11.30: замысел — только если он ценнее розыгрыша сейчас (карта и её свита ролей); раньше Сова откладывала учёных
+      // наугад, теряла свиту и добор — 25–35% в наборах с «Замыслами»
+      const avg = this.avgPower(S, p), pv = this.fxVal(S, p, c.pfx || [], avg) * 0.85 + pg;
+      if (pv < this.power(S, p, id, avg)) return false;
       if (!t) return rnd(S) < (0.4 + 0.2 * pg) * (this.P(p).plots || 1);
       const afford = p.gold + this.handGold(S, p) >= t.cost.total;
       if (afford && pg < 2) return false;
