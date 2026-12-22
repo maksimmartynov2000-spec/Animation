@@ -1,7 +1,7 @@
 import pathlib
 root = pathlib.Path(__file__).parent
 css = (root/'fonts'/'fonts.css').read_text() + '\n' + (root/'style.css').read_text() + '\n' + (root/'board.css').read_text() + '\n' + (root/'menu.css').read_text()
-js = '\n'.join((root/f).read_text() for f in ['symicons.js','cardfx.js','aid.js','data.js','rules11.js','pcards.js','modrules.js','art.js','cset.js','engine.js','net.js','vendor/qrcode.js','vendor/jsqr.js','p2p.js','sfx.js','music.js','cnav.js','ui.js'])
+js = '\n'.join((root/f).read_text() for f in ['symicons.js','cardfx.js','aid.js','data.js','rules11.js','artfx.js','pcards.js','modrules.js','art.js','cset.js','engine.js','net.js','vendor/qrcode.js','vendor/jsqr.js','p2p.js','sfx.js','music.js','cnav.js','hall.js','ui.js'])
 # значки в тексте: путь к файлу, а в отдельной сборке — встроенная картинка (ASSET_URL)
 js += "\nSymIcons.observe(document.body, (k) => (typeof ASSET_URL === 'function' ? ASSET_URL(`icons/i_${k}.svg`) : `icons/i_${k}.svg`));\n"
 # 11.28: заставка при запуске — разметка из src/splash.js, в самом начале страницы (видна, пока грузится остальное)
@@ -20,12 +20,6 @@ content = f'''<title>Претенденты</title>
 {js}
 </script>
 '''
-(root/'dist'/'velikie-doma.html').write_text(content)
-# локальная версия с каркасом, как при публикации
-skeleton = '''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
-'''
-(root/'dist'/'test.html').write_text(skeleton + content + '</body></html>')
 print('ok', len(content)//1024, 'KB')
 
 # ---------- отдельная сборка: один файл index.html для GitHub Pages ----------
@@ -132,8 +126,9 @@ const ART_FLEX = /^artx\/(.+)$/;
 function ASSET_URL(p) {
   if (ASSET_CACHE[p]) return ASSET_CACHE[p];
   let svg = ASSETS[p] ? ASSET_X(ASSETS[p]) : null;
-  if (!svg) { const m = ICON_FROM_ART.exec(p); if (m && ASSETS['art/' + m[1]]) svg = ASSET_X(ASSETS['art/' + m[1]]).replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"'); }
-  if (!svg) { const m = ART_FLEX.exec(p); if (m && ASSETS['art/' + m[1]]) svg = PCards.flexArt(ASSET_X(ASSETS['art/' + m[1]])); }
+  if (svg && p.startsWith('art/')) svg = ArtFX.dress(svg, p.slice(4, -4)); // 11.35: рисунок одевается при показе (src/artfx.js)
+  if (!svg) { const m = ICON_FROM_ART.exec(p); if (m && ASSETS['art/' + m[1]]) svg = ArtFX.dress(ASSET_X(ASSETS['art/' + m[1]]), m[1].slice(0, -4), 'crest').replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"'); }
+  if (!svg) { const m = ART_FLEX.exec(p); if (m && ASSETS['art/' + m[1]]) svg = PCards.flexArt(ArtFX.dress(ASSET_X(ASSETS['art/' + m[1]]), m[1].slice(0, -4))); }
   if (!svg) return p;
   return (ASSET_CACHE[p] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })));
 }"""
@@ -212,7 +207,7 @@ if (root.parent/'.pretendenty-site').exists():
     (root.parent/'sw.js').write_text(_sw)
     print('sw.js: игра без интернета,', len(_shots) + 2, 'файлов')
 
-# ---------- публикация на claude.ai: тот же фрагмент, что velikie-doma.html, но картинки встроены (без отдельных файлов) ----------
+# ---------- страница для тестов (tests/make-page.py): тот же код без сжатия, картинки встроены ----------
 asset_script = f'''<script>
 {assets_unpack_js}
 {asset_url_js}

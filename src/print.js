@@ -16,8 +16,9 @@
 global.self = global;
 const fs = require('fs'), path = require('path'), cp = require('child_process'), { pathToFileURL } = require('url');
 const SRC = __dirname, ROOT = path.join(SRC, '..'), OUT = path.join(ROOT, '.work', 'print');
-const D = require('./data.js'), PC = require('./pcards.js'), Aid = require('./aid.js'), RC = require('./rulecards.js'), SYM = require('./symicons.js'), Eng = require('./engine.js');
+const D = require('./data.js'), PC = require('./pcards.js'), Aid = require('./aid.js'), RC = require('./rulecards.js'), SYM = require('./symicons.js'), Eng = require('./engine.js'), ArtFX = require('./artfx.js');
 const ART = new Function(fs.readFileSync(path.join(SRC, 'art.js'), 'utf8') + ';return ART;')();
+ArtFX.setup(D, ART);
 const VERSION = (fs.readFileSync(path.join(SRC, 'ui.js'), 'utf8').match(/const VERSION = '([^']+)'/) || [])[1] || '?';
 const R = D.RULES, PLAYERS = R.maxPlayers || 4;
 const BAD_PRINT = Eng.BAD_COPIES; // копий каждой беды в наборе — как в партии (11.26: всегда 3)
@@ -31,7 +32,7 @@ const ICON = (k) => asset(`icons/i_${k}.svg`);
 const ARTX = path.join(OUT, 'artx'), artxDone = new Set();
 function artx(p) {
   const dst = path.join(ARTX, path.basename(p));
-  if (!artxDone.has(p)) { fs.mkdirSync(ARTX, { recursive: true }); fs.writeFileSync(dst, PC.flexArt(fs.readFileSync(path.join(SRC, 'dist', p), 'utf8'))); artxDone.add(p); }
+  if (!artxDone.has(p)) { fs.mkdirSync(ARTX, { recursive: true }); fs.writeFileSync(dst, PC.flexArt(ArtFX.dress(fs.readFileSync(path.join(SRC, 'dist', p), 'utf8'), path.basename(p, '.svg')))); artxDone.add(p); }
   return pathToFileURL(dst).href;
 }
 PC.setup({ src: ICON, art: (k, id) => artx(k === '@' ? id : k === 'e' || k === 'c' || k === 'f' ? (ART[id] || `art/${id}.svg`) : `art/${k}_${id}.svg`) });

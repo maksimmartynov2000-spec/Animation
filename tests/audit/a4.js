@@ -403,7 +403,7 @@ const dealt = (mods, seed = 3, badCopies) => {
   // B2. Дома: числа способности = свойства движка
   { const A = (h) => D.houseAbility(h, () => true), Mo = (h) => D.HOUSES[h].mods;
     eq(num(A('deer'), /на (\d+)🪙 дешевле/), Mo('deer').marketDiscount, 'Олени: скидка на рынке'); eq(num(A('deer'), /\+(\d+)🪙 за каждые 2/), Mo('deer').estateGold, 'Олени: Купцы');
-    eq(num(A('wolf'), /осада \+(\d+)⚔️/), Mo('wolf').siege, 'Волки: осада'); eq(num(A('wolf'), /клич: в начале хода \+(\d+)⚔️/), Mo('wolf').warCry, 'Волки: боевой клич'); eq(num(A('wolf'), /на (\d+)🪙 меньше/), Mo('wolf').raidShield, 'Волки: защита от Набегов');
+    const wolf0 = D.houseAbility('wolf', (k) => k !== 'great'); eq(num(wolf0, /осада \+(\d+)⚔️/), Mo('wolf').siege, 'Волки: осада'); eq(num(wolf0, /клич: в начале хода \+(\d+)⚔️/), Mo('wolf').warCry, 'Волки: боевой клич'); eq(num(A('wolf'), /на (\d+)🪙 меньше/), Mo('wolf').raidShield, 'Волки: защита от Набегов');
     eq(num(A('serpent'), /\+(\d+)🪙/), Mo('serpent').redBonus, 'Змеи: Набеги'); eq(num(A('bear'), /\+(\d+)🪙/), Mo('bear').blueBonus, 'Медведи: Земли'); eq(num(A('bear'), /слабее на (\d+)⚔️/), Mo('bear').defense, 'Медведи: защита');
     eq(num(A('lion'), /слабее на (\d+)/), Mo('lion').guard, 'Львы: стража'); eq(num(A('owl'), /подготовка — ещё \+(\d+)🪙/), Mo('owl').plotGold, 'Совы: сработавший замысел или подготовка (11.31)'); ok(!/подготовка/.test(D.houseAbility('owl', (k) => k !== 'plots')), 'Совы: строка о замыслах — только с «Замыслами»'); eq(num(A('bull'), /\+(\d+)🪙/), Mo('bull').greenBonus, 'Быки: Ремёсла');
     eq(num(A('raven'), /вам \+(\d+)🪙/), Mo('raven').bedaGold, 'Вороны: золото за беду'); eq(num(A('raven'), /на (\d+)🪙 меньше/), Mo('raven').raidShield, 'Вороны: защита от Набегов');
@@ -435,7 +435,9 @@ const dealt = (mods, seed = 3, badCopies) => {
         else ok(!/великий лорд вам/.test(Ab(h)), `${H.name}: строки о цене великих лордов нет`);
         ok(!/великий лорд вам|ещё \+\d+⚔️, боевой клич|Каждый ваш шпионаж \+/.test(A0(h)), `${H.name}: без великих лордов строки «с великими лордами» не видно`);
         if (H.modsOn && H.modsOn.great) { const g = H.modsOn.great, Sg = mk([h, 'tB']), Sn = mk([h, 'tB'], NG); for (const k in g) eq((E.mods(Sg, Sg.players[0])[k] || 0) - (E.mods(Sn, Sn.players[0])[k] || 0), g[k], `${H.name}: с великими лордами ${k} +${g[k]}`); } }
-      const W = (D.HOUSES.wolf.modsOn || {}).great; if (W) { eq(num(Ab('wolf'), /осада ещё \+(\d+)⚔️/), W.siege, 'Волки: с великими лордами — осада'); eq(num(Ab('wolf'), /клич — ещё \+(\d+)⚔️/), W.warCry, 'Волки: с великими лордами — клич'); }
+      const W = (D.HOUSES.wolf.modsOn || {}).great; if (W) { const M0 = Mo('wolf'), T = D.HOUSES.wolf.abilityMod.great; // 11.35: в партии — сразу итог (abilityWith), вне партии — «ещё +N»
+        eq(num(Ab('wolf'), /осада \+(\d+)⚔️/), M0.siege + W.siege, 'Волки: с великими лордами — осада, итог'); eq(num(Ab('wolf'), /клич: в начале хода \+(\d+)⚔️/), M0.warCry + W.warCry, 'Волки: с великими лордами — клич, итог'); eq(num(Ab('wolf'), /на (\d+)🪙 меньше/), M0.raidShield, 'Волки: с великими лордами — защита'); ok(!/ещё/.test(Ab('wolf')), 'Волки: в партии нет «ещё +N»');
+        eq(num(T, /осада ещё \+(\d+)⚔️/), W.siege, 'Волки: строка модуля — осада'); eq(num(T, /клич — ещё \+(\d+)⚔️/), W.warCry, 'Волки: строка модуля — клич'); }
       const Ro = (D.HOUSES.rose.modsOn || {}).great; if (Ro) eq(num(Ab('rose'), /Каждый ваш шпионаж \+(\d+)🔗/), Ro.spy, 'Розы: с великими лордами — шпионаж');
     }
     for (const [h, need] of Object.entries(D.NEEDS.house)) { ok(!E.houseOn(E.newGame({ seed: 1, modules: VIS.filter(k => k !== need), players: [{ house: 'deer' }, { house: 'owl' }], first: 0 }), h), `${D.HOUSES[h].name}: без модуля Дом недоступен`); }

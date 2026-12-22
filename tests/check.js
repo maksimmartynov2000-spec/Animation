@@ -1,9 +1,10 @@
-// Проверка перед PR одной командой: сборка, движок и основные браузерные тесты — по очереди, в конце один итог.
-//   npm run check                — всё (около 15 минут)
+// Проверка перед PR одной командой: сборка, движок и основные браузерные тесты, в конце один итог.
+// 11.35: тесты идут по три сразу; те, что меряют плавность (SOLO), — потом и по одному. Упал в общем прогоне — повтор в одиночку, решает он.
+//   npm run check                — всё (около 12 минут; JOBS=1 — по одному, как раньше)
 //   npm run check -- quick       — быстрый набор для работы (несколько минут)
 //   npm run check -- info cards  — только названные тесты (имя файла без .js; «buy:mini» — с устройством)
 // Полные логи — в .work/check/<тест>.log. Код выхода 1, если что-то упало.
-const { spawnSync } = require('child_process');
+const { spawnSync, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -36,6 +37,9 @@ const FULL = [
   ['monkey', 'monkey.js', ['games=1', 'turns=100'], 500],
 ];
 const QUICK = ['info', 'cards', 'cardfit', 'print', 'buy:i15', 'wand:i15', 'plots:i15', 'hact:i15', 'prov', 'anom', 'cset', 'handplay', 'prefs', 'badn:i15', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
+
+const SOLO = new Set(['smooth', 'splash', 'fly']); // меряют кадры — рядом ничего не запускать
+const JOBS = Math.max(1, Math.min(+process.env.JOBS || 3, require('os').cpus().length - 1 || 1));
 
 // разбор вывода теста: у тестов разные привычки, поэтому смотрим на все известные признаки провала
 function verdict(name, out, code, timedOut) {
@@ -70,9 +74,15 @@ function verdict(name, out, code, timedOut) {
 const pl = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c);
 const sec = (ms) => (ms < 60000 ? `${Math.round(ms / 1000)} с` : `${Math.floor(ms / 60000)} мин ${Math.round((ms % 60000) / 1000)} с`);
 const run = (cmd, args, timeoutS) => { const t = Date.now(); const r = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', timeout: timeoutS * 1000, maxBuffer: 64 * 1024 * 1024 }); return { out: (r.stdout || '') + (r.stderr || ''), code: r.status, timedOut: !!(r.error && r.error.code === 'ETIMEDOUT') || r.signal === 'SIGTERM', ms: Date.now() - t }; };
+const runA = (cmd, args, timeoutS) => new Promise(res => {
+  const t = Date.now(), c = spawn(cmd, args, { cwd: ROOT }); let out = '', timedOut = false;
+  const tm = setTimeout(() => { timedOut = true; c.kill('SIGKILL'); }, timeoutS * 1000);
+  c.stdout.on('data', d => { out += d; }); c.stderr.on('data', d => { out += d; });
+  c.on('close', code => { clearTimeout(tm); res({ out, code, timedOut, ms: Date.now() - t }); });
+});
 const save = (name, out) => fs.writeFileSync(path.join(LOGS, name.replace(/[^a-z0-9_-]/gi, '_') + '.log'), out);
 
-function main() {
+async function main() {
   fs.mkdirSync(LOGS, { recursive: true });
   const argv = process.argv.slice(2);
   const want = argv.includes('quick') ? QUICK : argv.length ? argv : null;
@@ -92,26 +102,31 @@ function main() {
   if (pg.code !== 0) fails.push(['тестовая страница', ['make-page.py упал, см. .work/check/make-page.log']]);
 
   // 2. движок
-  const e = run(process.execPath, ['tests/fxtest.js'], 300); save('engine', e.out);
+  const [e, au] = await Promise.all([runA(process.execPath, ['tests/fxtest.js'], 300), runA(process.execPath, ['tests/audit.js'], 900)]);
+  save('engine', e.out); save('audit', au.out);
   const em = e.out.match(/(\d+) проверок прошли, (\d+) не прошли/);
   const engOk = e.code === 0 && em && +em[2] === 0;
   console.log(`${engOk ? '✓' : '✗'} движок — ${em ? `${em[1]} прошли, ${em[2]} не прошли` : 'итог не найден'} · ${sec(e.ms)}`);
   if (!engOk) fails.push(['движок', [em ? `${em[2]} не прошли` : 'итог не найден, см. .work/check/engine.log']]);
   // 2а. аудит механик (11.17): tests/audit/*.js — «написано на карте = делает движок»
-  const au = run(process.execPath, ['tests/audit.js'], 900); save('audit', au.out);
   const am = au.out.match(/аудит: (\d+) проверок прошли, (\d+) не прошли/);
   const audOk = au.code === 0 && am && +am[2] === 0;
   console.log(`${audOk ? '✓' : '✗'} аудит механик — ${am ? `${am[1]} прошли, ${am[2]} не прошли` : 'итог не найден'} · ${sec(au.ms)}`);
   if (!audOk) fails.push(['аудит механик', [am ? `${am[2]} не прошли, см. .work/check/audit.log` : 'итог не найден, см. .work/check/audit.log']]);
 
-  // 3. браузерные тесты — по одному: они меряют время и анимации, параллельно могут ложно падать
+  // 3. браузерные тесты: по JOBS сразу, замеры плавности — после них по одному
   if (buildOk && pg.code === 0) {
-    for (const [name, file, args, to] of list) {
-      const r = run(process.execPath, [path.join('tests', file), ...args], to || 300); save(name, r.out);
+    const one = async ([name, file, args, to], solo) => {
+      const r = await runA(process.execPath, [path.join('tests', file), ...args], to || 300); save(name, r.out);
       const v = verdict(name.split(':')[0], r.out, r.code, r.timedOut);
+      if (v.bad.length && !solo) { console.log(`… ${name}: упал рядом с другими тестами (${v.bad[0].slice(0, 90)}) — повторю в одиночку`); return false; }
       console.log(`${v.bad.length ? '✗' : '✓'} ${name}${v.ok ? ` — OK ${v.ok}` : ''} · ${sec(r.ms)}${v.bad.length ? `\n    ${v.bad.slice(0, 4).join('\n    ')}` : ''}`);
       if (v.bad.length) fails.push([name, v.bad]);
-    }
+      return true;
+    };
+    const many = JOBS > 1 ? list.filter(x => !SOLO.has(x[0].split(':')[0])) : [], again = [], q = many.slice();
+    await Promise.all(Array.from({ length: Math.min(JOBS, q.length) }, async () => { while (q.length) { const t = q.shift(); if (!(await one(t, false))) again.push(t); } }));
+    for (const t of [...again, ...list.filter(x => !many.includes(x))]) await one(t, true);
   } else console.log('✗ браузерные тесты пропущены: нет сборки');
 
   // 4. итог
@@ -124,5 +139,5 @@ function main() {
   process.exit(fails.length ? 1 : 0);
 }
 
-if (require.main === module) main();
+if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
 module.exports = { verdict };

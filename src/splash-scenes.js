@@ -11,6 +11,10 @@ const fs = require('fs'), path = require('path');
 
 const ICON = {};
 const ic = (n) => (ICON[n] = ICON[n] || `data:image/svg+xml;base64,${fs.readFileSync(path.join(__dirname, 'dist', 'icons', n + '.svg')).toString('base64')}`);
+// гербы — те же, что на картах Домов в игре (ArtFX: золотая фигура на поле своего цвета), кадр по эмблеме
+const D = require('./data.js'), ArtFX = require('./artfx.js');
+const medal = (file, n) => `<img alt="" src="data:image/svg+xml;base64,${Buffer.from(ArtFX.dress(fs.readFileSync(path.join(__dirname, 'dist', file), 'utf8'), n, 'crest').replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"')).toString('base64')}">`;
+const crest = (h) => medal(`art/h_${h}.svg`, `h_${h}`), badge = (n) => medal(`icons/${n}.svg`, n);
 const img = (n, cls = '') => `<img alt="" ${cls ? `class="${cls}" ` : ''}src="${ic(n)}">`;
 const back = (k) => PC.back(k, { web: true }).replace(/\s*\n\s*/g, ' ');
 const f = (x) => +x.toFixed(3);
@@ -37,10 +41,10 @@ const s1 = (() => {
   };
 })();
 
-// ───────────── 2. Дома: двенадцать гербов слетаются в круг у трона ─────────────
+// ───────────── 2. Дома: гербы всех Домов игры слетаются в круг у трона (до 11.35 их было 12 — с убранными Орлами и Лунными) ─────────────
 const s2 = (() => {
-  const H = ['lion', 'eagle', 'bear', 'wolf', 'deer', 'owl', 'raven', 'serpent', 'rose', 'sun', 'moon', 'bull'];
-  const items = H.map((h, i) => `<div class="s2-at" style="--a:${i * 30}deg;--d:${(0.3 + i * 0.27).toFixed(2)}s"><div class="s2-spin"><div class="s2-med">${img('h_' + h)}</div></div></div>`).join('');
+  const H = Object.keys(D.HOUSES);
+  const items = H.map((h, i) => `<div class="s2-at" style="--a:${i * 360 / H.length}deg;--d:${(0.3 + i * 0.32).toFixed(2)}s"><div class="s2-spin"><div class="s2-med">${crest(h)}</div></div></div>`).join('');
   return {
     name: 'Дома',
     steps: ['Гонцы скачут по провинциям', 'Дома поднимают знамёна', 'Гербы собираются у трона', 'Трон пока пустует', 'Совет в сборе'],
@@ -53,14 +57,14 @@ const s2 = (() => {
 .s2-spin { animation: splSpin 90s linear 4.4s infinite reverse; }
 .s2-med { position: absolute; width: calc(var(--w) * .34); height: calc(var(--w) * .34); margin: calc(var(--w) * -.17) 0 0 calc(var(--w) * -.17); border-radius: 50%; overflow: hidden;
   box-shadow: 0 0 0 2px #e6bb55, 0 0 0 3.5px #3a271b, 0 6px 12px rgba(0,0,0,.55); background: #3a271b; }
-.s2-med img { display: block; width: 120%; height: 120%; margin: -10%; }
+.s2-med img { display: block; max-width: none; width: 104%; height: 104%; margin: -2%; }
 .s2-throne { position: absolute; width: calc(var(--w) * .74); height: calc(var(--w) * .74); margin: calc(var(--w) * -.37) 0 0 calc(var(--w) * -.37);
   animation: s2Throne .9s cubic-bezier(.2,.9,.3,1.25) 3.8s both; }
 .s2-throne::before { content: ""; position: absolute; inset: -40%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,214,110,.55), rgba(255,214,110,0));
   animation: splPulse 3.4s ease-in-out 5s infinite; }
 .s2-throne .s2-med { position: absolute; inset: 0; width: auto; height: auto; margin: 0; box-shadow: 0 0 0 3px #f2cb64, 0 0 0 5px #3a271b, 0 10px 24px rgba(0,0,0,.6); }
 @keyframes s2Throne { from { transform: scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }`,
-    html: `<div class="s2-box"><div class="s2-ring">${items}</div><div class="s2-throne"><div class="s2-med">${img('v_throne')}</div></div></div>`,
+    html: `<div class="s2-box"><div class="s2-ring">${items}</div><div class="s2-throne"><div class="s2-med">${badge('v_throne')}</div></div></div>`,
   };
 })();
 
@@ -200,7 +204,7 @@ ${candle('s5-l1', 0.7, 1.0)}${candle('s5-l2', 1.0, 1.4)}${candle('s5-r1', 0.85, 
 // ───────────── 6. Год правления: колесо времён года вокруг солнца ─────────────
 const s6 = (() => {
   const S = ['spring', 'summer', 'autumn', 'winter'];
-  const items = S.map((s, i) => `<div class="s6-at" style="--a:${i * 90}deg;--d:${(0.6 + i * 0.7).toFixed(2)}s"><div class="s6-spin"><div class="s6-med">${img('s_' + s)}</div></div></div>`).join('');
+  const items = S.map((s, i) => `<div class="s6-at" style="--a:${i * 90}deg;--d:${(0.6 + i * 0.7).toFixed(2)}s"><div class="s6-spin"><div class="s6-med">${badge('s_' + s)}</div></div></div>`).join('');
   const ticks = Array.from({ length: 12 }, (_, i) => `<i style="--a:${i * 30 + 15}deg;--d:${(0.3 + i * 0.12).toFixed(2)}s"></i>`).join('');
   return {
     name: 'Год',
@@ -218,13 +222,12 @@ const s6 = (() => {
 .s6-spin { animation: splSpin 48s linear 3.6s infinite reverse; }
 .s6-med { position: absolute; width: calc(var(--w) * .48); height: calc(var(--w) * .48); margin: calc(var(--w) * -.24) 0 0 calc(var(--w) * -.24); border-radius: 50%; overflow: hidden;
   box-shadow: 0 0 0 2px #e6bb55, 0 0 0 3.5px #3a271b, 0 6px 12px rgba(0,0,0,.55); background: #3a271b; }
-.s6-med img { display: block; width: 120%; height: 120%; margin: -10%; }
+.s6-med img { display: block; max-width: none; width: 104%; height: 104%; margin: -2%; }
 .s6-sun { position: absolute; width: calc(var(--w) * .72); height: calc(var(--w) * .72); margin: calc(var(--w) * -.36) 0 0 calc(var(--w) * -.36); animation: s6Sun 1s cubic-bezier(.2,.9,.3,1.25) 3.4s both; }
 .s6-sun::before { content: ""; position: absolute; inset: -55%; border-radius: 50%; background: radial-gradient(closest-side, rgba(255,214,110,.6), rgba(255,214,110,0)); animation: splPulse 3.2s ease-in-out 4.6s infinite; }
 .s6-sun .s6-med { position: absolute; inset: 0; width: auto; height: auto; margin: 0; box-shadow: 0 0 0 3px #f2cb64, 0 0 0 5px #3a271b, 0 10px 24px rgba(0,0,0,.6); }
-.s6-sun img { animation: splSpin 40s linear 4.4s infinite; }
 @keyframes s6Sun { from { transform: scale(.2) rotate(-120deg); opacity: 0; } }`,
-    html: `<div class="s6-box"><div class="s6-track"></div><div class="s6-wheel"><div class="s6-tk">${ticks}</div>${items}</div><div class="s6-sun"><div class="s6-med">${img('h_sun')}</div></div></div>`,
+    html: `<div class="s6-box"><div class="s6-track"></div><div class="s6-wheel"><div class="s6-tk">${ticks}</div>${items}</div><div class="s6-sun"><div class="s6-med">${crest('sun')}</div></div></div>`,
   };
 })();
 

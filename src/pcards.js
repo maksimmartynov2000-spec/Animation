@@ -64,11 +64,9 @@
   // В печати таблица не нужна (o.fit === false): там текст каждой карты подгоняет сама страница (src/print.js, FIT_JS).
   const FIT = {"c:blackmailer":0.88,"c:ram":0.9,"c:recruiter":0.86,"c:sin_envy":0.94,"c:sin_gluttony":0.99,"c:sin_greed":0.99,"c:sin_lust":0.9,"c:sin_sloth":0.97,"c:sin_wrath":0.92,"f:blade":0.94,"f:cathedral":0.88,"f:chalice":0.86,"f:coven":0.82,"f:flame":0.87,"f:grain":0.81,"f:harvest":0.82,"f:order":0.91,"f:shade":0.89,"f:star":0.84,"h:lion":0.99,"h:owl":0.99,"h:raven":0.79,"h:rose":0.92,"h:wolf":0.96,"m:court":0.99,"r:blade":0.92,"r:grain":0.99,"r:shade":0.96};
   const fit = (key, o) => (FIT[key] && !(o && o.fit === false) ? ` style="--k:${FIT[key]}"` : '');
-  // «гибкий» рисунок: обязательная область (круг с фигурой) видна целиком при любой высоте окна, фон продолжается за края рисунка.
-  // Все рисунки карт собраны по одному шаблону (220 × 164, фон — два прямоугольника), поэтому хватает трёх замен.
-  const flexArt = (svg) => svg.replace('viewBox="0 0 220 164"', 'viewBox="30 22 160 128"')
-    .replace('<radialGradient id="bg" cx="50%" cy="48%" r="72%">', '<radialGradient id="bg" gradientUnits="userSpaceOnUse" cx="110" cy="78.7" r="118.1" gradientTransform="matrix(1.3415 0 0 1 -37.56 0)">')
-    .replace(/<rect width="220" height="164" fill="url\(#(bg|dia)\)"\/>/g, '<rect x="-110" y="-60" width="440" height="284" fill="url(#$1)"/>');
+  // «гибкий» рисунок: обязательная область (круг с фигурой) видна целиком при любой высоте окна, фон продолжается за края
+  // рисунка (11.35: фон за краями рисует ArtFX.dress, здесь — только кадр).
+  const flexArt = (svg) => svg.replace('viewBox="0 0 220 164"', 'viewBox="30 22 160 128"');
   const artImg = (src) => `<img${CFG.flex === false ? ' class="pc-cov"' : ''} src="${src}" alt="">`;
 
   // 11.25: «и» и «или» в одной плашке: «Открытия + ⚔ / 🗝» (было «💡 ⚔ 🗝 любой» — будто любой из трёх); «любой» — только когда выбор из трёх и больше
@@ -415,21 +413,23 @@
 .pc-stag { display: inline-flex; align-items: center; gap: 0.7mm; font-size: 2.2mm; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #fff;
   background: var(--hc); border-radius: 2.4mm; padding: 0.3mm 1.6mm 0.3mm 0.3mm; white-space: nowrap; line-height: 1; }
 .pc-stag img.ic { width: 3.4mm !important; height: 3.4mm !important; vertical-align: middle; }
-.pcard { position: relative; width: 63.5mm; height: 88.9mm; border-radius: 3.2mm; background: var(--c); padding: 2.4mm; color: #241d14;
+.pcard { position: relative; width: 63.5mm; height: 88.9mm; border-radius: 3.2mm; background-color: var(--c); padding: 2.4mm; color: #241d14;
+  background-image: linear-gradient(165deg, rgba(255,255,255,.26), rgba(255,255,255,0) 38%, rgba(0,0,0,0) 62%, rgba(0,0,0,.26)); /* 11.35: рамка ловит свет */
   box-shadow: inset 0 0 0 0.35mm var(--cd); font: 400 4.233mm/normal 'Lora', Georgia, serif; letter-spacing: normal; text-transform: none; text-align: left; }
 .pcard.pc-bleed { width: 69.5mm; height: 94.9mm; border-radius: 0; padding: 5.4mm; box-shadow: none; }
 /* печатный код карты (o.code) — в нижнем поле панели, под плашками: внутри безопасной зоны, не срежется */
 .pc-code { position: absolute; left: 0; right: 0; bottom: 0.25mm; text-align: center; font: 700 1.5mm/1 Inter, -apple-system, sans-serif; letter-spacing: .1em; color: rgba(36,29,20,.5); pointer-events: none; white-space: nowrap; }
-.pc-panel { position: relative; height: 100%; border-radius: 1.6mm; background: #f3ead6; padding: 1.6mm 1.6mm 2.2mm;
-  display: grid; box-shadow: 0 0 0 0.45mm #e7c66b, 0 0 0 0.8mm var(--cd); }
+.pc-panel { position: relative; height: 100%; border-radius: 1.6mm; background: radial-gradient(120% 78% at 50% 62%, #fbf5e7 0%, #f5ecd8 52%, #ead9b6 100%); padding: 1.6mm 1.6mm 2.2mm;
+  display: grid; box-shadow: 0 0 0 0.5mm #e9c96f, 0 0 0 0.62mm #9a6f1e, 0 0 0 0.95mm var(--cd); }
 .pc-art { position: relative; width: 100%; min-height: 0; border-radius: 0.8mm; overflow: hidden; outline: 0.35mm solid #2a241c; }
+.pc-art::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 0.3mm #e9c96f, inset 0 0 0 0.5mm rgba(0,0,0,.38), inset 0 -1.6mm 2.6mm rgba(0,0,0,.2); }
 .pc-art > img { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; max-width: none; }
 .pc-art > img.pc-cov { object-fit: cover; }
-.pc-shield { position: absolute; left: 1.6mm; top: 0; width: 11.5mm; height: 13.5mm; background: var(--c);
+.pc-shield { position: absolute; left: 1.6mm; top: 0; width: 11.5mm; height: 13.5mm; background: linear-gradient(90deg, #b98a2e, #f6dc8f 50%, #b98a2e);
   clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%); display: grid; place-items: start center;
   filter: drop-shadow(0 0.3mm 0.4mm rgba(0,0,0,.45)); }
-.pc-shield::before { content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
-  background: linear-gradient(#ffffff40, transparent 55%); }
+.pc-shield::before { content: ""; position: absolute; inset: 0 0.55mm 0.75mm; clip-path: polygon(0 0, 100% 0, 100% 61%, 50% 100%, 0 61%);
+  background: linear-gradient(rgba(255,255,255,.3), rgba(255,255,255,0) 55%, rgba(0,0,0,.16)), var(--c); }
 .pc-corner { position: absolute; right: 1.4mm; top: 1.4mm; background: rgba(36,29,20,.82); color: #f3ead6; font-weight: 600;
   text-transform: uppercase; padding: 0.5mm 1.6mm 0.5mm 0.8mm; border-radius: 1mm; display: flex; align-items: center; gap: 0.7mm; }
 .pc-name { text-align: center; font-weight: 700; line-height: 1.05; }

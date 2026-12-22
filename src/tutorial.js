@@ -30,7 +30,7 @@ const iconCSS = () => [...usedIcons].sort().map(k => `.i-${k}{background-image:u
 function crest(h) {
   const f = path.join(SRC, 'dist', 'art', `h_${h}.svg`);
   if (!fs.existsSync(f)) return '';
-  const svg = fs.readFileSync(f, 'utf8').replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"');
+  const svg = require('./artfx.js').dress(fs.readFileSync(f, 'utf8'), `h_${h}`, 'crest').replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"');
   return `<img class="crest" src="data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}" alt="" width="52" height="52">`;
 }
 
