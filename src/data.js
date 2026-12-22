@@ -367,7 +367,7 @@ const DATA = (() => {
       name: 'Дом Волка', short: 'Волки', gen: 'Волков', dat: 'Волкам', sigil: '🐺', path: 'Война', dir: 'war',
       about: 'Северные лорды, живут войной. Герб — волк.',
       ability: 'Каждая ваша осада +3⚔️. Боевой клич: в начале хода +2⚔️ до конца хода. Чужие 🟥 Набеги забирают у вас на 1🪙 меньше.',
-      abilityMod: { great: 'Каждая ваша осада ещё +1⚔️, боевой клич — ещё +1⚔️.' }, // 11.33: Полная + Длинная вдвоём — строка видна, когда в игре великие лорды
+      abilityMod: { great: 'Каждая ваша осада ещё +1⚔️, боевой клич — ещё +1⚔️.' }, abilityWith: { great: 'Каждая ваша осада +4⚔️. Боевой клич: в начале хода +3⚔️ до конца хода. Чужие 🟥 Набеги забирают у вас на 1🪙 меньше.' }, // abilityWith (11.35) — в партии с этим модулем: сразу итоговые числа вместо «ещё +1» // 11.33: Полная + Длинная вдвоём — строка видна, когда в игре великие лорды
       mods: { siege: 3, warCry: 2, raidShield: 1 }, modsOn: { great: { siege: 1, warCry: 1 } }, gold: 6, // 11.33: свойства «с великими лордами» — Полная + Длинная вдвоём (BALANCE.md, 11.33); 11.14: raidShield 1 — Змей — Волк было 69% (очередь 14); // 11.5: боевой клич (решение владельца); 11.6: золото 6 (было 4); 11.9: нападение +3⚔️ (было +2), «Ночной набег» 1🪙 (было 2)
       act: { name: 'Разведка', cost: 1, fx: [['temp', 'war', 3]] }, // 11.11: +3⚔️ до конца хода (было «Ночной набег»: нападение +1⚔️)
       deck: ['collector', 'wolf_hunt', 'wolf_trophy'], estates: ['huntground', 'armory', 'wolfden'], heir: 'heir_wolf', courtier: 'armsmaster',
@@ -995,7 +995,7 @@ const DATA = (() => {
 
   // 11.12: текст способности Дома со строками, которые зависят от модулей (abilityMod: { модуль: текст }).
   // on(k) — включён ли модуль; без on (правила, каталог) — все строки с пометкой модуля
-  const houseAbility = (h, on) => { const x = HOUSES[h]; if (!x) return ''; const add = Object.entries(x.abilityMod || {}).filter(([k]) => !on || on(k)).map(([k, t]) => on ? t : `${t.replace(/\.$/, '')} (модуль «${(MODULES[k] || { name: k }).name}»).`); return [x.ability, ...add].join(' '); };
+  const houseAbility = (h, on) => { const x = HOUSES[h]; if (!x) return ''; const w = on && Object.keys(x.abilityWith || {}).find(k => on(k)); const add = Object.entries(x.abilityMod || {}).filter(([k]) => (!on || on(k)) && k !== w).map(([k, t]) => on ? t : `${t.replace(/\.$/, '')} (модуль «${(MODULES[k] || { name: k }).name}»).`); return [w ? x.abilityWith[w] : x.ability, ...add].join(' '); };
   return { houseAbility, ANOM, DISC, MODULES, MODULE_KEYS, MODULE_PICK, LENGTHS, modMembers, PRESETS, NEEDS, regName, tierOf, heirOf, SYMS, SYM, SYM_NAME, DIRS, TIERS, RULES, PROV, ETYPE, ESTATES, ROLES, COURT, HOUSES, BAN, FAITHS, RITUALS, RITUAL_ROLES, ritualText, ROLE_GEN, STEP_NAME, riteCostText, fxText, fxLine, estateText, perkText, numText, reqText, plural, cards, banners };
 })();
 if (typeof module !== 'undefined') module.exports = DATA;

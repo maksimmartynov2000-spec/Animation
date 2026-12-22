@@ -20,12 +20,6 @@ content = f'''<title>Претенденты</title>
 {js}
 </script>
 '''
-(root/'dist'/'velikie-doma.html').write_text(content)
-# локальная версия с каркасом, как при публикации
-skeleton = '''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}body{margin:0;font:14px system-ui}img{max-width:100%}[hidden]{display:none!important}</style></head><body>
-'''
-(root/'dist'/'test.html').write_text(skeleton + content + '</body></html>')
 print('ok', len(content)//1024, 'KB')
 
 # ---------- отдельная сборка: один файл index.html для GitHub Pages ----------
@@ -213,7 +207,7 @@ if (root.parent/'.pretendenty-site').exists():
     (root.parent/'sw.js').write_text(_sw)
     print('sw.js: игра без интернета,', len(_shots) + 2, 'файлов')
 
-# ---------- публикация на claude.ai: тот же фрагмент, что velikie-doma.html, но картинки встроены (без отдельных файлов) ----------
+# ---------- страница для тестов (tests/make-page.py): тот же код без сжатия, картинки встроены ----------
 asset_script = f'''<script>
 {assets_unpack_js}
 {asset_url_js}
