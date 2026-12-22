@@ -42,9 +42,11 @@ const dev = process.argv[2] || 'i15', mods = (process.env.MODS || 'lords').split
     await p.click('[data-act="adj-ok"]').catch(() => {}); await p.waitForTimeout(300);
     await p.click('[data-act="coin-all"]').catch(() => {}); await p.waitForTimeout(900);
     await shot('7-after');
-    await p.click('.abar [data-act="drawer"][data-d="market"]'); await p.waitForTimeout(500); await shot('8-market');
-    await p.click('.abar [data-act="drawer"][data-d="regalia"]'); await p.waitForTimeout(500); await shot('9-regalia');
-    await p.click('[data-act="drawer-close"]'); await p.waitForTimeout(400);
+    if (await p.isVisible('.abar [data-act="drawer"][data-d="market"]')) { // на iPad рынок и знамёна всегда открыты сбоку — кнопок нет
+      await p.click('.abar [data-act="drawer"][data-d="market"]'); await p.waitForTimeout(500); await shot('8-market');
+      await p.click('.abar [data-act="drawer"][data-d="regalia"]'); await p.waitForTimeout(500); await shot('9-regalia');
+      await p.click('[data-act="drawer-close"]'); await p.waitForTimeout(400);
+    }
     await p.click('[data-act="my"]'); await p.waitForTimeout(500); await shot('10-my');
   }
   console.log('ошибки', errs.slice(0, 8));

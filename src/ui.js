@@ -1821,6 +1821,7 @@
   // 11.25: рисунок на карте — «гибкая» копия (artx/…, её отдаёт ASSET_URL через PCards.flexArt): окно рисунка уступает место тексту,
   // фигура видна целиком, фон продолжается за края. На странице с картинками-файлами (без ASSET_URL) — прежний вид: рисунок заполняет окно
   const ART_FLEX = typeof ASSET_URL === 'function';
+  ArtFX.setup(D, typeof ART !== 'undefined' ? ART : null); // 11.35: местность за фигурой — по виду карты
   const artX = (p) => IMG(ART_FLEX ? String(p).replace(/^art\//, 'artx/') : p);
   PCards.setup({ flex: ART_FLEX, src: (k) => IMG(`icons/i_${k}.svg`), art: (k, id) => artX(k === '@' ? id : k === 'b' && CSET.artOf('b', id) ? CSET.artOf('b', id) : k === 'e' || k === 'c' || k === 'f' ? ((typeof ART !== 'undefined' && ART[id]) || `art/${id}.svg`) : `art/${k}_${id}.svg`) });
   if (!document.getElementById('pcards-css')) { const st = document.createElement('style'); st.id = 'pcards-css'; st.textContent = PCards.CSS; document.head.appendChild(st); }
@@ -2562,6 +2563,9 @@
   let shownUids = new Set(); // владения, чьи плитки сейчас на экране (монета лежит на плитке или на планке игрока)
   const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
   const artOf = (id) => IMG((typeof ART !== 'undefined' && ART[id]) || `art/${id}.svg`);
+  // 11.35: рисунок маленькой карты (плитка, рука, рынок) — та же «гибкая» копия, что на большой карте: фигура целиком, местность до краёв.
+  const artS = (p) => IMG(ART_FLEX ? String(p).replace(/^art\//, 'artx/') : p);
+  const artIdS = (id) => artS((typeof ART !== 'undefined' && ART[id]) || `art/${id}.svg`);
   const crestOf = (q) => IMG(`icons/h_${q.house}.svg`);
   const sdie = (v, cls = '') => (!v ? `<span class="sdie blank ${cls}" aria-hidden="true"></span>` : `<span class="sdie ${cls}" role="img" aria-label="${v}">${pipsHtml(v)}</span>`);
   // эффект карты значками: «+2 [золото]», «+1 [карта]»; эффект, который значками не передать, — «✦» (читать на крупной карте)
@@ -2676,7 +2680,7 @@
     // подсказка обучения ложится поверх планки и плиток соперника: кубики и свой стол остаются на виду
     const ob = b.querySelector(':scope > .pbar.foe'), mt = b.querySelector(':scope > .tiles.own');
     const oTop = ob.getBoundingClientRect().top + Math.max(0, (parseFloat(getComputedStyle(ob).paddingTop) || 6) - 6) + 2;
-    const vals = { '--c-top': px(cr.top), '--c-h': px(cr.height), '--c-left': px(cr.left), '--c-w': px(cr.width), '--o-top': px(oTop), '--o-h': px(mt.getBoundingClientRect().bottom - oTop - 12), '--sw': px(clampN(cr.height * 0.44, 56, 92) * (land ? 0.9 : 1)) };
+    const vals = { '--c-top': px(cr.top), '--c-h': px(cr.height), '--c-left': px(cr.left), '--c-w': px(cr.width), '--o-top': px(oTop), '--t-top': px(ob.getBoundingClientRect().bottom + 5), '--o-h': px(mt.getBoundingClientRect().bottom - oTop - 12), '--sw': px(clampN(cr.height * 0.44, 56, 92) * (land ? 0.9 : 1)) };
     for (const k in vals) if (st.getPropertyValue(k) !== vals[k]) st.setProperty(k, vals[k]);
     placeToken(b);
   }
@@ -2927,7 +2931,7 @@
       const cls = ['tile', 't-' + (d.bad ? 'bad' : d.t), take ? 'take' : give ? 'give' : g.v ? 'fire' : '', g.ruined ? 'ruin' : '', arr ? 'arr' : '', g.hold ? 'hold' : ''].filter(Boolean).join(' ');
       const bubble = take ? `<span class="coin">+${take}</span>` : give ? `<span class="coin give">−${give}</span>` : g.v ? `<span class="coin got${g.v < 0 ? ' neg' : ''}">${g.v > 0 ? '+' : '−'}${Math.abs(g.v)}</span>` : '';
       const what = take ? `, забрать ${take}` : give ? `, отдать ${give}` : '';
-      return `<button class="${cls}" data-act="${man.length ? 'coin-card' : 'info-estate'}" data-id="${g.id}" data-o="${q.i}" data-k="t${q.i}:${g.id}${g.ruined ? '#r' : ''}"${cs.length ? ` data-coins="${cs.map(c => c.k).join(',')}"` : ''} aria-label="${esc(d.name)}${g.n > 1 ? ` ×${g.n}` : ''}${what}"><span class="artw"><img src="${artOf(g.id)}" alt="" draggable="false"></span>${d.n.length ? `<span class="num">${CardFX.numText(d.n)}</span>` : ''}${g.n > 1 ? `<span class="stk">×${g.n}</span>` : ''}${d.p ? `<span class="prov">${gico('prov' + d.p)}</span>` : ''}<span class="inc">${g.ruined ? 'руины' : tileInc(q, d, m, Math.max(0, ...q.estates.filter(e => g.uids.includes(e.uid)).map(e => e.up || 0)), q.estates.find(e => g.uids.includes(e.uid))) + (d.sym ? `<img class="ic sy" src="${IMG(`icons/i_${d.sym}.svg`)}" alt="">` : '')}</span>${bubble}</button>`;
+      return `<button class="${cls}" data-act="${man.length ? 'coin-card' : 'info-estate'}" data-id="${g.id}" data-o="${q.i}" data-k="t${q.i}:${g.id}${g.ruined ? '#r' : ''}"${cs.length ? ` data-coins="${cs.map(c => c.k).join(',')}"` : ''} aria-label="${esc(d.name)}${g.n > 1 ? ` ×${g.n}` : ''}${what}"><span class="artw"><img src="${artIdS(g.id)}" alt="" draggable="false"></span>${d.n.length ? `<span class="num">${CardFX.numText(d.n)}</span>` : ''}${g.n > 1 ? `<span class="stk">×${g.n}</span>` : ''}${d.p ? `<span class="prov">${gico('prov' + d.p)}</span>` : ''}<span class="inc">${g.ruined ? 'руины' : tileInc(q, d, m, Math.max(0, ...q.estates.filter(e => g.uids.includes(e.uid)).map(e => e.up || 0)), q.estates.find(e => g.uids.includes(e.uid))) + (d.sym ? `<img class="ic sy" src="${IMG(`icons/i_${d.sym}.svg`)}" alt="">` : '')}</span>${bubble}</button>`;
     });
     const f = tileFit(gs.length + ft.length + pt.length, mine), v = mine ? '' : 'o';
     const ps = mine && R.provCap ? provStrip(q) : '';
@@ -3056,24 +3060,28 @@
   // 11.25: строка эффектов внизу плитки с тремя-четырьмя значками («осада +2⚔ · осада +1🪙») была на 2–10 px шире плитки и срезалась
   // по краям — такая строка набирается мельче (проверяет tests/cardfit.js)
   const fxmRow = (ch) => { const n = (ch.match(/<img/g) || []).length; return `<span class="ft fxm${n >= 4 ? ' w2' : n >= 3 ? ' w1' : ''}">${ch}</span>`; };
+  const ROLE_ICO = { merchant: 'trade', scholar: 'sci', knight: 'war', spy: 'int', priest: 'faith' };
+  const flag = (k) => `<span class="idx">${gico(k)}</span>`;
+  const roleFlag = (c) => (c.sin ? flag('sins') : c.scheme ? flag('bad') : c.role ? flag(ROLE_ICO[c.role]) : '');
   function mcard(kind, id, o = {}) {
     let cls = `mcard k-${kind}`, art, idx = '', tr = [], nm, ft = '', act, attrs, tr2 = '';
     if (kind === 'estate') {
       const d = D.ESTATES[id], f = CardFX.estate(d);
-      cls += ` t-${d.bad ? 'bad' : d.t}`; art = artOf(id); nm = d.name; act = 'info-estate'; attrs = `data-id="${id}"`;
+      cls += ` t-${d.bad ? 'bad' : d.t}`; art = artIdS(id); nm = d.name; act = 'info-estate'; attrs = `data-id="${id}"`;
       idx = d.n.length ? `<span class="num">${CardFX.numText(d.n)}</span>` : '';
       if (d.p) tr.push(gico('prov' + d.p)); if (d.sym) tr.push(gico(d.sym));
       ft = fxmRow(miniChips(f.main, 2));
     } else if (kind === 'court') {
       const c = D.COURT[id], f = CardFX.court(c);
-      cls += ' ' + roleCls(c); art = artOf(id); nm = c.name; act = 'info-court'; attrs = `data-id="${id}"`;
-      const ch = miniChips(f.play, 3); idx = ch ? `<span class="idx">${ch}</span>` : '';
+      cls += ' ' + roleCls(c); art = artIdS(id); nm = c.name; act = 'info-court'; attrs = `data-id="${id}"`;
+      const ch = miniChips(f.play, 3); // 11.35: эффекты — строкой внизу, как у владений и знамён: рисунок открыт; слева вверху — роль на флажке, как на большой карте
+      idx = roleFlag(c);
       if (c.plot && modOn('plots')) tr.push(gico(plotG(c))); if (c.seat && modOn('seats')) tr.push(gico('seat'));
-      ft = `<span class="ft">${roleName(c)}</span>`;
+      ft = ch ? fxmRow(ch) : `<span class="ft">${roleName(c)}</span>`;
     } else if (kind === 'ban') {
       const bn = D.BAN[id];
-      cls += ` d-t-${bn.dir}`; art = IMG(CSET.artOf('b', id) || `art/b_${id}.svg`); nm = bn.name; act = 'info-ban'; attrs = `data-key="${id}"${o.st ? ` data-st="${o.st}"` : ''}`;
-      idx = `<span class="idx"><span>${gico(D.SYM[bn.dir] ? bn.dir : 'wand')}</span></span>`; // 11.2: у странника значка нет — сапог
+      cls += ` d-t-${bn.dir}`; art = artS(CSET.artOf('b', id) || `art/b_${id}.svg`); nm = bn.name; act = 'info-ban'; attrs = `data-key="${id}"${o.st ? ` data-st="${o.st}"` : ''}`;
+      idx = flag(D.SYM[bn.dir] ? bn.dir : 'wand'); // 11.2: у странника значка нет — сапог
       let ch = miniChips(CardFX.mods(bn.mods, bn.prod), 2);
       if (!ch && bn.on && bn.fx) { // 11.2: знамя с триггером — условие значком и что даёт
         const on = bn.on, pre = on.dice || on.sum ? 'dice' : on.etype || (on.ev === 'rite' || on.ev === 'oppRite' ? 'faith' : /Hire/i.test(on.ev) ? 'banner' : 'plot');
@@ -3082,13 +3090,13 @@
       ft = ch ? fxmRow(ch) : `<span class="ft">${bn.heir ? 'Наследник' : D.TIERS[bn.tier].name}</span>`;
     } else if (kind === 'faith') {
       const F = D.FAITHS[id];
-      cls += ` d-t-${F.dir}`; art = IMG(`art/r_${id}.svg`); nm = F.name; act = 'zoom'; attrs = `data-kind="faith" data-id="${id}"`;
-      idx = `<span class="idx"><span>${gico('faith')}</span></span>`; ft = '<span class="ft">Вера</span>';
+      cls += ` d-t-${F.dir}`; art = artS(`art/r_${id}.svg`); nm = F.name; act = 'zoom'; attrs = `data-kind="faith" data-id="${id}"`;
+      idx = flag('faith'); ft = '<span class="ft">Вера</span>';
       const fc = faithCardsAt(id);
       if (fc.length) tr2 = `<span class="fcm" aria-hidden="true">${fc.map(x => `<img class="${x.at === 'pool' ? '' : 'off'}" src="${artOf(x.id)}" alt="" draggable="false">`).join('')}</span>`;
     } else {
       const h = D.HOUSES[id];
-      art = IMG(`art/h_${id}.svg`); nm = h.name; act = 'zoom'; attrs = `data-kind="house" data-id="${id}"`; ft = `<span class="ft">${esc(h.path)}</span>`;
+      art = artS(`art/h_${id}.svg`); nm = h.name; act = 'zoom'; attrs = `data-kind="house" data-id="${id}"`; ft = `<span class="ft">${esc(h.path)}</span>`;
     }
     return `<button class="${cls}${o.cls ? ' ' + o.cls : ''}" data-act="${o.act || act}" ${attrs}${o.o != null ? ` data-o="${o.o}"` : ''}${o.fd != null ? ` style="--fd:${o.fd}ms"` : ''} aria-label="${esc(nm)}${kind === 'faith' && D.FAITHS[id].cards ? `. Карты веры: ${D.FAITHS[id].cards.filter(x => D.COURT[x]).map(x => D.COURT[x].name).join(', ')}` : ''}"><img class="art" src="${art}" alt="" draggable="false">${idx}${tr.length ? `<span class="tr">${tr.map(x => `<span>${x}</span>`).join('')}</span>` : ''}${tr2}${nmSpan(nm)}${ft}${o.badge || ''}</button>`;
   }
@@ -3163,9 +3171,10 @@
     const a = pw ? Math.min(2.2, 8 / n) : Math.min(3.2, 13 / n), slots = E.plotSlots(S, p); // рядом со стопками веер раскрыт меньше
     const fh = flipsFor(`hand${p.i}`, p.hand);
     let dealing = false;
+    const ov = (i) => i < n - 1 && step < cw * 0.93; // 11.35: карту закрывает соседка справа — название и эффекты в видимой полосе слева (--vis)
     const cards = p.hand.map((id, i) => {
       const off = i - (n - 1) / 2;
-      const st = `left:${(x0 + i * step).toFixed(1)}px;--r:${(off * a).toFixed(2)}deg;--y:${(off * off * 1.3).toFixed(1)}px;z-index:${i + 1}${pw ? `;--dx:${(deckX - (x0 + i * step)).toFixed(0)}px` : ''}`;
+      const st = `left:${(x0 + i * step).toFixed(1)}px;--r:${(off * a).toFixed(2)}deg;--y:${(off * off * 1.3).toFixed(1)}px;z-index:${i + 1}${pw ? `;--dx:${(deckX - (x0 + i * step)).toFixed(0)}px` : ''}${ov(i) ? `;--vis:${step.toFixed(0)}px` : ''}`;
       if (hidden) return `<span class="hcard back" style="${st}"><img src="${backSrc('court')}" alt=""></span>`;
       const c = D.COURT[id], f = CardFX.court(c);
       const nRole = c.role ? (p.turn.roles[c.role] || 0) : 0;
@@ -3173,9 +3182,9 @@
       const allyOn = !!(c.role && (nRole >= 1 || (c.role === 'scholar' && E.mods(S, p).allyScholar)) && hasAlly);
       const bigOn = !!(c.role && nRole >= 2 && hasAlly);
       const fd = dealOf(fh[i]); if (fd != null) dealing = true;
-      const idx = miniChips(f.play, 3) + ((allyOn || bigOn) && f.ally ? miniChips(f.ally, 1, 'al') : '');
+      const fx = miniChips(f.play, 3), al = (allyOn || bigOn) && f.ally ? miniChips(f.ally, 1, 'al') : '';
       const tags = [c.plot && modOn('plots') ? gico(plotG(c)) : '', E.canSeat(S, id) ? gico('seat') : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('');
-      return `<button class="hcard ${roleCls(c)}${selCard && selCard.i === i ? ' sel' : ''}${fd != null ? ' deal' : ''}" data-act="sel" data-i="${i}" data-id="${id}" style="${st}${fd != null ? `;--fd:${fd}ms` : ''}" aria-label="${esc(c.name)}${selCard && selCard.i === i ? ' — выбрана' : ''}"><img class="art" src="${artOf(id)}" alt="" draggable="false">${idx ? `<span class="idx">${idx}</span>` : ''}${tags ? `<span class="tags">${tags}</span>` : ''}${nmSpan(c.name)}<span class="role">${roleName(c)}</span>${bigOn ? '<span class="ally">✓✓ свита</span>' : allyOn ? '<span class="ally">✓ свита</span>' : ''}</button>`;
+      return `<button class="hcard ${roleCls(c)}${selCard && selCard.i === i ? ' sel' : ''}${ov(i) ? ' ov' : ''}${allyOn || bigOn ? ' al' : ''}${fd != null ? ' deal' : ''}" data-act="sel" data-i="${i}" data-id="${id}" style="${st}${fd != null ? `;--fd:${fd}ms` : ''}" aria-label="${esc(c.name)}${selCard && selCard.i === i ? ' — выбрана' : ''}"><img class="art" src="${artIdS(id)}" alt="" draggable="false">${roleFlag(c)}${tags ? `<span class="tags">${tags}</span>` : ''}${nmSpan(c.name)}${fx ? fxmRow(fx) : `<span class="role">${roleName(c)}</span>`}${allyOn || bigOn ? `<span class="ally">${bigOn ? '✓✓' : '✓'} свита${al ? ' ' + al : ''}</span>` : ''}</button>`;
     });
     if (dealing) dealSoon();
     return piles + cards.join('') + (hidden ? `<span class="hnote">Карты ${esc(H(p).gen)} скрыты до их хода</span>` : '');
@@ -3532,7 +3541,7 @@
     const dg = E.dawnGold(S, p, E.mods(S, p)), up = E.upkeepOf(p), bans = E.allBans(p), dist = p.distracted && p.distracted.id;
     let h = `<div class="res">${SYMS5.map(s => `<button class="rsb" data-act="res" data-s="${s}" data-i="${p.i}" aria-label="${esc(D.SYM_NAME[s])}: откуда">${D.SYM[s]} ${pr[s]}${tmp(s)}</button>`).join('')}${modOn('sieges') ? `<button class="rsb" data-act="res" data-s="walls" data-i="${p.i}" aria-label="Стены: откуда">🧱 ${E.walls(S, p)}</button>` : ''}</div>`;
     if (dg.g || up) h += `<p class="note">🌅 В начале вашего хода: ${dg.g ? `+${dg.g}🪙 (${esc(dg.src.join(', '))})` : 'дохода нет'}${up ? `; содержание −${up}🪙` : ''}.</p>`;
-    h += `<div class="sec-h"><h3>Дом и знамёна</h3><span>${E.regCount(p)}/${E.goal(S)} · действуют всегда</span></div><div class="pgrid mini">${wrap(pcard('house', p.house, { badge: dawnB(dawnOf(E.houseMods(S, p))) }), dwhy('house:' + p.house) + (mine && hactOf(p) ? `<button class="btn small ${my && !E.houseActBlock(S, p) ? 'primary' : ''}" data-act="hact" ${busy || adjustReq ? 'disabled' : ''}>✦ «${esc(hactOf(p).name)}» <span class="nw">за ${hactOf(p).cost}🪙</span></button>` : ''))}${bans.map(id => (dist === id ? pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: '<span class="pcb tag">отвлечён</span>' }) : wrap(pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: dawnB(dawnOf(D.BAN[id].mods)) }), dwhy('ban:' + id) + banAct(p, id, mine && my)))).join('')}</div>`;
+    h += `<div class="sec-h"><h3>Дом и знамёна</h3><span>${E.regCount(p)}/${E.goal(S)} · действуют всегда</span></div><div class="pgrid mini own">${wrap(pcard('house', p.house, { badge: dawnB(dawnOf(E.houseMods(S, p))) }), dwhy('house:' + p.house) + (mine && hactOf(p) ? `<button class="btn small ${my && !E.houseActBlock(S, p) ? 'primary' : ''}" data-act="hact" ${busy || adjustReq ? 'disabled' : ''}><span>✦ «${esc(hactOf(p).name)}»</span> <span class="nw">за ${hactOf(p).cost}🪙</span></button>` : ''))}${bans.map(id => (dist === id ? pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: '<span class="pcb tag">отвлечён</span>' }) : wrap(pcard('ban', id, { o: p.i, st: 'built', cls: 'built', badge: dawnB(dawnOf(D.BAN[id].mods)) }), dwhy('ban:' + id) + banAct(p, id, mine && my)))).join('')}</div>`;
     if (p.loan) h += `<p class="note">⚖️ Долг Кларе Меняле: ${p.loan}🪙 — спишут в начале следующего хода, после содержания знамён.</p>`;
     if (p.deposit) h += `<p class="note">🏦 Вклад у Банкирши Эльвиры: ${p.deposit}🪙 — в начале каждого хода +${p.deposit}🪙. Его не украсть; уйдёт Эльвира — вклад пропадёт.</p>`;
     if ((p.wand || []).length) h += `<div class="sec-h"><h3>Странники</h3><span>${p.wand.length}/${R.wandMax || 2} · для победы не считаются</span></div><div class="pgrid mini">${p.wand.map(id => wrap(pcard('ban', id, { o: p.i, st: 'built', cls: 'built' }), banAct(p, id, mine && my))).join('')}</div>`; // 11.2; 11.4.1 — кнопка действия (Беглый монах, Бродячий книжник), как у знамён
@@ -3642,12 +3651,11 @@
     const duoSub = !online() ? 'нет интернета — на одном устройстве' : pr ? [pr.role === 'host' ? (pr.peer ? `с игроком ${esc(pr.peer)}` : 'ваша комната') : 'без кода', `комната ${esc(pr.code)}`, pairLine(pr)].filter(Boolean).join(' · ') : NETOK ? 'два устройства — один стол' : 'на одном устройстве, по очереди';
     app.innerHTML = `<section class="home">
       <div class="home-hero">
-        <div class="emblem" aria-hidden="true"><img src="${IMG('icons/i_crown.svg')}" alt=""></div>
+        ${Hall.html(hs, IMG, h => esc(D.HOUSES[h].name))}
         <span class="kicker">Карточная игра</span>
         <h1>Претенденты</h1>
         <div class="orn" aria-hidden="true"><i></i><b>◆</b><i></i></div>
         <p>Король умер без наследника.<br>${({6:'Шесть',7:'Семь',8:'Восемь',9:'Девять',10:'Десять'}[hs.length] || hs.length)} Домов спорят за трон.</p>
-        <div class="crests">${hs.map(h => `<img src="${IMG(`icons/h_${h}.svg`)}" alt="${esc(D.HOUSES[h].name)}" title="${esc(D.HOUSES[h].name)}">`).join('')}</div>
       </div>
       <div class="home-acts">
         ${ns ? `<button class="btn primary big" data-act="net-rejoin"><span>Вернуться в партию по сети</span><small>комната ${esc(ns.code)}</small></button>` : ''}
@@ -3658,12 +3666,12 @@
         <button class="btn big" data-act="tutorial"><span>🎓 Обучение</span><small>базовые правила с подсказками</small></button>
       </div>
       <nav class="htiles" aria-label="Справка и настройки">
-        <button class="ht" data-act="friends"><span class="hti" aria-hidden="true">👥</span><span>Друзья</span></button>
+        <button class="ht" data-act="friends"><span class="hti">${gico('friends')}</span><span>Друзья</span></button>
         <button class="ht" data-act="rules"><span class="hti">${gico('econ')}</span><span>Правила</span></button>
         <button class="ht" data-act="aid"><span class="hti">${gico('plot')}</span><span>Памятка</span></button>
         <button class="ht" data-act="catalog"><span class="hti">${gico('card')}</span><span>Все карты</span></button>
-        <button class="ht" data-act="cset"><span class="hti" aria-hidden="true">🛠</span><span>Конструктор</span></button>
-        <button class="ht" data-act="settings"><span class="hti" aria-hidden="true">⚙︎</span><span>Настройки</span></button>
+        <button class="ht" data-act="cset"><span class="hti">${gico('tools')}</span><span>Конструктор</span></button>
+        <button class="ht" data-act="settings"><span class="hti">${gico('gear')}</span><span>Настройки</span></button>
       </nav>
       ${LINKS.tutorial || LINKS.catalog ? `<nav class="list" aria-label="Ссылки">${LINKS.tutorial ? `<a class="li" href="${LINKS.tutorial}" target="_blank" rel="noopener">${gico('dawn')}<span>Учебник</span><i aria-hidden="true">↗</i></a>` : ''}${LINKS.catalog ? `<a class="li" href="${LINKS.catalog}" target="_blank" rel="noopener">${gico('banner')}<span>Каталог карт</span><i aria-hidden="true">↗</i></a>` : ''}</nav>` : ''}
       <p class="foot">версия ${VERSION}</p>

@@ -1,7 +1,7 @@
 import pathlib
 root = pathlib.Path(__file__).parent
 css = (root/'fonts'/'fonts.css').read_text() + '\n' + (root/'style.css').read_text() + '\n' + (root/'board.css').read_text() + '\n' + (root/'menu.css').read_text()
-js = '\n'.join((root/f).read_text() for f in ['symicons.js','cardfx.js','aid.js','data.js','rules11.js','pcards.js','modrules.js','art.js','cset.js','engine.js','net.js','vendor/qrcode.js','vendor/jsqr.js','p2p.js','sfx.js','music.js','cnav.js','ui.js'])
+js = '\n'.join((root/f).read_text() for f in ['symicons.js','cardfx.js','aid.js','data.js','rules11.js','artfx.js','pcards.js','modrules.js','art.js','cset.js','engine.js','net.js','vendor/qrcode.js','vendor/jsqr.js','p2p.js','sfx.js','music.js','cnav.js','hall.js','ui.js'])
 # значки в тексте: путь к файлу, а в отдельной сборке — встроенная картинка (ASSET_URL)
 js += "\nSymIcons.observe(document.body, (k) => (typeof ASSET_URL === 'function' ? ASSET_URL(`icons/i_${k}.svg`) : `icons/i_${k}.svg`));\n"
 # 11.28: заставка при запуске — разметка из src/splash.js, в самом начале страницы (видна, пока грузится остальное)
@@ -132,8 +132,9 @@ const ART_FLEX = /^artx\/(.+)$/;
 function ASSET_URL(p) {
   if (ASSET_CACHE[p]) return ASSET_CACHE[p];
   let svg = ASSETS[p] ? ASSET_X(ASSETS[p]) : null;
-  if (!svg) { const m = ICON_FROM_ART.exec(p); if (m && ASSETS['art/' + m[1]]) svg = ASSET_X(ASSETS['art/' + m[1]]).replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"'); }
-  if (!svg) { const m = ART_FLEX.exec(p); if (m && ASSETS['art/' + m[1]]) svg = PCards.flexArt(ASSET_X(ASSETS['art/' + m[1]])); }
+  if (svg && p.startsWith('art/')) svg = ArtFX.dress(svg, p.slice(4, -4)); // 11.35: рисунок одевается при показе (src/artfx.js)
+  if (!svg) { const m = ICON_FROM_ART.exec(p); if (m && ASSETS['art/' + m[1]]) svg = ArtFX.dress(ASSET_X(ASSETS['art/' + m[1]]), m[1].slice(0, -4), 'crest').replace(/viewBox="[^"]*"/, 'viewBox="48 24 124 124"'); }
+  if (!svg) { const m = ART_FLEX.exec(p); if (m && ASSETS['art/' + m[1]]) svg = PCards.flexArt(ArtFX.dress(ASSET_X(ASSETS['art/' + m[1]]), m[1].slice(0, -4))); }
   if (!svg) return p;
   return (ASSET_CACHE[p] = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' })));
 }"""
