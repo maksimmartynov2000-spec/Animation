@@ -3,7 +3,9 @@
 // 1) первый запуск с интернетом — игра сохранилась на устройстве, тост и «Проверка устройства»;
 // 2) сеть выключена — игра и «Учебник» открываются; «Играть вдвоём» предлагает одно устройство;
 //    партия на одном устройстве идёт (экран «передайте устройство») — iPhone 15 и iPad mini;
-// 3) проверка обновлений (?upd) идёт мимо памяти; сеть вернулась — страница снова берётся с сайта.
+// 3) проверка обновлений (?upd) идёт мимо памяти; сеть вернулась — игра открывается из памяти сразу, не дожидаясь сайта;
+// 4) 11.35: новая версия скачивается в фоне — и во время партии; включается на главном экране сама и без загрузки с сайта;
+//    сайт, где sw.js уже новый, а страница ещё старая, ничего не ломает; на итогах — кнопка «уже скачана».
 const { chromium } = require('playwright');
 const http = require('http'), fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), SP = path.join(ROOT, '.work', 'offline') + '/';
@@ -11,6 +13,8 @@ fs.mkdirSync(SP, { recursive: true });
 const B0 = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/name="pretendenty-build" content="([^"]+)"/)[1];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml', '.json': 'application/json', '.webmanifest': 'application/manifest+json' };
 const hits = { page: 0, upd: 0, sw: 0 };
+const rel = { page: B0, sw: B0 }; // какую сборку «выложили»: страница и service worker могут обновиться не одновременно
+const swap = (buf, b) => (b === B0 ? buf : Buffer.from(buf.toString('utf8').split(B0).join(b)));
 const srv = http.createServer((q, r) => {
   const u = new URL(q.url, 'http://x');
   let p = decodeURIComponent(u.pathname); if (p === '/') p = '/index.html';
@@ -19,7 +23,7 @@ const srv = http.createServer((q, r) => {
   if (p === '/index.html') { if (u.searchParams.has('upd')) hits.upd++; else hits.page++; }
   if (p === '/sw.js') hits.sw++;
   r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-cache' });
-  r.end(fs.readFileSync(f));
+  const body = fs.readFileSync(f); r.end(p === '/index.html' ? swap(body, rel.page) : p === '/sw.js' ? swap(body, rel.sw) : body);
 });
 const DEV = { i15: { viewport: { width: 393, height: 852 }, isMobile: true, hasTouch: true }, mini: { viewport: { width: 744, height: 1133 }, isMobile: true, hasTouch: true } };
 (async () => {
@@ -79,10 +83,47 @@ const DEV = { i15: { viewport: { width: 393, height: 852 }, isMobile: true, hasT
     const tut = await t.evaluate(async () => { const im = [...new Set([...document.images].map(i => i.src).filter(s => /tutorial\//.test(s)))]; let okn = 0; for (const s of im) { try { const r = await fetch(s); if (r.ok && (await r.blob()).size > 1000) okn++; } catch (e) {} } return { h: (document.querySelector('h1') || {}).innerText || '', n: im.length, okn }; }).catch(e => ({ err: e.message }));
     ok(`${dn}: «Учебник» открывается без интернета, снимки на месте`, tut.h && tut.n > 0 && tut.okn === tut.n, JSON.stringify(tut));
     await t.close();
-    // 3b. сеть вернулась — страница снова с сайта
+    // 3b. сеть вернулась — игра открывается из памяти, сайт спрашиваем только про новую версию
     await ctx.setOffline(false);
-    const pg1 = hits.page; await p.goto(URLS); await ready();
-    ok(`${dn}: с интернетом страница снова берётся с сайта`, hits.page > pg1, `${hits.page - pg1}`);
+    const pg1 = hits.page, u1 = hits.upd; const t0 = Date.now(); await p.goto(URLS); await ready(); const ms = Date.now() - t0;
+    for (let i = 0; i < 40 && hits.upd === u1; i++) await p.waitForTimeout(200);
+    ok(`${dn}: с интернетом игра открывается из памяти, проверка обновлений — на сайт`, hits.page === pg1 && hits.upd > u1, `${ms} мс, страниц с сайта ${hits.page - pg1}, проверок ${hits.upd - u1}`);
+    // 4. обновление в фоне
+    if (dn === 'i15') {
+      const mem = () => p.evaluate(async () => (await caches.keys()).filter(k => k.startsWith('pretendenty-')).map(k => k.slice(12)));
+      const st1 = () => p.evaluate(() => ({ build: __VD.upd.build, ready: __VD.upd.ready, last: __VD.upd.last, bar: (document.getElementById('updbar') || {}).innerText || '', game: !!__VD.S }));
+      const until = async (fn, ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) { /* идёт переход */ } await p.waitForTimeout(200); } return false; };
+      const V2 = '12.0·aaaa1111', V3 = '12.1·bbbb2222', V4 = '12.2·cccc3333';
+      await p.click('[data-act="setup"]'); await p.waitForTimeout(400); await p.click('[data-act="start"]');
+      await until(() => p.evaluate(() => window.__VD.isMyTurn() && !window.__VD.busy));
+      const gid = await p.evaluate(() => { window.__same = 1; return window.__VD.S.gid || 1; });
+      rel.sw = V2; // sw.js на сайте уже новый, страница ещё старая
+      await p.evaluate(async () => { try { await (await navigator.serviceWorker.getRegistration()).update(); } catch (e) {} }); await p.waitForTimeout(2500);
+      let m = await mem();
+      ok('сайт обновился наполовину — остаётся прежняя версия', m.length === 1 && m[0] === B0, JSON.stringify(m));
+      rel.page = V2; const pg2 = hits.page;
+      await p.evaluate(() => { window.__VD.upd.check(); });
+      const got = await until(async () => { const x = await mem(); return x.length === 1 && x[0] === V2; });
+      await p.waitForTimeout(1500); let s1 = await st1();
+      ok('во время партии новая версия скачалась в фоне, партия идёт дальше, на экране тихо', got && s1.build === B0 && s1.ready === V2 && s1.game && !s1.bar && await p.evaluate(() => window.__same === 1), JSON.stringify(s1));
+      await p.evaluate(() => { const V = window.__VD; V.S.winner = V.ME; V.redraw(); }); await p.waitForTimeout(900); s1 = await st1();
+      ok('итоги: «Вышла версия 12.0 · уже скачана», кнопка', /Вышла версия 12\.0/.test(s1.bar) && /уже скачана/.test(s1.bar), s1.bar.replace(/\s+/g, ' '));
+      await ctx.setOffline(true); await p.click('#updbar [data-upd="go"]'); // включается даже без сети: всё уже на устройстве
+      const sw2 = await until(async () => (await st1()).build === V2);
+      ok('кнопка включает скачанную версию и без интернета', sw2 && hits.page === pg2, `страниц с сайта ${hits.page - pg2}`);
+      await ctx.setOffline(false); await ready();
+      rel.sw = rel.page = V3; await until(() => p.evaluate(() => !!document.querySelector('[data-act="duo"]')));
+      await p.evaluate(() => { window.__VD.upd.check(); });
+      const sw3 = await until(async () => (await st1()).build === V3, 20000);
+      ok('главный экран: новая версия скачалась и включилась сама, без загрузки страницы с сайта', sw3 && hits.page === pg2, `страниц с сайта ${hits.page - pg2}`);
+      // открыта другая страница игры — не перебиваем
+      await ready(); rel.sw = rel.page = V4; await p.waitForTimeout(500); await p.click('[data-act="rules"]'); await p.waitForTimeout(400);
+      await p.evaluate(() => { window.__VD.upd.check(); }); await until(async () => (await st1()).ready === V4); await p.waitForTimeout(5500);
+      ok('открыты правила — ждём, не перезагружаем', (await st1()).build === V3);
+      await p.click('.page [data-close]'); const sw4 = await until(async () => (await st1()).build === V4);
+      ok('правила закрыли — новая версия включилась', sw4);
+      rel.sw = rel.page = B0;
+    }
     ok(`${dn}: ошибок на странице нет`, errs.length === 0, errs.slice(0, 3).join(' | '));
     await ctx.close();
   }

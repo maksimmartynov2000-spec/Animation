@@ -37,7 +37,8 @@ function broker() {
   // 1. главный экран: вышла новая сборка → игра обновляется сама
   html = withBuild('10.9·aaaa1111'); navs = 0;
   await p.evaluate(() => window.__VD.upd.check());
-  await p.waitForTimeout(5000); await p.waitForSelector('#splash', { state: 'detached', timeout: 6000 }).catch(() => {});
+  for (let i = 0; i < 60 && !navs; i++) await p.waitForTimeout(200); // 11.35: ждёт, пока главный экран не трогают
+  await p.waitForTimeout(1500); await p.waitForSelector('#splash', { state: 'detached', timeout: 6000 }).catch(() => {});
   u = await upd();
   const toastT = await p.evaluate(() => (window.__toasts || []).join(' | '));
   ok('главный экран: новая сборка — страница перезагрузилась и стала новой', navs >= 1 && u.build === '10.9·aaaa1111', `переходов ${navs}, ${u.build}`);

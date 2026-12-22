@@ -3059,7 +3059,7 @@
   const nmSpan = (nm) => `<span class="nm"${NM_FIT[nm] ? ` style="--nk:${NM_FIT[nm]}"` : ''}>${esc(NM_SHY[nm] || nm)}</span>`;
   // 11.25: строка эффектов внизу плитки с тремя-четырьмя значками («осада +2⚔ · осада +1🪙») была на 2–10 px шире плитки и срезалась
   // по краям — такая строка набирается мельче (проверяет tests/cardfit.js)
-  const fxmRow = (ch) => { const n = (ch.match(/<img/g) || []).length; return `<span class="ft fxm${n >= 4 ? ' w2' : n >= 3 ? ' w1' : ''}">${ch}</span>`; };
+  const fxmRow = (ch) => { const n = Math.max((ch.match(/<img/g) || []).length, (ch.match(/<span/g) || []).length + 1); return `<span class="ft fxm${n >= 4 ? ' w2' : n >= 3 ? ' w1' : ''}">${ch}</span>`; };
   const ROLE_ICO = { merchant: 'trade', scholar: 'sci', knight: 'war', spy: 'int', priest: 'faith' };
   const flag = (k) => `<span class="idx">${gico(k)}</span>`;
   const roleFlag = (c) => (c.sin ? flag('sins') : c.scheme ? flag('bad') : c.role ? flag(ROLE_ICO[c.role]) : '');
@@ -4430,7 +4430,7 @@
     let store = 'НЕ работает'; try { localStorage.setItem('pretendenty-probe', '1'); localStorage.removeItem('pretendenty-probe'); store = 'работает'; } catch (e) { /* ignore */ }
     const bf = boardFacts(), o = [];
     o.push(`Претенденты ${VERSION} · проверка устройства`);
-    o.push(`Сборка: ${BUILD || 'без метки'} · обновления: ${UPD_ON ? `проверяются${updLast ? `, ${updLast}` : ''}` : 'не проверяются (не с сайта)'}`);
+    o.push(`Сборка: ${BUILD || 'без метки'} · обновления: ${UPD_ON ? `проверяются${OFF_ON ? ' и скачиваются в фоне' : ''}${updLast ? `, ${updLast}` : ''}` : 'не проверяются (не с сайта)'}`);
     o.push(`Время: ${new Date().toLocaleString('ru-RU')}`);
     o.push(`Браузер: ${navigator.userAgent}`);
     o.push(`Запуск: ${navigator.standalone === true || mm('(display-mode: standalone)') ? 'с экрана «Домой»' : 'в браузере'}${NETOK ? '' : ' · версия без сети'}`);
@@ -6149,8 +6149,9 @@
   async function offState() {
     if (!OFF_ON) return { on: false };
     try {
-      for (const k of (await caches.keys()).filter(x => x.startsWith('pretendenty-')).reverse()) {
-        if (await (await caches.open(k)).match('./')) return { on: true, build: k.slice('pretendenty-'.length) };
+      const ks = (await caches.keys()).filter(x => x.startsWith('pretendenty-'));
+      for (const k of ks.reverse()) {
+        if (await (await caches.open(k)).match('./')) return { on: true, build: k.slice('pretendenty-'.length), n: ks.length }; // n > 1 — прошлую сборку ещё не убрали
       }
     } catch (e) { /* память недоступна */ }
     return { on: false };
@@ -6165,18 +6166,21 @@
     });
   }
   if (OFF_ON) {
-    const reg = () => navigator.serviceWorker.register('sw.js').then(() => offWatch(0), (e) => { offReady = { on: false, err: String(e && e.message || e) }; });
+    const reg = () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(() => offWatch(0), (e) => { offReady = { on: false, err: String(e && e.message || e) }; });
     if (document.readyState === 'complete') reg(); else window.addEventListener('load', reg);
   }
   const online = () => navigator.onLine !== false;
-  // ---------- v10.7: игра сама обновляется с GitHub Pages ----------
+  // ---------- v10.7: игра сама обновляется с GitHub Pages; 11.35: новая версия скачивается в фоне ----------
   // В начале index.html лежит метка сборки (<meta name="pretendenty-build">). При запуске, при возврате в игру и раз в 10 минут
-  // игра скачивает начало свежего index.html (несколько КБ) и сравнивает метки. Нашлась новая сборка — обновляемся,
-  // но только вне партии: на главном экране сразу, на итогах и в сетевой комнате — кнопкой. Партия сохраняется сама.
+  // игра скачивает начало свежего index.html (несколько КБ) и сравнивает метки. Нашлась новая сборка — service worker (src/sw.js)
+  // скачивает её целиком в память устройства: и на главном экране, и во время партии, играть это не мешает.
+  // Включаем скачанное вне партии: на главном экране — сами, когда его несколько секунд не трогают (страница меняется мгновенно, без
+  // заставки); на итогах и в сетевой комнате — кнопкой. Партия сохраняется сама. Нет service worker — по-старому, с перезагрузкой с сайта.
   const BUILD = (() => { const m = document.querySelector('meta[name="pretendenty-build"]'); return m ? m.content : ''; })();
   const UPD_ON = !!BUILD && /^https?:$/.test(location.protocol);
   const UPD_KEY = 'pretendenty-upd-v1';
   let updNew = null, updAt = 0, updBusy = false, updGoing = false, updLast = '';
+  let updReady = '', updLoading = '', updTouch = 0, updTimer = 0, updFails = 0; // 11.35: какая сборка уже в памяти, какая качается; когда экран трогали
   const updVer = (b) => String(b || '').split('·')[0];
   const updGet = () => { try { return JSON.parse(sessionStorage.getItem(UPD_KEY) || 'null'); } catch (e) { return null; } };
   const updPut = (v) => { try { if (v) sessionStorage.setItem(UPD_KEY, JSON.stringify(v)); else sessionStorage.removeItem(UPD_KEY); } catch (e) { /* нет хранилища */ } };
@@ -6194,31 +6198,53 @@
       } else txt = (await r.text()).slice(0, 16384);
       const m = (r.ok || r.status === 206) && txt.match(/name="pretendenty-build" content="([^"]+)"/);
       updLast = `${new Date().toLocaleTimeString('ru-RU')}: ${m ? (m[1] === BUILD ? 'новее нет' : `на сайте ${m[1]}`) : `метки нет (${r.status})`}`;
-      if (m && m[1] !== BUILD) { updNew = m[1]; updTick(); }
+      if (m && m[1] !== BUILD) { updNew = m[1]; updLoad(); }
     } catch (e) { updLast = `${new Date().toLocaleTimeString('ru-RU')}: не вышло (${e && e.name === 'AbortError' ? 'долго нет ответа' : 'нет связи'})`; }
     clearTimeout(tm); updBusy = false;
   }
+  // 11.35: скачать найденную сборку в фоне. Готово — updReady; без service worker или не вышло за 2 минуты — обновимся с сайта, как раньше
+  async function updLoad() {
+    const b = updNew;
+    if (!b || updLoading === b) return;
+    if (updReady === b || !OFF_ON || !(offReady && offReady.on) || !navigator.serviceWorker.controller) { updTick(); return; }
+    updLoading = b;
+    try { const rg = await navigator.serviceWorker.getRegistration(); if (rg) await rg.update(); } catch (e) { /* нет связи — подождём, вдруг уже качается */ }
+    for (let i = 0; i < 120 && updNew === b; i++) {
+      const st = await offState();
+      if (st.on && st.build !== BUILD && st.n === 1) { updNew = updReady = st.build; offReady = st; updLast = `${new Date().toLocaleTimeString('ru-RU')}: ${st.build} скачана`; break; }
+      await new Promise(r => setTimeout(r, 1000));
+    }
+    updLoading = '';
+    if (updReady !== b && updReady !== updNew && ++updFails < 2) { updNew = null; return; } // не скачалась (связь, сайт ещё обновляется) — играем в прежней, при следующей проверке попробуем снова
+    updTick();
+  }
+  // главный экран свободен: ничего не открыто и его несколько секунд не трогали — перезагрузка никому не помешает
+  const updIdle = () => !S && !NETG && view === 'home' && !document.getElementById('splash') && !document.body.classList.contains('paged') && !document.querySelector('.scrim:not([hidden])') && performance.now() - updTouch > 3500;
   // что делать с найденной сборкой: в партии и в сетевой игре — молчим; на итогах и в комнате — кнопка; на главном экране — обновляемся
   function updTick() {
-    if (!updNew || updGoing) return;
+    clearTimeout(updTimer);
+    if (!updNew || updGoing || updLoading) return;
     const inGame = !!S && S.winner === null, netGame = !!NETG && !!NETG.started && !!S && S.winner === null;
     if (inGame || netGame) { updBar(false); return; }
     const tried = updGet(), looping = tried && tried.to === updNew && tried.n >= 2 && Date.now() - tried.at < 600000;
     if (S || NETG || looping) { updBar(true); return; }
-    updGo();
+    updBar(false);
+    if (updIdle()) updGo(); else updTimer = setTimeout(updTick, 700);
   }
   function updGo() {
     if (!updNew || updGoing) return;
     updGoing = true;
     const tried = updGet(); updPut({ to: updNew, at: Date.now(), n: tried && tried.to === updNew ? (tried.n || 0) + 1 : 1 });
+    const go = () => location.replace(`${location.pathname}?v=${encodeURIComponent(updNew)}`);
+    if (updReady === updNew) { go(); return; } // уже в памяти устройства — страница сменится сразу
     toast(`Обновляю игру до версии ${esc(updVer(updNew))}…`, 2200);
-    setTimeout(() => location.replace(`${location.pathname}?v=${encodeURIComponent(updNew)}`), reduceMotion() ? 200 : 1100);
+    setTimeout(go, reduceMotion() ? 200 : 1100);
   }
   function updBar(on) {
     let el = document.getElementById('updbar');
     if (!on) { if (el) el.remove(); return; }
     const both = !!NETG;
-    const html = `<span><b>Вышла версия ${esc(updVer(updNew))}</b>${both ? '<small>обновитесь оба — на каждом устройстве</small>' : '<small>займёт пару секунд</small>'}</span><button class="btn primary" data-upd="go">Обновить</button><button class="ux" data-upd="x" aria-label="Позже">✕</button>`;
+    const html = `<span><b>Вышла версия ${esc(updVer(updNew))}</b>${both ? '<small>обновитесь оба — на каждом устройстве</small>' : `<small>${updReady === updNew ? 'уже скачана — откроется сразу' : 'займёт пару секунд'}</small>`}</span><button class="btn primary" data-upd="go">Обновить</button><button class="ux" data-upd="x" aria-label="Позже">✕</button>`;
     if (!el) { el = document.createElement('div'); el.id = 'updbar'; el.setAttribute('role', 'status'); document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('[data-upd]'); if (!b) return; if (b.dataset.upd === 'go') updGo(); else { el.remove(); updNew = null; } }); }
     if (el.dataset.h !== html) { el.dataset.h = html; el.innerHTML = html; }
   }
@@ -6227,6 +6253,9 @@
     if (was && was.to === BUILD) { updPut(null); setTimeout(() => toast(`Игра обновлена до версии ${esc(VERSION)}`, 2600), 900); }
     // адрес после обновления (…?v=сборка) убираем, чтобы не мешал
     if (/[?&]v=/.test(location.search) && history.replaceState) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* не страшно */ } }
+    for (const t of ['pointerdown', 'keydown', 'wheel', 'touchmove']) window.addEventListener(t, () => { updTouch = performance.now(); }, { passive: true, capture: true });
+    // новый service worker взял страницу под себя — значит, новая сборка скачана (браузер мог найти её и сам, без нашей проверки)
+    if (OFF_ON) navigator.serviceWorker.addEventListener('controllerchange', () => { offState().then(st => { if (st.on && st.build !== BUILD) { offReady = st; updNew = updReady = st.build; updTick(); } }); });
     setTimeout(() => updCheck(true), 2500);
     setInterval(() => { if (document.visibilityState === 'visible') updCheck(); }, 600000);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') updCheck(); });
@@ -6248,7 +6277,7 @@
   try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => ({ save: S && S.winner === null ? lastSafe : null, ME, WATCH })); } catch (e) { /* нет хука */ }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
-  window.__VD = { nm: { fit: NM_FIT, shy: NM_SHY }, tile: (kind, id) => mcard(kind, id), fitBar: () => { barFitHtml = null; fitMyBar(app.querySelector('.board > .pbar.own')); }, wifi: { get net() { return wifiNet(); }, get on() { return wifiNet() ? NETG.room.online : 0; }, drop: () => { if (wifiNet() && NETG.room.link) NETG.room.link.close(); }, relink: () => wifiRelink(), qr: (t) => qrSvg(t), read: (img) => qrRead(img) }, perf: { get test() { return !!perfTest; }, get log() { return perfLog; }, get paused() { return paused; }, get sound() { return sound; } }, upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
+  window.__VD = { nm: { fit: NM_FIT, shy: NM_SHY }, tile: (kind, id) => mcard(kind, id), fitBar: () => { barFitHtml = null; fitMyBar(app.querySelector('.board > .pbar.own')); }, wifi: { get net() { return wifiNet(); }, get on() { return wifiNet() ? NETG.room.online : 0; }, drop: () => { if (wifiNet() && NETG.room.link) NETG.room.link.close(); }, relink: () => wifiRelink(), qr: (t) => qrSvg(t), read: (img) => qrRead(img) }, perf: { get test() { return !!perfTest; }, get log() { return perfLog; }, get paused() { return paused; }, get sound() { return sound; } }, upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get ready() { return updReady; }, get loading() { return updLoading; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
     get cover() { return coverReq ? { p: coverReq.p, why: coverReq.why } : null; }, get busy() { return busy; },
     get net() { return NETG ? { rtt: NETG.rtt != null ? NETG.rtt : null, role: NETG.role, code: NETG.code, started: !!NETG.started, n: NETG.n, joined: !!NETG.joined, online: NETG.room ? NETG.room.online : 0, pending: !!NETG.pending, turn: NETG.role === 'host' ? (NETG.turn ? NETG.turn.pi : null) : (NETG.w ? NETG.w.turn : null), asks: NETG.role === 'host' ? NETG.asks.size : NETG.asksOpen.size, status: NETG.status || '' } : null; } };
 })();
