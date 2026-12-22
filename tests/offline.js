@@ -44,8 +44,8 @@ const DEV = { i15: { viewport: { width: 393, height: 852 }, isMobile: true, hasT
     let st = null;
     for (let i = 0; i < 60; i++) { st = await p.evaluate(async () => { const ks = await caches.keys(); for (const k of ks) { const c = await caches.open(k); const n = (await c.keys()).length; if (await c.match('./')) return { k, n }; } return null; }); if (st) break; await p.waitForTimeout(250); }
     ok(`${dn}: игра сохранилась на устройстве (память сборки ${B0})`, st && st.k === 'pretendenty-' + B0 && st.n >= 3, JSON.stringify(st));
-    for (let i = 0; i < 40; i++) { if (await p.evaluate(() => (window.__toasts || []).some(t => /сохранена на устройстве/.test(t)))) break; await p.waitForTimeout(250); }
-    ok(`${dn}: показан тост «Игра сохранена на устройстве»`, await p.evaluate(() => (window.__toasts || []).some(t => /сохранена на устройстве/.test(t))), await p.evaluate(() => (window.__toasts || []).join(' | ')));
+    for (let i = 0; i < 40; i++) { if (await p.evaluate(() => (window.__toasts || []).some(t => /сохранена\sна\sустройстве/.test(t)))) break; await p.waitForTimeout(250); }
+    ok(`${dn}: показан тост «Игра сохранена на устройстве»`, await p.evaluate(() => (window.__toasts || []).some(t => /сохранена\sна\sустройстве/.test(t))), await p.evaluate(() => (window.__toasts || []).join(' | ')));
     // 3a. проверка обновлений — мимо памяти, прямо на сайт
     const u0 = hits.upd; await p.evaluate(() => window.__VD.upd.check()); await p.waitForTimeout(1500);
     ok(`${dn}: проверка обновлений идёт на сайт, а не в память`, hits.upd > u0 && await p.evaluate(() => /новее нет/.test(window.__VD.upd.last)), `${hits.upd - u0} · ${await p.evaluate(() => window.__VD.upd.last)}`);

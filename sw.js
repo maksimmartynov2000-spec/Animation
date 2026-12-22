@@ -5,7 +5,7 @@
 //   • скачалось целиком → новая память становится рабочей, старая удаляется; игра включает новую версию вне партии (src/ui.js, updTick);
 //   • не скачалось (пропала связь; сайт ещё отдаёт старую страницу рядом с новым sw.js) → остаётся прежняя версия, попробуем позже.
 // Мимо памяти идут: проверка обновлений (?upd=…), игра по сети и страница, которую попросили другой сборкой (?v=…), — им нужен сайт.
-const BUILD = '11.34·c3f81b2e';
+const BUILD = '11.35·0783e785';
 const CACHE = 'pretendenty-' + BUILD;
 const FILES = ["./", "tutorial.html", "tutorial/banners.jpg", "tutorial/board.jpg", "tutorial/court.jpg", "tutorial/estate.jpg", "tutorial/hand.jpg", "tutorial/market.jpg", "tutorial/menu.jpg", "tutorial/opp.jpg", "tutorial/roll.jpg", "tutorial/rules.jpg", "tutorial/setup.jpg"];
 const WAIT = 4000;

@@ -237,7 +237,7 @@ body[data-view="game"] #bar, body[data-view="game"] #tabbar { display: none !imp
 .cfeed .neg b { color: #f3a79b; }
 .cfeed .sep { width: 3px; height: 3px; border-radius: 50%; background: var(--mut); }
 .cfeed .log { color: var(--mut); font-size: 12.5px; white-space: normal; text-align: center; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.why { font-size: 12px; color: var(--mut); text-align: center; padding: 4px 10px; border-radius: 10px; background: var(--chipc); max-width: 100%; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.why { font-size: 12px; color: var(--mut); text-align: center; padding: 4px 10px 0; border: 0 solid transparent; border-bottom-width: 4px; border-radius: 10px; background: var(--chipc); max-width: 100%; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .why b { color: var(--txt); font-weight: 600; }
 .cfoot { display: grid; justify-items: center; gap: 4px; min-height: 22px; width: 100%; }
 /* 11.13: центр не помещается (ui.js fitCenter) — без пояснения, потом кубики меньше */
@@ -432,7 +432,7 @@ body[data-view="game"] .dstage::before { display: none; }
 body[data-view="game"] .dstage .ds-res { display: none; }
 body[data-view="game"] #toasts { top: var(--t-top, 60px); /* 11.35: под планкой соперника — раньше закрывали его золото и кнопку меню */ bottom: auto; left: var(--c-left, 0px); right: auto; width: var(--c-w, 100%); box-sizing: border-box; z-index: 31; }
 body[data-view="game"] #toasts { gap: 4px; padding: 0 10px; }
-body[data-view="game"] .toast { background: rgba(16, 13, 8, .95); color: var(--txt); box-shadow: inset 0 0 0 1px var(--well-line), 0 10px 22px rgba(0, 0, 0, .45); font-size: 12.5px; line-height: 1.3; padding: 7px 11px; border-radius: 11px; max-width: min(460px, 100%); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+body[data-view="game"] .toast { background: rgba(16, 13, 8, .95); color: var(--txt); box-shadow: 0 0 0 1px var(--well-line), 0 10px 22px rgba(0, 0, 0, .45); font-size: 12.5px; line-height: 1.3; padding: 7px 11px 0; border: 0 solid transparent; border-bottom-width: 7px; /* низ — рамкой, а не отступом: в отступе видна верхушка обрезанной строки */ border-radius: 11px; max-width: min(460px, 100%); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .flycoin { z-index: 90; }
 
 /* подсветка шага обучения */
