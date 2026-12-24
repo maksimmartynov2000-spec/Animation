@@ -103,6 +103,16 @@ const vis = (p, sel) => p.evaluate(s => { const e = [...document.querySelectorAl
             const e = [...document.querySelectorAll('[data-act="coin-all"],[data-act="step-ok"],[data-act="next"],.abar [data-act="end"]')].find(x => x.offsetParent !== null);
             if (e) { if (e.dataset.act === 'end') { const w = S.players[__VD.ME]; w.vassals = S.vRow.concat(S.vDeck).slice(0, 8); w.lords = S.lRow.concat(S.lDeck).slice(0, 4); w.greats = S.gRow.concat(S.gDeck).slice(0, 4); w.gold = 200; } e.click(); } return null; }); }
         ok(`${d} · 5: сцена победы ${motion === 'reduce' ? '— при «уменьшении движения» сразу итоги' : '— корона и 16 знамён'}, без звука`, r && !r.snd && (motion === 'reduce' ? !r.scene : r.scene && r.crown && r.flags === 16), JSON.stringify(r)); await p.context().close(); } }
+    if (d === 'i15' || d === 'mac') for (const sp of ['fast', 'normal']) { // 9: одинаковые карты бота — одной группой, только на «Быстро»
+      const p = await game({ speed: sp }, 'no-preference');
+      const r = await p.evaluate(async () => { const w = (ms) => new Promise(r => setTimeout(r, ms)), out = [], seen = new Map(); await w(1500); let on = true;
+        (async () => { while (on) { for (const e of document.querySelectorAll('.cpop')) seen.set(e, e.querySelector('.cp-t b').textContent + ' ' + ((e.querySelector('.cp-s') || {}).innerText || '')); await w(30); } })();
+        const ids = Object.keys(Engine.D.COURT).filter(id => !Engine.D.COURT[id].bad), [A, B] = ids;
+        for (const id of [A, A, A, B, A]) { __VD.ev('play', { p: 1, id, gold: 1, cards: 0 }); await w(130); }
+        for (let k = 0; k < 100 && (k < 5 || document.querySelector('.cpop')); k++) await w(100); on = false;
+        return { A: Engine.D.COURT[A].name, B: Engine.D.COURT[B].name, seen: [...seen.values()].map(x => x.replace(/\s+/g, ' ').trim()) }; });
+      const n = r.seen.map(x => (x.startsWith(`«${r.A}»`) ? 'A' : x.startsWith(`«${r.B}»`) ? 'B' : '?') + ((x.match(/×(\d)/) || [])[1] || 1)).join(' ');
+      ok(`${d} · 9: ${sp === 'fast' ? '«Быстро» — одинаковые карты подряд одной группой, порядок и счёт верны' : '«Обычно» — показ прежний'}`, sp === 'fast' ? n === 'A3 B1 A1' && /\+3/.test(r.seen[0]) : n === 'A1 A2 B1 A1', n + ' — ' + r.seen.join(' | ')); await p.context().close(); }
     ok(`${d}: ошибок нет`, !errs.length, [...new Set(errs)].join(' | '));
   };
   const which = process.argv[2] ? [process.argv[2]] : Object.keys(DEV);

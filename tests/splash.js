@@ -42,8 +42,14 @@ const ok = (c, m) => { console.log((c ? 'ок   ' : 'НЕТ  ') + m); if (!c) fa
     const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, reducedMotion: rm ? 'reduce' : 'no-preference' });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.goto(URL0 + '?splash=20000');
-    const early = await p.evaluate(() => { const el = document.getElementById('splash'); const r = el.classList.contains('ready'); el.click(); return r; });
+    const early = await p.evaluate(() => { const el = document.getElementById('splash'); const r = el.classList.contains('tap'); if (!r) el.click(); return r; });
     if (!early) ok(await p.evaluate(() => !!document.getElementById('splash') && !document.getElementById('splash').classList.contains('out')), `${name}: касание до конца загрузки ничего не делает`);
+    // 12: всё загружено — касание открывает игру сразу, семи секунд не ждём
+    { const c2 = await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, reducedMotion: rm ? 'reduce' : 'no-preference' }), q = await c2.newPage();
+      await q.goto(URL0 + '?splash=20000'); await q.waitForSelector('#splash.tap', { timeout: 15000 }).catch(() => {});
+      const was = await q.evaluate(() => performance.now()); await q.touchscreen.tap(w / 2, h / 2); await q.waitForSelector('#splash', { state: 'detached', timeout: 3000 }).catch(() => {});
+      const z = await q.evaluate(() => ({ gone: !document.getElementById('splash'), home: !!document.querySelector('[data-act="setup"]'), at: performance.now() }));
+      ok(z.gone && z.home && was < 6500, `${name}: касание сразу после загрузки (${Math.round(was)} мс) открывает игру`); await c2.close(); }
     await p.waitForSelector('#splash.ready', { timeout: 15000 }).catch(() => {});
     const at = await p.evaluate(() => performance.now());
     ok(at >= 6900, `${name}: надпись не раньше названия (появилась на ${Math.round(at)} мс)`);
