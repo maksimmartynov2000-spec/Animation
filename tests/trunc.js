@@ -39,7 +39,7 @@ const PREFS = { v2: 1, v3: 1, v10: 1, v25: 1, house: 'deer', seats: [{ type: 'bo
   let p = await mk();
   await add(p, 'главный экран');
   for (const [act, name] of [['catalog', 'каталог'], ['aid', 'памятка'], ['rules', 'правила'], ['settings', 'настройки']]) {
-    await step(name, async () => { if (!(await clickVis(p, `[data-act="${act}"]`))) throw new Error('нет кнопки ' + act); await p.waitForTimeout(800); await add(p, name); if (await scrollDown(p, PG)) await add(p, name + ', низ'); });
+    await step(name, async () => { if (!(await clickVis(p, `[data-act="${act}"]`))) throw new Error('нет кнопки ' + act); await p.waitForTimeout(800); await p.waitForFunction(() => !document.querySelector('.catbody .lz'), null, { timeout: 15000 }); await add(p, name); if (await scrollDown(p, PG)) await add(p, name + ', низ'); });
     await p.close(); p = await mk();
   }
   await step('настройка партии', async () => { await p.click('[data-act="setup"]'); await p.waitForTimeout(450); await add(p, 'настройка партии'); });

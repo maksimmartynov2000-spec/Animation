@@ -17,7 +17,7 @@ const res = [], errs = []; const ok = (name, cond, info) => res.push(`${cond ? '
   await p.goto('file://' + FILE); await p.waitForSelector('#splash', { state: 'detached', timeout: 6000 }).catch(() => {});
   // каталог: «Вера» спрятана (11.11) — ритуалов в нём нет
   await p.click('[data-act="catalog"]'); await p.waitForTimeout(600);
-  await p.click('[data-seg="table"]'); await p.waitForTimeout(400);
+  await p.click('[data-seg="table"]'); await p.waitForTimeout(400); await p.waitForFunction(() => !document.querySelector('.catbody .lz'), null, { timeout: 15000 });
   const cat = await p.evaluate(() => document.querySelectorAll('.catbody [data-kind="ritual"]').length);
   ok('каталог «Стол»: ритуалов нет — «Вера» спрятана (11.11)', cat === 0, `${cat}`);
   await p.evaluate(() => { for (const s of document.querySelectorAll('.page, .scrim')) if (s.close) s.close(); }); await p.keyboard.press('Escape').catch(() => {}); await p.waitForTimeout(400);

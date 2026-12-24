@@ -55,7 +55,7 @@ const dev = process.argv[2] || 'i15';
   const hasCat = await p.evaluate(() => !!document.querySelector('[data-m="catalog"]'));
   if (hasCat) {
     await p.click('[data-m="catalog"]'); await p.waitForTimeout(700);
-    await p.click('.catalog [data-seg="table"]'); await p.waitForTimeout(600);
+    await p.click('.catalog [data-seg="table"]'); await p.waitForTimeout(600); await p.waitForFunction(() => !document.querySelector('.catbody .lz'), null, { timeout: 15000 });
     const cat = await p.evaluate(() => [...document.querySelectorAll('.catalog .fgroup')].map(g => ({ h: g.querySelector('.fgh').innerText.replace(/\s+/g, ' '), n: g.querySelectorAll('.pcw').length, ids: [...g.querySelectorAll('.pcw')].map(x => x.dataset.id) })));
     ok('каталог «Стол»: вер нет — «Вера» спрятана (11.11)', cat.length === 0, `${cat.length} групп`);
     await p.screenshot({ path: SP + `v10/faith-${dev}-4.png` });

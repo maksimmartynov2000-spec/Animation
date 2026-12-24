@@ -19,7 +19,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
   const visible = async () => {
     const out = [];
     for (const seg of ['estates', 'court', 'houses', 'bans']) {
-      await p.click(`[data-seg="${seg}"]`); await p.waitForTimeout(150);
+      await p.click(`[data-seg="${seg}"]`); await p.waitForTimeout(150); await p.waitForFunction(() => !document.querySelector('.catbody .lz'), null, { timeout: 15000 }); // 12: карты дорисовываются понемногу
       out.push(...await p.evaluate(() => [...document.querySelectorAll('.catbody [data-act]')].map(x => {
         const a = x.dataset.act, id = x.dataset.id || x.dataset.key || '', N = DATA.NEEDS;
         const need = a === 'info-court' ? N.court[id] : a === 'info-estate' ? N.estate[id] : a === 'info-ban' ? N.ban[id] : a === 'zoom' && x.dataset.kind === 'house' ? N.house[id] : '';

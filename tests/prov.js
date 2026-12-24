@@ -49,7 +49,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
     await p.goto('file://' + FILE); await p.waitForSelector('#splash', { state: 'detached', timeout: 6000 }).catch(() => {});
     await p.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<button id="t-cat" data-act="catalog" style="position:fixed;left:0;top:0;width:4px;height:4px"></button>'); });
     await p.evaluate(() => document.getElementById('t-cat').click()); await p.waitForTimeout(700);
-    await p.evaluate(() => { const b = document.querySelector('[data-seg="table"]'); if (b) b.click(); }); await p.waitForTimeout(700);
+    await p.evaluate(() => { const b = document.querySelector('[data-seg="table"]'); if (b) b.click(); }); await p.waitForTimeout(700); await p.waitForFunction(() => !document.querySelector('.catbody .lz'), null, { timeout: 15000 });
     const cat = await p.evaluate(() => { const s = document.querySelector('.catalog') || document.body; return s.innerText.replace(/\s+/g, ' '); });
     const n = (cat.match(/за каждое другое ваше владение провинции/g) || []).length;
     ok('«Все карты» → «Стол»: 4 карты провинций с бонусом, без «Союза»', n >= 4 && !/Союз/.test(cat), `карт с бонусом: ${n}`);

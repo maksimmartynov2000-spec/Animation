@@ -2,7 +2,7 @@
 // Лента из пяти мест: по две соседние карты с каждой стороны, текущая в центре; ближние соседи видны по краям.
 // Карта едет за пальцем (мышью — если тянуть саму карту); отпустили дальше трети карты или резким движением —
 // лента докручивается к соседней, иначе возвращается на место. Стрелки ‹ ›, счётчик «N из M», по кругу.
-// Подсказка-жест при первом открытии: лента качнётся и всплывёт «листайте» — пока человек ни разу не перелистнул
+// Подсказка-жест при первом открытии: лента качнётся, под картой — «листайте» — пока человек ни разу не перелистнул
 // (не чаще раза за загрузку и не больше трёх раз всего).
 //   CardNav.bind(sheet, { active() → bool, step(k) })      — один раз на лист (элемент с прокруткой): step(k) меняет
 //                                                             номер и перерисовывает лист, затем страница снова зовёт decorate
@@ -35,7 +35,7 @@
 .cn-stage > .cnav:active { transform: scale(.93); }
 .cn-stage > .cnav:focus-visible { outline: 3px solid #e9b949; outline-offset: 2px; }
 .cnav-n { text-align: center; color: var(--muted, #8a8172); font-size: 13px; margin: 0; font-variant-numeric: tabular-nums; }
-.cn-hint { position: absolute; left: 50%; top: 50%; z-index: 4; transform: translate(-50%, -50%); padding: 9px 16px; border-radius: 999px; background: rgba(24, 20, 16, .86); color: #fff; font: 600 15px/1.2 system-ui, sans-serif; white-space: nowrap; pointer-events: none; opacity: 0; box-shadow: 0 4px 14px rgba(0, 0, 0, .3); }
+.cn-hint { display: inline-block; margin-left: 6px; padding: 4px 11px; border-radius: 999px; background: rgba(24, 20, 16, .8); color: #fff; font: 600 13px/1.2 system-ui, sans-serif; white-space: nowrap; }
 `;
   let cssOn = false;
   function injectCSS() {
@@ -88,26 +88,22 @@
     track.append(slot(-2, 'p2'), slot(-1, 'p1'), cur, slot(1, 'n1'), slot(2, 'n2'));
     stage.appendChild(track);
     stage.insertAdjacentHTML('beforeend', '<button type="button" class="cnav prev" data-cn-go="-1" aria-label="Предыдущая карта">‹</button><button type="button" class="cnav next" data-cn-go="1" aria-label="Следующая карта">›</button>');
-    host.insertAdjacentHTML('afterend', `<p class="cnav-n">${o.i + 1} из ${o.n}${learned() ? '' : ' · листайте влево-вправо'}</p>`);
+    host.insertAdjacentHTML('afterend', `<p class="cnav-n">${o.i + 1} из ${o.n}${learned() ? '' : ' <span class="cn-hint">← листайте →</span>'}</p>`);
     if (!o.dir && !learned() && !hinted && (mem.hints || 0) < 3) {
       hinted = true;
       mem.hints = (mem.hints || 0) + 1;
       save();
-      hint(stage, track);
+      hint(stage, track, host.nextElementSibling && host.nextElementSibling.querySelector('.cn-hint'));
     }
   }
 
-  // подсказка: всплывает «листайте», лента качается влево и вправо, показывая соседей
-  function hint(stage, track) {
-    const pill = document.createElement('div');
-    pill.className = 'cn-hint';
-    pill.textContent = '← листайте →';
-    stage.appendChild(pill);
-    if (typeof pill.animate !== 'function') { setTimeout(() => pill.remove(), 2600); return; }
-    const a = [pill.animate([{ opacity: 0 }, { opacity: 1, offset: 0.12 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }], { duration: 2400, delay: 450, fill: 'both' })];
-    if (!reduce()) a.push(track.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-46px)', offset: 0.3 }, { transform: 'translateX(0)', offset: 0.55 }, { transform: 'translateX(22px)', offset: 0.75 }, { transform: 'translateX(0)' }], { duration: 1500, delay: 650, easing: 'ease-in-out' }));
-    a[0].onfinish = () => { pill.remove(); stage._stopHint = null; };
-    stage._stopHint = () => { stage._stopHint = null; for (const x of a) x.cancel(); pill.remove(); };
+  // подсказка «листайте» — под картой, рядом со счётчиком (12: раньше ложилась на название карты); лента качается влево и вправо, показывая соседей
+  function hint(stage, track, pill) {
+    if (reduce() || typeof track.animate !== 'function') return;
+    const a = pill ? [pill.animate([{ transform: 'none' }, { transform: 'scale(1.12)', offset: 0.4 }, { transform: 'none' }], { duration: 900, delay: 450, iterations: 2, easing: 'ease-in-out' })] : [];
+    a.push(track.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-46px)', offset: 0.3 }, { transform: 'translateX(0)', offset: 0.55 }, { transform: 'translateX(22px)', offset: 0.75 }, { transform: 'translateX(0)' }], { duration: 1500, delay: 650, easing: 'ease-in-out' }));
+    a[a.length - 1].onfinish = () => { stage._stopHint = null; };
+    stage._stopHint = () => { stage._stopHint = null; for (const x of a) x.cancel(); };
   }
   function stopHint(sheet) { const s = sheet.querySelector('.cn-stage'); if (s && s._stopHint) s._stopHint(); }
 

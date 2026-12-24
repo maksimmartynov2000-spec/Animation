@@ -61,7 +61,7 @@ html.spl-on, html.spl-on body { background: #0f2219; }
   padding: 7px 18px; border-radius: 999px; font: 600 14px/18px Inter, system-ui, sans-serif; letter-spacing: .04em; color: #f6e3ad;
   background: rgba(0,0,0,.28); box-shadow: inset 0 0 0 1px rgba(201,149,44,.45); opacity: 0; visibility: hidden; transform: translateY(6px);
   transition: opacity .9s ease, transform .9s ease, visibility 0s linear .9s; pointer-events: none; }
-#splash.ready { cursor: pointer; }
+#splash.tap { cursor: pointer; }
 #splash.ready .spl-tap { opacity: 1; visibility: visible; transform: none; transition: opacity .9s ease, transform .9s ease; animation: splTap 2.4s ease-in-out 1s infinite; }
 @keyframes splTap { 50% { opacity: .6; } }
 .spl-dust { position: absolute; inset: 0; pointer-events: none; }

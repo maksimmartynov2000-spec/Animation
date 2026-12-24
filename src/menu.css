@@ -144,7 +144,10 @@ input[type="text"], input:not([type]), .fld input, select.hsel { background: rgb
 .settings .set, .settings .li, .page-body .card { color: var(--txt); }
 
 /* ---------- новая партия: меньше текста — подробности Дома видны у выбранного ---------- */
-.houses .house:not(.on) .ab.muted, .houses .house:not(.on) .ab.st { display: none; }
+.hcell { position: relative; display: grid; } .hcell .house:not(.off) { padding-bottom: 44px; } /* 12: «Подробнее» — своя кнопка поверх карточки */
+.hmore { position: absolute; left: 2px; bottom: 0; min-height: 44px; padding: 0 10px; border: 0; background: none; color: var(--accent); font: 700 13px/1 var(--font-body); cursor: pointer; }
+.hmore:focus-visible { outline: 2px solid var(--accent); outline-offset: -4px; border-radius: 10px; }
+.hm { display: grid; gap: 10px; } .hm p { margin: 0; font-size: 15.5px; line-height: 1.4; } .hm .act { color: var(--gold1, #f3cb62); } .hm .st { font-size: 14px; color: var(--muted); font-weight: 600; } .hm-cr { width: 38px; height: 38px; border-radius: 10px; vertical-align: -10px; margin-right: 4px; }
 .houses .house { background: rgba(7, 26, 17, .46); border: 0; box-shadow: inset 0 0 0 1px var(--well-line); border-radius: 15px; color: var(--txt); }
 .houses .house.on { background: linear-gradient(180deg, rgba(241, 200, 101, .16), rgba(7, 26, 17, .46)); box-shadow: inset 0 0 0 2px var(--accent); }
 .houses .house b { font-family: var(--font-display); font-weight: 600; }
@@ -193,12 +196,16 @@ body.perf-flat .board *, body.perf-flat .board *::before, body.perf-flat .board 
 .victory p { margin: 0; font-size: 17px; color: var(--mut); animation: vicup .5s ease .4s both; }
 .victory small { margin-top: 18px; font-size: 12.5px; color: var(--mut); opacity: .75; animation: vicup .5s ease 1.3s both; }
 @keyframes vicup { from { opacity: 0; transform: translateY(12px); } }
-.vic-flags { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin-top: 8px; max-width: 320px; }
+.vic-flags { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin-top: 8px; max-width: 165px; }
 .vic-flags i { width: 16px; height: 22px; background: linear-gradient(180deg, var(--gold1), var(--gold2)); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%); animation: vicflag .4s cubic-bezier(.2, .9, .3, 1.3) both; animation-delay: calc(.55s + var(--k) * 70ms); }
 @keyframes vicflag { from { opacity: 0; transform: translateY(-16px) scale(.5); } }
 .vic-conf { position: absolute; inset: 0; pointer-events: none; }
 .vic-conf .cf { position: absolute; left: var(--x); top: -4%; width: var(--w); height: calc(var(--w) * 1.6); background: var(--c); border-radius: 1.5px; opacity: .95; animation: vicfall var(--t) cubic-bezier(.2, .6, .4, 1) var(--d) both; }
 @keyframes vicfall { from { transform: translateY(-10vh) rotate(var(--r)); } to { transform: translateY(112vh) rotate(calc(var(--r) + 540deg)); } }
+.vic-top { position: relative; display: grid; justify-items: center; padding-top: 52px; }
+.vic-crown { position: absolute; top: 0; z-index: 1; width: 84px; height: 84px; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5)); animation: viccrown .7s cubic-bezier(.3, .8, .4, 1.2) .5s both; } /* 12: на герб победителя опускается корона */
+@keyframes viccrown { from { opacity: 0; transform: translateY(-90px) rotate(-14deg); } }
+.vic-flags .f-v { background: linear-gradient(180deg, #b98a55, #7a5330); } .vic-flags .f-l { background: linear-gradient(180deg, #55b3b8, #1f6f78); } .vic-flags .f-g { background: linear-gradient(180deg, #a878d8, #5f3796); } /* цвета рубашек: вассалы, лорды, великие лорды */
 @media (prefers-reduced-motion: reduce) { .vic-rays, .vic-conf .cf { animation: none; } }
 
 /* ---------- правила: «Как ходить» на один экран, подробности — по разделам ---------- */
@@ -383,3 +390,6 @@ body.perf-flat .board *, body.perf-flat .board *::before, body.perf-flat .board 
 .wifi .wcambox .note { margin: 12px; }
 .wifi .wcam { width: 100%; height: 100%; object-fit: cover; display: block; }
 .wifi .wtxt { width: 100%; box-sizing: border-box; font: 12px/1.35 ui-monospace, Menlo, monospace; border-radius: 10px; padding: 8px; background: rgba(0,0,0,.25); color: inherit; border: 1px solid rgba(255,255,255,.18); resize: vertical; word-break: break-all; }
+/* 12: заголовки и примечания прямо на странице стоят по центру вместе с содержимым — свой margin обнулял поля, на iPad и компьютере они прижимались к левому краю */
+.page-body > :is(h2.lbl, .res-h, .aidnote) { margin-left: auto; margin-right: auto; }
+.aidnote { font-size: 13px; }
