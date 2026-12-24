@@ -76,7 +76,7 @@ const FILE = process.argv[2] || (SP + 'test-embed.html');
     await p.goto('file://' + FILE); await p.waitForSelector('#splash', { state: 'detached', timeout: 8000 }).catch(() => {});
     await p.evaluate(() => { document.body.insertAdjacentHTML('beforeend', '<button id="t-cat" data-act="catalog" style="position:fixed;left:0;top:0;width:4px;height:4px"></button><button id="t-rules" data-act="rules" style="position:fixed;left:8px;top:0;width:4px;height:4px"></button>'); });
     await p.evaluate(() => document.getElementById('t-cat').click()); await p.waitForTimeout(700);
-    await p.evaluate(() => { const b = document.querySelector('[data-seg="table"]'); if (b) b.click(); }); await p.waitForTimeout(900);
+    await p.evaluate(() => { const b = document.querySelector('[data-seg="table"]'); if (b) b.click(); }); await p.waitForTimeout(900); await p.waitForFunction(() => !document.querySelector('.catbody .lz'), null, { timeout: 15000 });
     const cat = await p.evaluate(() => { const s = document.querySelector('.catalog'); const t = s.innerText.replace(/[\u2060\u00ad]/g, '').replace(/\s+/g, ' '); const n = (k) => s.querySelectorAll(`[data-kind="${k}"]`).length; return { t, a: n('anom'), d: n('disc') }; });
     // 11.11: «Вера» спрятана — аномалий и открытий с «Верой» («Благочестивый век», «Мощи святых») в каталоге нет
     const NA = await p.evaluate(() => Object.values(Engine.D.ANOM).filter(x => x.needs !== 'faith').length), ND = await p.evaluate(() => Object.values(Engine.D.DISC).filter(x => x.needs !== 'faith').length);

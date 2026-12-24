@@ -42,7 +42,7 @@ const SAVE_KEY = 'velikie-doma-save-v1', PREF_KEY = 'velikie-doma-prefs-v1';
   ok('партия с Бедами (и Грехами): 6 проклятий, каждого по badN копий (11.24) — «Проклятой реликвии» нет (она с «Верой», 11.11), козни, Каменная стена; шпионов нет, твердынь нет', g.mod.bad && !g.mod.spy && g.curses === 6 && g.cursesN === 6 * (g.badN || 1) && !g.relic && g.wall && g.schemes > 0 && g.spyCards === 0 && g.holds === 0, JSON.stringify(Object.assign({}, g, { mod: undefined })));
   // 3. «Все карты»: в фильтре по наборам — четыре бывшие части «Вражды»
   await p.evaluate(() => { const m = [...document.querySelectorAll('[data-act="menu"]')].find(x => x.offsetParent !== null); if (m) m.click(); }); await p.waitForTimeout(400);
-  await p.evaluate(() => { const c = [...document.querySelectorAll('[data-m="catalog"]')].find(x => x.offsetParent !== null); if (c) c.click(); }); await p.waitForTimeout(700);
+  await p.evaluate(() => { const c = [...document.querySelectorAll('[data-m="catalog"]')].find(x => x.offsetParent !== null); if (c) c.click(); }); await p.waitForTimeout(700); await p.waitForFunction(() => !document.querySelector('.catbody .lz'), null, { timeout: 15000 });
   const sets = await p.evaluate(() => { const pg = [...document.querySelectorAll('.page')].pop(); return pg ? pg.innerText.replace(/\s+/g, ' ') : ''; });
   ok('«Все карты»: кнопки «Осады», «Шпионаж», «Беды»', /Осады/.test(sets) && /Шпионаж/.test(sets) && /Беды/.test(sets), sets.slice(0, 160));
   await p.evaluate(() => { for (const s of document.querySelectorAll('.page, .scrim')) if (s.close) s.close(); }); await p.waitForTimeout(300);

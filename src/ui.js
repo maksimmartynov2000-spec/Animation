@@ -5144,7 +5144,7 @@
     };
     if (!segs.some(x => x[0] === which)) which = 'estates';
     const pg = openPage({ title: 'Все карты', cls: 'catalog', body: `<div class="cathead">${head()}</div><div class="seg catseg">${segs.map(([k, l]) => `<button data-seg="${k}" class="${k === which ? 'on' : ''}">${l}</button>`).join('')}</div><div class="catbody">${content(which)}</div>` });
-    const fill = () => {
+    const fill = (gap = 0) => {
       const run = ++fillRun, list = lazy, body = pg.el.querySelector('.catbody'), ph = [...body.querySelectorAll('.lz')];
       const put = (e) => { const x = list[+e.dataset.lz]; e.outerHTML = pcard(x[0], x[1], { full: true }); };
       const step = () => {
@@ -5156,9 +5156,9 @@
         do { const e = ph.shift(); if (!e) return; put(e); } while (performance.now() - t0 < 5);
         if (ph.length) requestAnimationFrame(step);
       };
-      if (ph.length) setTimeout(() => requestAnimationFrame(step), 340); // страница уже выехала
+      if (ph.length) setTimeout(() => requestAnimationFrame(step), gap);
     };
-    fill();
+    fill(340); // сначала страница выедет
     const redraw = () => { pg.el.querySelector('.cathead').innerHTML = head(); pg.el.querySelector('.catbody').innerHTML = content(which); fill(); };
     pg.el.addEventListener('click', (e) => {
       const f = e.target.closest('[data-cf]'), m = e.target.closest('[data-cm]'), b = e.target.closest('[data-seg]');
