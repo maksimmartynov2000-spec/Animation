@@ -109,7 +109,7 @@ body[data-view="game"] #bar, body[data-view="game"] #tabbar { display: none !imp
 .d-trade { background: var(--d-trade) !important; } .d-sci { background: var(--d-sci) !important; } .d-war { background: var(--d-war) !important; } .d-int { background: var(--d-int) !important; } .d-faith { background: var(--d-faith) !important; }
 /* несколько соперников: плашки в ряд, нажатая — её стол показан ниже */
 .pbar.multi { gap: 6px; }
-.ochips { display: flex; gap: 6px; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.ochips { display: flex; gap: 6px; min-width: 0; flex: 1; overflow-x: auto; scrollbar-width: none; margin: -5px 0 -5px -5px; padding: 5px 0 5px 5px; } /* 12: поля — метке первого игрока и полоске хода: ряд прокручивается и обрезал их */
 .ochips::-webkit-scrollbar { display: none; }
 .board .ochip { position: relative; display: flex; align-items: center; gap: 5px; height: 40px; padding: 0 8px 0 3px; border-radius: 12px; background: var(--chipc); box-shadow: inset 0 0 0 1px transparent; flex: none; font-weight: 700; }
 .ochip img.cr { width: 30px; height: 30px; border-radius: 8px; }
@@ -430,7 +430,7 @@ body.staging .cmid, body.staging .cfoot { opacity: .12; transition: opacity .2s 
 /* кубики посреди стола: без затемнения, итог — в середине стола */
 body[data-view="game"] .dstage::before { display: none; }
 body[data-view="game"] .dstage .ds-res { display: none; }
-body[data-view="game"] #toasts { top: var(--t-top, 60px); /* 11.35: под планкой соперника — раньше закрывали его золото и кнопку меню */ bottom: auto; left: var(--c-left, 0px); right: auto; width: var(--c-w, 100%); box-sizing: border-box; z-index: 31; }
+body[data-view="game"] #toasts { top: auto; bottom: calc(100% - var(--c-top, 30vh) - var(--c-h, 30vh) + 4px); /* 12: внизу середины стола — планка и владения соперника открыты (11.35: лежали на его плитках) */ left: var(--c-left, 0px); right: auto; width: var(--c-w, 100%); box-sizing: border-box; z-index: 31; }
 body[data-view="game"] #toasts { gap: 4px; padding: 0 10px; }
 body[data-view="game"] .toast { background: rgba(16, 13, 8, .95); color: var(--txt); box-shadow: 0 0 0 1px var(--well-line), 0 10px 22px rgba(0, 0, 0, .45); font-size: 12.5px; line-height: 1.3; padding: 7px 11px 0; border: 0 solid transparent; border-bottom-width: 7px; /* низ — рамкой, а не отступом: в отступе видна верхушка обрезанной строки */ border-radius: 11px; max-width: min(460px, 100%); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .flycoin { z-index: 90; }
@@ -494,6 +494,7 @@ span.buyb { opacity: .85; }
 .coachw .tsum .ts-h { display: flex; align-items: center; gap: 8px; }
 .coachw .tsum .sgi { width: 26px; height: 26px; border-radius: 7px; }
 body[data-view="game"] .toast { pointer-events: none; }
+body[data-view="game"] #toasts .toast.tap { pointer-events: auto; }
 .board .cfeed { cursor: pointer; }
 .board .hcard:focus-visible, .board .tile:focus-visible, .board .sq:focus-visible, .board .primary:focus-visible, .board .tdie-w:focus-visible, .board .mcard:focus-visible, .board .buyb:focus-visible { outline: 2.5px solid #fff; outline-offset: 2px; }
 
@@ -511,6 +512,12 @@ body[data-view="game"] .toast { pointer-events: none; }
 .sy1 .ic { width: 17px; height: 17px; vertical-align: 0; }
 .sy1.no { opacity: .5; }
 .cardpops .cpop.many .cp-c { filter: drop-shadow(5px -4px 0 rgba(245, 236, 214, .55)) drop-shadow(10px -8px 0 rgba(245, 236, 214, .28)) drop-shadow(0 10px 14px rgba(0, 0, 0, .5)); }
+.dbody.roomy .mcard { aspect-ratio: auto; height: calc(var(--mw) * var(--mar, 1.4)); } /* 12: большой экран, рядов мало — карты выше и крупнее */
+.dbody.roomy .mcard .art { height: 54%; }
+.dbody.roomy .mcard .ft.fxm:not(.w1):not(.w2) { font-size: 1.25em; }
+.dbody.roomy .mcard .ft.fxm { padding-bottom: .55em; }
+.dbody.roomy .buyb { height: 36px; }
+.dbody.roomy .buyb b { font-size: 15px; }
 .dbody.dense { gap: 8px; padding-top: 6px; }
 .dbody.dense .drow { gap: 4px; }
 .dbody.dense .mcard { aspect-ratio: 86 / 104; }
@@ -564,7 +571,6 @@ body[data-view="game"] .coachw { z-index: 9; }
 .hovcard .pcw { width: 100%; display: block; }
 @keyframes hovin { from { opacity: 0; transform: scale(.95); } }
 @media (prefers-reduced-motion: reduce) { .hovcard { animation: none; } }
-body[data-view="game"].coaching #toasts { top: auto; bottom: calc(100% - var(--c-top, 30vh) - var(--c-h, 30vh) + 4px); }
 
 /* ---------- купленная карта летит на своё место ---------- */
 .flyl { position: absolute; inset: 0; pointer-events: none; z-index: 12; overflow: visible; grid-area: 1 / 1 / -1 / -1; }

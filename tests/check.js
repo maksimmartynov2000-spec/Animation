@@ -1,6 +1,6 @@
 // Проверка перед PR одной командой: сборка, движок и основные браузерные тесты, в конце один итог.
 // 11.35: тесты идут по три сразу; те, что меряют плавность (SOLO), — потом и по одному. Упал в общем прогоне — повтор в одиночку, решает он.
-//   npm run check                — всё (около 12 минут; JOBS=1 — по одному, как раньше)
+//   npm run check                — всё (около 16 минут; JOBS=1 — по одному, как раньше)
 //   npm run check -- quick       — быстрый набор для работы (несколько минут)
 //   npm run check -- info cards  — только названные тесты (имя файла без .js; «buy:mini» — с устройством)
 // Полные логи — в .work/check/<тест>.log. Код выхода 1, если что-то упало.
@@ -34,6 +34,7 @@ const FULL = [
   ['prov', 'prov.js', []], // 11.6: бонус провинции — полоска над своим рядом, плитки по провинциям, правила, карты провинций
   ['trunc:i15', 'trunc.js', ['i15']], ['trunc:mini', 'trunc.js', ['mini']], // 11.25: надписи не обрезаются — обход экранов игры на iPhone 15 и iPad mini
   ['standalone', 'standalone.js', []],
+  ['polish:i15', 'polish.js', ['i15']], ['polish:land', 'polish.js', ['land']], ['polish:mini', 'polish.js', ['mini']], ['polish:mac', 'polish.js', ['mac']], // 12: сообщения не на владениях, метка первого игрока, выравнивание, сцена победы
   ['monkey', 'monkey.js', ['games=1', 'turns=100'], 500],
 ];
 const QUICK = ['info', 'cards', 'cardfit', 'print', 'buy:i15', 'wand:i15', 'plots:i15', 'hact:i15', 'prov', 'anom', 'cset', 'handplay', 'prefs', 'badn:i15', 'save', 'curses', 'sins', 'rituals', 'hints', 'houses', 'upkeep', 'split', 'standalone'];
