@@ -393,3 +393,14 @@ body.perf-flat .board *, body.perf-flat .board *::before, body.perf-flat .board 
 /* 12: заголовки и примечания прямо на странице стоят по центру вместе с содержимым — свой margin обнулял поля, на iPad и компьютере они прижимались к левому краю */
 .page-body > :is(h2.lbl, .res-h, .aidnote) { margin-left: auto; margin-right: auto; }
 .aidnote { font-size: 13px; }
+
+/* 13: прогресс в облаке — строка на главном экране, окно с личным кодом (разметка окна — cloud.js), выбор партии */
+.cl-row { width: 100%; text-align: left; min-height: 58px; padding-block: 8px; } .cl-row b { display: block; font-weight: 700; } .cl-row small { display: block; font-size: 13px; line-height: 1.3; color: var(--muted); font-weight: 500; } .cl-row.warn small { color: var(--accent); }
+.cl { display: grid; gap: 8px; } .cl h4 { margin: 0; font: 700 16px/1.2 var(--font-body); } .cl p { margin: 0; line-height: 1.4; }
+.cl-f { display: flex; gap: 8px; } .cl .cl-in { flex: 1 1 auto; width: 100%; min-width: 0; min-height: 48px; padding: 0 14px; font: 600 18px/1 var(--font-body); text-transform: uppercase; letter-spacing: .06em; } .cl .cl-in:focus { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.cl-in::placeholder { color: var(--muted); opacity: .65; } .cl-f .btn { flex: none; min-height: 48px; } .cl-f.ask { flex-wrap: wrap; } .cl-f.ask .cl-in, .cl-f.ask .btn { flex: 1 0 100%; }
+.cl .cl-msg { color: var(--muted); min-height: 1.4em; } .cl .cl-msg.bad { color: #ffb1a3; }
+.cl-st { display: flex; align-items: center; gap: 10px; font-weight: 600; } .cl-st .ic { flex: none; width: 30px; height: 30px; } .cl-st.bad { color: #ffb1a3; } .cl-st small { display: block; font-weight: 400; color: var(--muted); }
+.cl-c { white-space: nowrap; letter-spacing: .04em; font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text; } .cl-c.big { font-size: 27px; font-weight: 700; letter-spacing: .08em; }
+.cl-b { display: flex; flex-wrap: wrap; gap: 8px; } .cl-s { display: flex; flex-wrap: wrap; gap: 0 14px; } .cl-s button { min-height: 44px; padding: 0 2px; border: 0; background: none; font: 500 15px/1.2 var(--font-body); color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.cl-what { font-size: 13px; margin: 0; } .cla-cr { width: 40px; height: 40px; border-radius: 10px; display: block; }

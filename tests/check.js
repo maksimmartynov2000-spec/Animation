@@ -34,6 +34,7 @@ const FULL = [
   ['prov', 'prov.js', []], // 11.6: бонус провинции — полоска над своим рядом, плитки по провинциям, правила, карты провинций
   ['trunc:i15', 'trunc.js', ['i15']], ['trunc:mini', 'trunc.js', ['mini']], // 11.25: надписи не обрезаются — обход экранов игры на iPhone 15 и iPad mini
   ['standalone', 'standalone.js', []],
+  ['cloud', 'cloud.js', []], // 13: прогресс в облаке — два устройства на подставном сервере
   ['polish:i15', 'polish.js', ['i15']], ['polish:land', 'polish.js', ['land']], ['polish:mini', 'polish.js', ['mini']], ['polish:mac', 'polish.js', ['mac']], // 12: сообщения не на владениях, метка первого игрока, выравнивание, сцена победы
   ['monkey', 'monkey.js', ['games=1', 'turns=100'], 500],
 ];
