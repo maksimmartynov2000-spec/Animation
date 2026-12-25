@@ -61,7 +61,7 @@
   // замысел: значок по условию — 🎲 бросок, 🏷️ покупка; подготовка — ⏳
   const plotG = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? 'dice' : 'tag') : 'plot');
   const plotIco = (c) => (c.plot === 'on' ? (c.pon && (c.pon.dice || c.pon.sum) ? '🎲' : '🏷️') : '⏳');
-  const VERSION = '12'; // Полировка: сообщения не закрывают владения соперника, крупнее карты рынка на большом экране и плитки в начале партии, «Все карты» открываются сразу, корона в сцене победы, короткие карточки Домов с «Подробнее», заставку можно пропустить сразу после загрузки, на «Быстро» одинаковые карты соперника — одной группой. Номер версии — целое число. Было 11.35: Новый вид карт (местность, свет, объёмная фигура — artfx.js), тронный зал на главном экране (hall.js), свои значки вместо эмодзи; обновления скачиваются в фоне и включаются вне партии; 5 рисунков заменены; убраны неиспользуемые рисунки и скрипты. Было 11.34: Карта Дома Волка: строка «+2⚔️ в начале хода» подписана «боевой клич» — на неё ссылается строка «с великими лордами». Было 11.33: Полная + Длинная вдвоём: Дома 35,8–65,9% → 45–55% — у 8 Домов великие лорды дешевле или дороже, у Волков и Роз свойства «с великими лордами», Сове +6🪙 за замысел (было +4). Было 11.32: «Похоть»: в сбросе соперника 12 карт и больше (было 6) — Змеи с «Грехами» 60→55%, Львы 41,5→50%. Было 11.31: Совы с «Замыслами»: сработавший замысел или подготовка — ещё +4🪙 (Сова 37% → 48%). Было 11.30: Проверка печатного набора перед печатью: тексты карт (осада, «самая старая», шпионы, грехи), рисунки (Гадалка, Камергер, Пекарня), плашка яруса вассалов; баланс: бот откладывает замысел, только если он ценнее розыгрыша (Сова в «Замыслах» 32→43%); числа на картах не менялись. Было 11.29: Шесть разных заставок (Корона, Дома, Кости, Указ, Ночь, Год): каждый запуск — случайная, но не та, что в прошлый раз; только transform/opacity. Было 11.28: Рубашки: обе надписи читаются в одну сторону. Заставка при запуске (15 с, под ней заранее готовятся рисунки и шрифты; держится до конца подготовки; когда всё готово — «Коснитесь, чтобы начать»; при «меньше движения» — без анимаций). Было 11.27: Бароны и герцоги снова лорды и великие лорды (рубашки и значки поменялись местами: великие — корона, лорды — шлем), «Наушник» → «Осведомитель», новая Похоть (любовное зелье), рубашки открытий: малые — оливковая с лупой, большие — медная с компасом. Было 11.26: Беды — ровно 3 копии каждой (в игре, правилах и печати), выбора «по 1/2/3» больше нет; печатный набор — два PDF (A4 и A3). Было 11.25: Качество рисунков и надписей (печать и игра): около 70 слабых рисунков заменено, у каждой аномалии и малого открытия — свой, повторов нет; окно рисунка гибкое — фигура видна целиком; значки вместо эмодзи; памятки переписаны; вычитка текстов карт; типографика (предлоги, числа и тире не висят) — на картах, в памятке, правилах и каталоге; названия на плитках не обрезаются; окно беды по сопернику — что стало с ним; лимит index.html 3 МБ
+  const VERSION = '13'; // Прогресс в облаке по личному коду: незаконченная партия против ботов и свои наборы карт — на всех устройствах (cloud.js, cloud-own.js). Было 12: Полировка: сообщения не закрывают владения соперника, крупнее карты рынка на большом экране и плитки в начале партии, «Все карты» открываются сразу, корона в сцене победы, короткие карточки Домов с «Подробнее», заставку можно пропустить сразу после загрузки, на «Быстро» одинаковые карты соперника — одной группой. Номер версии — целое число. Было 11.35: Новый вид карт (местность, свет, объёмная фигура — artfx.js), тронный зал на главном экране (hall.js), свои значки вместо эмодзи; обновления скачиваются в фоне и включаются вне партии; 5 рисунков заменены; убраны неиспользуемые рисунки и скрипты. Было 11.34: Карта Дома Волка: строка «+2⚔️ в начале хода» подписана «боевой клич» — на неё ссылается строка «с великими лордами». Было 11.33: Полная + Длинная вдвоём: Дома 35,8–65,9% → 45–55% — у 8 Домов великие лорды дешевле или дороже, у Волков и Роз свойства «с великими лордами», Сове +6🪙 за замысел (было +4). Было 11.32: «Похоть»: в сбросе соперника 12 карт и больше (было 6) — Змеи с «Грехами» 60→55%, Львы 41,5→50%. Было 11.31: Совы с «Замыслами»: сработавший замысел или подготовка — ещё +4🪙 (Сова 37% → 48%). Было 11.30: Проверка печатного набора перед печатью: тексты карт (осада, «самая старая», шпионы, грехи), рисунки (Гадалка, Камергер, Пекарня), плашка яруса вассалов; баланс: бот откладывает замысел, только если он ценнее розыгрыша (Сова в «Замыслах» 32→43%); числа на картах не менялись. Было 11.29: Шесть разных заставок (Корона, Дома, Кости, Указ, Ночь, Год): каждый запуск — случайная, но не та, что в прошлый раз; только transform/opacity. Было 11.28: Рубашки: обе надписи читаются в одну сторону. Заставка при запуске (15 с, под ней заранее готовятся рисунки и шрифты; держится до конца подготовки; когда всё готово — «Коснитесь, чтобы начать»; при «меньше движения» — без анимаций). Было 11.27: Бароны и герцоги снова лорды и великие лорды (рубашки и значки поменялись местами: великие — корона, лорды — шлем), «Наушник» → «Осведомитель», новая Похоть (любовное зелье), рубашки открытий: малые — оливковая с лупой, большие — медная с компасом. Было 11.26: Беды — ровно 3 копии каждой (в игре, правилах и печати), выбора «по 1/2/3» больше нет; печатный набор — два PDF (A4 и A3). Было 11.25: Качество рисунков и надписей (печать и игра): около 70 слабых рисунков заменено, у каждой аномалии и малого открытия — свой, повторов нет; окно рисунка гибкое — фигура видна целиком; значки вместо эмодзи; памятки переписаны; вычитка текстов карт; типографика (предлоги, числа и тире не висят) — на картах, в памятке, правилах и каталоге; названия на плитках не обрезаются; окно беды по сопернику — что стало с ним; лимит index.html 3 МБ
   const TUT_SEED = 140; // базовые правила, Дом Оленя против Дома Змея: первая рука — Подать, Подать, Торговый дом
 
   const app = document.getElementById('app');
@@ -187,15 +187,75 @@
     try { const x = JSON.parse(localStorage.getItem(PREF_KEY) || 'null'); if (x) { if (D.HOUSES[x.house]) setup.house = x.house; if (Array.isArray(x.seats) && x.seats.length) setup.seats = x.seats.filter(s => s && typeof s === 'object').map(s => ({ type: String(s.type), house: D.HOUSES[s.house] ? s.house : 'random' })); else if (x.opps >= 1) setup.seats = Array.from({ length: Math.min(x.opps, R.maxPlayers - 1) }, () => ({ type: 'bot', house: 'random' })); if (x.speed) speed = x.speed; if (Array.isArray(x.mods)) { if (!x.v3) { /* настройки v1: «Полная» → «Полная», остальное → «Базовая» */ setup.mods = (x.mods.includes('foreign') && x.mods.includes('sieges') ? D.PRESETS.full : D.PRESETS.basic).modules.slice(); } else setup.mods = x.mods.flatMap(k => (k === 'conflict' ? ['sieges', 'spy', 'bad', 'holds'] : k === 'faith' && !x.oldFaith ? ['sins'] : D.modMembers(k))).filter(k => D.MODULE_KEYS.includes(k) && !(D.MODULES[k] || {}).hidden || ['lords', 'great', 'sieges', 'spy', 'plots', 'seats'].includes(k) || (x.oldFaith && k === 'faith')); if (!x.v25) { /* v10.25: «Вражда» разделена на четыре модуля — где был шпионаж, будут и Беды; где осады или шпионаж — и Твердыни: партия прежняя */ if (setup.mods.includes('spy') && !setup.mods.includes('bad')) setup.mods.push('bad'); if ((setup.mods.includes('sieges') || setup.mods.includes('spy')) && !setup.mods.includes('holds')) setup.mods.push('holds'); } } pauseBots = x.v10 ? x.pause === true : false; if (x.hint === false) hintOn = false; if (E.SKILL_NAMES && E.SKILL_NAMES[x.skill]) setup.skill = x.skill; if (x.sound === false) sound = false; if (x.music === false) music = false; if (x.sfxVol >= 0 && x.sfxVol <= 100) sfxVol = +x.sfxVol; if (x.musVol >= 0 && x.musVol <= 100) musVol = +x.musVol; if (x.coins === false) manualCoins = false; if (x.rowTap === false) rowTap = false; } } catch (e) { /* хранилище недоступно */ }
     fixSetup();
     // сохранение старой версии правил (v1) с новым движком несовместимо — забываем его
-    try { const g = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (g && g.S) { const x = JSON.parse(g.S); if (x.v === 2 && saveFits(x)) savedGame = g; else { saveGone = x.v === 2; localStorage.removeItem(SAVE_KEY); } } } catch (e) { try { localStorage.removeItem(SAVE_KEY); } catch (e2) { /* нет доступа */ } }
+    try { const g = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (g && g.S) { const x = JSON.parse(g.S); if (x.v === 2 && saveFits(x)) { savedGame = g; savedId = cloud.idOf(x); } else { saveGone = x.v === 2; localStorage.removeItem(SAVE_KEY); } } } catch (e) { try { localStorage.removeItem(SAVE_KEY); } catch (e2) { /* нет доступа */ } }
   }
   function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify({ v2: 1, v3: 1, v25: 1, house: setup.house, opps: setup.seats.length, seats: setup.seats, speed, mods: setup.mods, skill: setup.skill, v10: 1, pause: pauseBots, hint: hintOn, sound, music, sfxVol, musVol, coins: manualCoins, rowTap })); } catch (e) { /* ignore */ } }
   function saveSafe() {
     if (!S || guest()) return; // гость партию не хранит — она у хозяина
     lastSafe = JSON.stringify(S);
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ S: lastSafe, ME, WATCH })); } catch (e) { /* ignore */ }
+    // 13: t — когда в партии ходили последней; партию просто открыли — время прежнее
+    const id = cloud.idOf(S), moved = resumeT === null; lastT = moved ? (id ? cloud.stamp() : Date.now()) : resumeT; resumeT = null;
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ S: lastSafe, ME, WATCH, t: lastT })); } catch (e) { /* ignore */ }
+    const prev = savedId; if (id) savedId = id;
+    cloud.saved(S, prev, lastT, moved);
   }
-  function clearSave() { lastSafe = null; savedGame = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } }
+  function clearSave() {
+    let g = S; if (!g && savedGame) try { g = JSON.parse(savedGame.S); } catch (e) { /* испорчено */ }
+    const id = g ? cloud.idOf(g) : ''; lastSafe = null; savedGame = null; try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ }
+    if (id && id === savedId) { savedId = ''; cloud.ended(g); }
+  }
+  // ---------- 13: прогресс в облаке по личному коду (общее — cloud.js, что хранить и как объединять — cloud-own.js) ----------
+  // Без кода игра в сеть за этим не ходит. Партия на столе облаком не меняется: новое берём на главном экране.
+  const CLOUD_KEY = { cloud: 'pretendenty-cloud-v1', dev: 'pretendenty-cloud-dev-v1', marks: 'pretendenty-cloud-marks-v1' };
+  let lastT = 0, resumeT = null, savedId = '', cloudPtr = false, cloudLate = false;
+  const cloud = cloudGame({
+    get(k, def) { try { const x = JSON.parse(localStorage.getItem(CLOUD_KEY[k]) || 'null'); return x === null ? def : x; } catch (e) { return def; } },
+    set(k, v) { try { localStorage.setItem(CLOUD_KEY[k], JSON.stringify(v)); } catch (e) { /* нет места */ } },
+    del(k) { try { localStorage.removeItem(CLOUD_KEY[k]); } catch (e) { /* нет доступа */ } },
+    save() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } },
+    put(g) {
+      try { if (g) localStorage.setItem(SAVE_KEY, JSON.stringify(g)); else localStorage.removeItem(SAVE_KEY); } catch (e) { return false; }
+      savedGame = g; saveGone = false; savedId = g ? cloud.idOf(JSON.parse(g.S)) : ''; return true;
+    },
+    open: () => !!S || !!NETG,
+    fits(x) { try { return x.v === 2 && saveFits(x); } catch (e) { return false; } },
+    sets: () => csets.sets,
+    putSets(list) {
+      const was = csets.sets, use = csets.use; csets.sets = list; if (!csById(use)) csets.use = null;
+      try { localStorage.setItem(CS_KEY, JSON.stringify(csets)); } catch (e) { csets.sets = was; csets.use = use; return false; }
+      csSigs(); return true;
+    },
+    setsOpen: () => !!csetEdit || csSim || !!document.querySelector('.page.cset:not(.out)'),
+    clean(x) { try { const c = CSET.importText(JSON.stringify({ v: 1, name: x.name, court: x.court, estate: x.estate, ban: x.ban })); return c; } catch (e) { return null; } },
+    bots: () => !!S && S.winner === null && !!S.players[S.cur] && !!S.players[S.cur].isBot,
+    fresh: () => cloudFresh(), state: () => setTimeout(cloudRow, 0)
+  });
+  // на главном экране появилось новое; палец на экране — после касания, чтобы кнопка из-под него не ушла
+  function cloudFresh() { if (S || NETG || view !== 'home') return; if (cloudPtr) { cloudLate = true; return; } cloudLate = false; schedule(); }
+  for (const [ev, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) document.addEventListener(ev, () => { cloudPtr = on; if (!on && cloudLate) setTimeout(cloudFresh, 80); }, true);
+  // после ошибки, которая сама не пройдёт, запись перечитать: иначе строка скажет «Сохранено» по старой
+  const cloudSync = () => cloud.sync({ read: cloud.on() && cloud.state[1] === 'bad' ? 1 : 0 });
+  const cloudLine = () => (!cloud.on() ? 'по личному коду — на всех устройствах' : cloud.ask ? 'выберите, какую партию продолжить' : CLOUD_TXT[cloud.state[0]]);
+  function cloudRow() { const b = app && app.querySelector('.cl-row'); if (!b) return; b.querySelector('small').textContent = cloudLine(); b.classList.toggle('warn', cloud.on() && (cloud.state[1] === 'bad' || !!cloud.ask)); }
+  function showCloud() {
+    const sh = openSheet({ title: 'Прогресс в облаке', body: '<div class="cl"></div><p class="muted cl-what">В облаке — незаконченная партия на этом устройстве и ваши наборы карт. Партии по сети, имена игроков и настройки в облако не уходят.</p>' });
+    cloudBox(sh.el.querySelector('.cl'), cloud, { ico: gico('cloud'), done: (inn) => {
+      const g = cloud.got; sh.close(); schedule();
+      if (inn && cloud.ask) { cloudAsk(); return; }
+      toast(!inn ? 'Код отключён. Прогресс остался на устройстве.' : g && g.any ? 'Прогресс из облака загружен' : 'Готово: прогресс сохраняется в облаке', 3200);
+    } });
+  }
+  // первый вход, а партии на устройстве и в облаке разные — решает игрок
+  function cloudAsk(then) {
+    const a = cloud.ask; if (!a) { if (then) then(); return; }
+    const when = (t) => (t ? new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'сохранена раньше');
+    const row = (k, x, where) => { const p = x.S.players[x.me] || x.S.players[0], h = D.HOUSES[p.house] ? p.house : 'deer', n = x.S.players.length - 1; return `<button class="opt" data-cla="${k}"><span class="big"><img class="cla-cr" src="${IMG(`icons/h_${h}.svg`)}" alt=""></span><span><b>${where}</b><br><span class="muted">${x.w ? 'партия ботов' : esc(D.HOUSES[h].short)} · круг ${+x.S.round || 1} · ${n} ${D.plural(n, 'соперник', 'соперника', 'соперников')}<br>${when(x.t)}</span></span><span class="r">›</span></button>`; };
+    const sh = openSheet({ title: 'Какую партию продолжить?', body: `<p class="muted">Останется одна — на всех ваших устройствах. Другая не сохранится.</p><div class="optlist">${row('here', a.here, 'С этого устройства')}${row('there', a.there, 'Из облака')}</div>` });
+    sh.el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cla]'); if (!b) return; const ok = cloud.choose(b.dataset.cla === 'there'); sh.close(); schedule();
+      if (!ok) toast(CLOUD_TXT.full, 4200); else if (then) then(); else toast('Готово: партия сохраняется в облаке', 3200);
+    });
+  }
 
   // ---------- связь с движком ----------
   const BASE = { start: 420, play: 460, roll: 760, build: 820, buy: 520, siege: 1100 };
@@ -3706,6 +3766,7 @@
         <button class="ht" data-act="cset"><span class="hti">${gico('tools')}</span><span>Конструктор</span></button>
         <button class="ht" data-act="settings"><span class="hti">${gico('gear')}</span><span>Настройки</span></button>
       </nav>
+      ${NETOK ? `<nav class="list" aria-label="Облако"><button class="li cl-row${cloud.on() && (cloud.state[1] === 'bad' || cloud.ask) ? ' warn' : ''}" data-act="cloud">${gico('cloud')}<span><b>Прогресс в облаке</b><small>${cloudLine()}</small></span><i aria-hidden="true">›</i></button></nav>` : ''}
       ${LINKS.tutorial || LINKS.catalog ? `<nav class="list" aria-label="Ссылки">${LINKS.tutorial ? `<a class="li" href="${LINKS.tutorial}" target="_blank" rel="noopener">${gico('cap')}<span>Учебник</span><i aria-hidden="true">↗</i></a>` : ''}${LINKS.catalog ? `<a class="li" href="${LINKS.catalog}" target="_blank" rel="noopener">${gico('banner')}<span>Каталог карт</span><i aria-hidden="true">↗</i></a>` : ''}</nav>` : ''}
       <p class="foot">версия ${VERSION}</p>
     </section>`;
@@ -3831,7 +3892,7 @@
   function resumeGame(saved) {
     runId++;
     closeAllSheets();
-    resetTable();
+    resetTable(); resumeT = saved.t || 0;
     S = JSON.parse(saved.S); ME = saved.ME; WATCH = !!saved.WATCH;
     syncCards(); // 11.8: карты набора, с которым начата партия
     if (S.mod && !('seats' in S.mod)) S.mod.seats = false; // партия начата до модуля «Придворные»
@@ -4236,16 +4297,16 @@
   function goHome(to, keep) {
     if (guest()) { if (!keep || (S && S.winner !== null)) forgetNetSession(); netClose('pause'); }
     else {
-      if (keep && S && S.winner === null && lastSafe) savedGame = { S: lastSafe, ME, WATCH };
+      if (keep && S && S.winner === null && lastSafe) savedGame = { S: lastSafe, ME, WATCH, t: lastT };
       else if (!keep) clearSave();
       if (NETG) netClose(keep && S && S.winner === null ? 'pause' : 'end');
     }
     Music.stop();
     stgKill(); popQ.splice(0); selCard = null; drawer = null;
     runId++; S = null; endTurnResolve = null; adjustReq = null; nextReq = null; busy = false; coverReq = null;
-    view = to;
+    view = to; resumeT = null;
     closeAllSheets(); closeAllPages();
-    schedule();
+    schedule(); cloudSync(); // 13: партия больше не на столе — можно взять новое из облака
   }
   // ---------- настройки ----------
   function settingsHtml() {
@@ -4690,7 +4751,18 @@
   // ---------- 11.8: конструктор карт ----------
   // Наборы правок хранятся на устройстве; выбранный набор («Играть с этим набором») едет в новую партию целиком (S.cset):
   // сохранение и гость сетевой партии видят те же карты. Пока открыт набор — карты игры показываются с его правками.
-  function csSave() { try { localStorage.setItem(CS_KEY, JSON.stringify(csets)); } catch (e) { toast('Не получилось сохранить набор: память устройства недоступна'); } }
+  // 13: набор поменялся — запомнить, когда (at); пропал — отметить, что удалён: в облаке остаётся изменённый последним, удалённый не возвращается
+  let csSig = {};
+  const csOf = (s) => JSON.stringify([s.name, s.court, s.estate, s.ban]);
+  function csSigs() { csSig = Object.fromEntries(csets.sets.map(s => [s.id, [csOf(s), s.at || 0]])); }
+  csSigs();
+  function csSave() {
+    const now = csets.sets.map(s => s.id); let ch = false;
+    for (const s of csets.sets) { const q = csSig[s.id]; if (!q) { ch = true; continue; } if (q[0] !== csOf(s)) { s.at = Math.max(Date.now(), q[1] + 1); ch = true; } }
+    for (const id in csSig) if (!now.includes(id)) { cloud.setGone(id, csSig[id][1]); ch = true; }
+    csSigs(); if (ch) { cloud.touch(); cloud.save(); }
+    try { localStorage.setItem(CS_KEY, JSON.stringify(csets)); } catch (e) { toast('Не получилось сохранить набор: память устройства недоступна'); }
+  }
   const csById = (id) => csets.sets.find(s => s.id === id) || null;
   const csUse = () => csById(csets.use);
   const csGame = (s) => (s ? { v: 1, name: s.name, court: s.court || {}, estate: s.estate || {}, ban: s.ban || {} } : null);
@@ -4707,7 +4779,7 @@
   const csNoOff = (kind, id) => { const b = CSET.base(kind, id); return !b || (kind === 'court' && (b.start || b.sig)) || (kind === 'estate' && b.house) || (kind === 'ban' && b.heir); };
 
   function showCsets() {
-    const pg = openPage({ title: '🛠 Конструктор карт', cls: 'cset', body: '', onClose: () => { csetEdit = null; syncCards(); } });
+    const pg = openPage({ title: '🛠 Конструктор карт', cls: 'cset', body: '', onClose: () => { csetEdit = null; syncCards(); setTimeout(cloudSync, 600); } });
     const draw = () => {
       const ss = csets.sets;
       pg.body.innerHTML = `<p class="cs-intro">Свои числа, эффекты и новые карты двора, владений и знамён. Набор выбирается в «Новая партия»;
@@ -6007,7 +6079,8 @@
       case 'cover-ok': if (coverReq) { const c = coverReq; coverReq = null; ME = c.p; selCard = null; drawer = null; oppFocus = null; closeAllSheets(); closeAllPages(); toastRoot.innerHTML = ''; c.res(); schedule(); } break;
       case 'tut-ok': if (S && S.tut) { const id = el.dataset.id; if (!S.tut.seen.includes(id)) S.tut.seen.push(id); S.tut.q = S.tut.q.filter(x => x.id !== id); saveSafe(); schedule(); } break;
       case 'tut-off': if (S && S.tut) { S.tut.off = true; saveSafe(); toast('Подсказки выключены. Включить снова можно в меню ☰.', 3600); schedule(); } break;
-      case 'continue': if (savedGame) { closeAllPages(); resumeGame(savedGame); } break;
+      case 'continue': if (savedGame) { if (cloud.ask) { cloudAsk(() => { if (savedGame) { closeAllPages(); resumeGame(savedGame); } }); break; } closeAllPages(); resumeGame(savedGame); } break;
+      case 'cloud': showCloud(); break;
       case 'rules': showRules(); break;
       case 'aid': showAid(); break;
       case 'catalog': showCatalog(); break;
@@ -6192,8 +6265,9 @@
     splashKill(); // ошибка запуска не должна прятаться под заставкой
     try { console.error(e); } catch (x) { /* консоли нет */ }
     const msg = String((e && (e.message || e)) || 'неизвестная ошибка').replace(/[<>&]/g, '');
+    let coded = false; try { coded = !!(JSON.parse(localStorage.getItem('pretendenty-cloud-v1') || '{}') || {}).code; } catch (x) { /* нет доступа */ }
     const box = app || document.body;
-    box.innerHTML = `<div style="max-width:420px;margin:60px auto;padding:20px;border-radius:14px;background:#f3ead6;color:#241d14;font:15px/1.45 system-ui"><b style="font-size:18px">Не удалось открыть игру</b><p>Скорее всего, мешают настройки или сохранённая партия из прошлой версии.</p><p style="font-size:12px;color:#6c5a3a">${msg}</p><button id="boot-reset" style="padding:10px 14px;border-radius:10px;border:0;background:#c99227;color:#fff;font-weight:700">Сбросить сохранения и открыть заново</button></div>`;
+    box.innerHTML = `<div style="max-width:420px;margin:60px auto;padding:20px;border-radius:14px;background:#f3ead6;color:#241d14;font:15px/1.45 system-ui"><b style="font-size:18px">Не удалось открыть игру</b><p>Скорее всего, мешают настройки или сохранённая партия из прошлой версии.</p>${coded ? '<p>Личный код подключён: сброс сотрёт партию и настройки на этом устройстве, но не в облаке — партия вернётся оттуда. Чтобы этого не было, отключите код: «Прогресс в облаке» на главном экране.</p>' : ''}<p style="font-size:12px;color:#6c5a3a">${msg}</p><button id="boot-reset" style="padding:10px 14px;border-radius:10px;border:0;background:#c99227;color:#fff;font-weight:700">Сбросить сохранения и открыть заново</button></div>`;
     const b = document.getElementById('boot-reset');
     if (b) b.onclick = () => { try { for (const k of [SAVE_KEY, PREF_KEY, NET_KEY]) localStorage.removeItem(k); } catch (x) { /* нет доступа */ } location.reload(); };
   }
@@ -6328,14 +6402,15 @@
     Sfx.set(sound); Music.set(music); Sfx.vol(sfxVol / 100); Music.vol(musVol / 100);
     applyTheme();
     splash();
-    if (data && data.save) { let fits = false; try { fits = saveFits(JSON.parse(data.save)); } catch (e) { /* испорчено */ } if (fits) { savedGame = { S: data.save, ME: data.ME, WATCH: data.WATCH }; resumeGame(savedGame); return; } saveGone = true; }
+    if (data && data.save) { let fits = false; try { fits = saveFits(JSON.parse(data.save)); } catch (e) { /* испорчено */ } if (fits) { savedGame = { S: data.save, ME: data.ME, WATCH: data.WATCH, t: data.t }; resumeGame(savedGame); return; } saveGone = true; }
     render();
+    if (NETOK) cloud.start();
     if (saveGone) setTimeout(() => toast('Незаконченная партия была из прошлой версии игры — начните новую', 4200), 1200);
   }
-  try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => ({ save: S && S.winner === null ? lastSafe : null, ME, WATCH })); } catch (e) { /* нет хука */ }
+  try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => ({ save: S && S.winner === null ? lastSafe : null, ME, WATCH, t: lastT })); } catch (e) { /* нет хука */ }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
-  window.__VD = { nm: { fit: NM_FIT, shy: NM_SHY }, tile: (kind, id) => mcard(kind, id), fitBar: () => { barFitHtml = null; fitMyBar(app.querySelector('.board > .pbar.own')); }, wifi: { get net() { return wifiNet(); }, get on() { return wifiNet() ? NETG.room.online : 0; }, drop: () => { if (wifiNet() && NETG.room.link) NETG.room.link.close(); }, relink: () => wifiRelink(), qr: (t) => qrSvg(t), read: (img) => qrRead(img) }, perf: { get test() { return !!perfTest; }, get log() { return perfLog; }, get paused() { return paused; }, get sound() { return sound; } }, upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get ready() { return updReady; }, get loading() { return updLoading; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
+  window.__VD = { cloud, cloudAsk, get saved() { return savedGame; }, csets: () => csets, csSave: () => csSave(), saveSafe: () => saveSafe(), nm: { fit: NM_FIT, shy: NM_SHY }, tile: (kind, id) => mcard(kind, id), fitBar: () => { barFitHtml = null; fitMyBar(app.querySelector('.board > .pbar.own')); }, wifi: { get net() { return wifiNet(); }, get on() { return wifiNet() ? NETG.room.online : 0; }, drop: () => { if (wifiNet() && NETG.room.link) NETG.room.link.close(); }, relink: () => wifiRelink(), qr: (t) => qrSvg(t), read: (img) => qrRead(img) }, perf: { get test() { return !!perfTest; }, get log() { return perfLog; }, get paused() { return paused; }, get sound() { return sound; } }, upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get ready() { return updReady; }, get loading() { return updLoading; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
     get cover() { return coverReq ? { p: coverReq.p, why: coverReq.why } : null; }, get busy() { return busy; },
     get net() { return NETG ? { rtt: NETG.rtt != null ? NETG.rtt : null, role: NETG.role, code: NETG.code, started: !!NETG.started, n: NETG.n, joined: !!NETG.joined, online: NETG.room ? NETG.room.online : 0, pending: !!NETG.pending, turn: NETG.role === 'host' ? (NETG.turn ? NETG.turn.pi : null) : (NETG.w ? NETG.w.turn : null), asks: NETG.role === 'host' ? NETG.asks.size : NETG.asksOpen.size, status: NETG.status || '' } : null; } };
 })();
