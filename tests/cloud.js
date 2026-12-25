@@ -53,8 +53,8 @@ const DEV = { i15: [393, 852], land: [852, 393], mini: [744, 1133], mac: [1512, 
     await q.evaluate(() => { __skip(10000); __hide(true); __hide(false); }); await nap(q, 500); let b = await save(q); ok(b && b.id === a.id && b.r === a.r && b.t === a.t, 'вернулись на другом устройстве — та же партия', [a, b]);
     await cont(q); ok((await save(q)).t === a.t, 'просто открыли — время хода прежнее'); ok(/\(вы\)/.test((await q.evaluate(() => __VD.S.players[__VD.ME].name))), 'имена подставлены на месте');
     await turn(q); b = await save(q); ok(b.t > a.t && b.r > a.r, 'ход — время новое'); await home(q); await sync(q);
-    await p.evaluate(() => __hide(false)); await sync(p); ok((await save(p)).t === a.t && await p.evaluate(() => !!__VD.S), 'партия на столе под руками не меняется'); await home(p); await nap(p, 200); ok((await save(p)).r === b.r, 'вышли на главный экран — пришла более поздняя');
-    await cont(p); await win(p); ok(await save(p) === null, 'доиграли: сохранения нет'); await sync(p); let d = rec(S); ok(d.g === null && d.x[a.id] > 0, 'в облаке партии нет, есть отметка', d.x);
+    await p.evaluate(() => __hide(false)); await sync(p); ok((await save(p)).t === a.t && await p.evaluate(() => !!__VD.S), 'партия на столе под руками не меняется'); await p.click('[data-cla="there"]'); await myTurn(p); ok((await save(p)).r === b.r, 'спросили — и взяли более позднюю');
+ await win(p); ok(await save(p) === null, 'доиграли: сохранения нет'); await sync(p); let d = rec(S); ok(d.g === null && d.x[a.id] > 0, 'в облаке партии нет, есть отметка', d.x);
     await sync(q); ok(await save(q) === null && !(await q.isVisible('[data-act="continue"]')), 'на другом устройстве не воскресла'); await sync(q); await sync(p); ok(rec(S).g === null && await save(p) === null, 'и в облако не вернулась');
     await close(p, q);
   }],
@@ -69,8 +69,7 @@ const DEV = { i15: [393, 852], land: [852, 393], mini: [744, 1133], mac: [1512, 
       const S = srv(), p = await dev(S), q = await dev(S, { house: 'owl' }); await login(p, A); await start(p); await home(p); await sync(p); await start(q); await home(q); const a = await save(p), b = await save(q);
       await q.click('[data-act="cloud"]'); await nap(q, 100); await q.fill('.cl-in', A); ok(/добавится/.test(await q.textContent('.cl-msg')), 'сказано, что прогресс добавится'); await q.click('.cl-f button'); await q.waitForSelector('[data-cla]'); await nap(q, 100);
       ok((await save(q)).id === b.id && rec(S).g.s.gid === a.id, 'пока не выбрали — обе целы'); if (process.env.SHOTS && there) await q.screenshot({ path: process.env.SHOTS + '/ask.png' });
-      await q.evaluate(() => document.querySelector('.scrim [data-close]').click()); await nap(q, 300); ok(/выберите/.test(await q.textContent('.cl-row')), 'закрыли вопрос — строка напоминает'); await q.reload(); await nap(q, 400); ok((await save(q)).id === b.id && rec(S).g.s.gid === a.id, 'перезапуск — обе целы');
-      await q.click('[data-act="continue"]'); await q.waitForSelector('[data-cla]'); await q.click(`[data-cla="${there ? 'there' : 'here'}"]`); await myTurn(q); await home(q); await sync(q); await sync(p); const w = there ? a : b;
+      await q.evaluate(() => document.querySelector('.scrim [data-close]').click()); await nap(q, 300); ok(/выберите/.test(await q.textContent('.cl-row')), 'закрыли вопрос — строка напоминает'); await q.click('[data-act="continue"]'); await q.waitForSelector('[data-cla]'); await q.reload(); await q.waitForSelector('[data-cla]'); ok((await save(q)).id === b.id && rec(S).g.s.gid === a.id, 'перезапуск — обе целы, вопрос снова'); await q.click(`[data-cla="${there ? 'there' : 'here'}"]`); await nap(q, 300); await sync(q); await sync(p); const w = there ? a : b;
       ok((await save(q)).id === w.id && (await save(p)).id === w.id && rec(S).g.s.gid === w.id, `выбрали ${there ? 'из облака' : 'здешнюю'} — она на обоих`); await close(p, q);
     }
   }],
@@ -100,6 +99,43 @@ const DEV = { i15: [393, 852], land: [852, 393], mini: [744, 1133], mac: [1512, 
     await p.evaluate(([k, raw]) => localStorage.setItem(k, raw), [SAVE, raw]); await p.evaluate(() => { for (const k of ['pretendenty-pair-v1', 'pretendenty-table-v1', 'velikie-doma-net-v1']) localStorage.setItem(k, JSON.stringify({ code: 'ROOM', name: 'Анна', peer: 'Анна' })); }); await addSet(p, 'sz', 'Мой набор'); await sync(p);
     const t = JSON.stringify(rec(S)); ok(!/Анна|ROOM|КОМНАТА|"nick"|"cid"|"net"|musVol|sfxVol|"speed"/.test(t), 'имён, комнат и настроек в отправленном нет'); ok(rec(S).g.s.players.every(x => !('name' in x)), 'полей с именами нет'); ok(Object.keys(rec(S)).sort().join() === 'c,g,v,x,y', 'в записи только партия, наборы и отметки', Object.keys(rec(S)));
     ok(S.log.every(x => /^[a-z0-9]{8,32}$/.test(x.device)), 'номер устройства случайный'); await close(p);
+  }],
+  ['13. На столе отставшая партия — вопрос, а не потеря', async () => {
+    for (const there of [true, false]) {
+      const S = srv(), p = await dev(S), q = await dev(S, { dev: 'mini' }); await login(p, A); await start(p); await home(p); await sync(p); await login(q, A); await cont(q); const a = await save(q);
+      await cont(p); for (let k = 0; k < 3; k++) await turn(p); await home(p); await sync(p); const b = await save(p); ok(b.r === a.r + 3, 'на айфоне сыграли три хода');
+      await q.evaluate(() => { __skip(10000); __hide(true); __hide(false); }); await q.waitForSelector('[data-cla]'); await nap(q, 100); const txt = await q.textContent('.scrim:not(.out) .sheet');
+      ok(txt.includes('круг ' + a.r) && txt.includes('круг ' + b.r), 'в окне оба круга', txt); ok(await q.evaluate(() => { const s = document.querySelector('.scrim:not(.out)'); s.click(); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); return s.isConnected && !s.classList.contains('out') && !s.querySelector('[data-min],[data-close]'); }), 'без ответа окно не закрыть');
+      await sync(q); ok(rec(S).g.t === b.t && (await save(q)).t === a.t, 'до ответа ничего не меняется'); if (process.env.SHOTS && there) await q.screenshot({ path: process.env.SHOTS + '/table.png' });
+      await q.click(`[data-cla="${there ? 'there' : 'here'}"]`); await myTurn(q); await sync(q); const r = there ? b.r : a.r; ok(await q.evaluate(() => __VD.S.round) === r && rec(S).g.s.round === r, `выбрали ${there ? 'с другого устройства' : 'здешнюю'} — она на столе и в облаке`);
+      await turn(q); await home(q); await sync(q); await sync(p); ok((await save(p)).r === r + 1 && (await save(p)).t === (await save(q)).t && !(await p.$('[data-cla]')) && !(await q.$('[data-cla]')), 'на первом — она же, без второго вопроса'); await close(p, q);
+    }
+    // один играет вечер, второй лежит на главном экране: сколько бы раз ни сохранялось — без вопросов
+    { const S = srv(), p = await dev(S), q = await dev(S); await login(p, A); await start(p); await home(p); await sync(p); await login(q, A); let n = 0; await p.click('[data-act="continue"]'); await myTurn(p);
+      for (let k = 0; k < 20; k++) { await p.evaluate(() => __VD.saveSafe()); await sync(p); n = S.writes().length; } await sync(q); ok(n > 15 && (await save(q)).t === (await save(p)).t && !(await q.$('[data-cla]')), 'двадцать записей подряд — второе устройство догнало без вопроса', n); await close(p, q); }
+    // ход успели сделать до вопроса
+    const S = srv(), p = await dev(S), q = await dev(S); await login(p, A); await start(p); await home(p); await sync(p); await login(q, A); await cont(q); await cont(p); await turn(p); await turn(p); await home(p); await sync(p); const b = await save(p);
+    await turn(q); await sync(q); await q.waitForSelector('[data-cla]'); ok(rec(S).g.t === b.t, 'ход сделали раньше вопроса — чужие ходы в облаке целы'); await close(p, q);
+  }],
+  ['14. На столе, а на другом закончили или начали новую', async () => {
+    for (const next of [false, true]) {
+      const S = srv(), p = await dev(S), q = await dev(S); await login(p, A); await start(p); await home(p); await sync(p); await login(q, A); await cont(q); const a = await save(q);
+      if (next) { await start(p); await turn(p); await home(p); } else { await cont(p); await win(p); } await sync(p); const b = await save(p); if (next) S.fail = 'net'; await turn(q); S.fail = null; await sync(q); await q.waitForSelector('[data-clo]');
+      ok(/уже закончена/.test(await q.textContent('.scrim:not(.out) h2')) && !!(await q.$('[data-clo="next"]')) === next, next ? 'начали новую — окно с «Продолжить новую»' : 'доиграли — окно с «В меню»'); if (process.env.SHOTS && next) await q.screenshot({ path: process.env.SHOTS + '/over.png' });
+      ok(rec(S).x[a.id] && (!rec(S).g || rec(S).g.s.gid !== a.id), 'законченная в облаке не ожила, хотя здесь ходили позже'); await q.click(`[data-clo="${next ? 'next' : 'menu'}"]`); await nap(q, 400);
+      if (next) { await myTurn(q); ok(await q.evaluate(() => __VD.S.gid) === b.id && (await save(q)).r === b.r, 'новая на столе'); } else { ok(await q.isVisible('.home') && await save(q) === null, 'вышли в меню, партии нет'); await sync(q); await sync(p); ok(await save(p) === null && rec(S).g === null, 'и нигде не вернулась'); }
+      await close(p, q);
+    }
+  }],
+  ['15. Без связи играли на обоих; на одном устройстве — без вопросов', async () => {
+    const S = srv(), p = await dev(S), q = await dev(S); await login(p, A); await start(p); await home(p); await sync(p); await login(q, A); S.fail = 'net'; await cont(p); await turn(p); await turn(p); await home(p); await cont(q); await turn(q); await home(q); S.fail = null;
+    const a = await save(p), b = await save(q); await sync(p); await sync(q); await q.waitForSelector('[data-cla]'); ok(rec(S).g.t === a.t && (await save(q)).t === b.t, 'разошлись без связи — вопрос на главном экране, обе целы'); await q.click('[data-cla="here"]'); await nap(q, 400); await sync(q); await sync(p); ok((await save(p)).r === b.r && !(await p.$('[data-cla]')), 'выбрали — на другом та же, без вопроса'); await close(q);
+    // одно устройство: потерянные ответы, обрывы, перезапуски, новая партия поверх, выход и вход, сетевая партия на том же месте
+    let asked = false; const look = async () => { await nap(p, 400); if (await p.evaluate(() => !!(__VD.cloud.ask || __VD.cloud.over || document.querySelector('[data-cla],[data-clo]')))) asked = true; };
+    for (const f of ['lost', 'net', null, 'lost']) { S.fail = f; await cont(p); await turn(p); await sync(p); await look(); S.fail = null; await sync(p); await look(); await home(p); await p.reload(); await look(); }
+    S.fail = 'lost'; await start(p); await turn(p); await home(p); await sync(p); S.fail = null; await sync(p); await look(); await p.evaluate(() => __VD.cloud.out()); await cont(p); await turn(p); await home(p); await start(p); await home(p); await login(p, A); await look(); await sync(p); await look();
+    await p.evaluate((k) => { const g = JSON.parse(localStorage.getItem(k)), S = JSON.parse(g.S); S.net = { code: 'X' }; S.gid = 'netgame'; g.S = JSON.stringify(S); localStorage.setItem(k, JSON.stringify(g)); }, SAVE); await p.reload(); await look(); await start(p); await turn(p); await sync(p); await look(); await home(p); await sync(p); await look();
+    ok(!asked, 'на одном устройстве вопроса не было ни разу'); ok(rec(S).g.t === (await save(p)).t, 'в облаке последняя'); await close(p);
   }],
   ['12. Обучение, сетевая партия и фоновое обновление', async () => {
     const S = srv(), p = await dev(S), q = await dev(S); await login(p, A); await start(p); await home(p); await sync(p); const a = await save(p);

@@ -196,8 +196,8 @@
     // 13: t — когда в партии ходили последней; партию просто открыли — время прежнее
     const id = cloud.idOf(S), moved = resumeT === null; lastT = moved ? (id ? cloud.stamp() : Date.now()) : resumeT; resumeT = null;
     try { localStorage.setItem(SAVE_KEY, JSON.stringify({ S: lastSafe, ME, WATCH, t: lastT })); } catch (e) { /* ignore */ }
-    const prev = savedId; if (id) savedId = id;
-    cloud.saved(S, prev, lastT, moved);
+    if (id) savedId = id;
+    cloud.saved(S, lastT, moved);
   }
   function clearSave() {
     let g = S; if (!g && savedGame) try { g = JSON.parse(savedGame.S); } catch (e) { /* испорчено */ }
@@ -215,7 +215,7 @@
     save() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (e) { return null; } },
     put(g) {
       try { if (g) localStorage.setItem(SAVE_KEY, JSON.stringify(g)); else localStorage.removeItem(SAVE_KEY); } catch (e) { return false; }
-      savedGame = g; saveGone = false; savedId = g ? cloud.idOf(JSON.parse(g.S)) : ''; return true;
+      savedGame = g; if (g) lastT = g.t || 0; saveGone = false; savedId = g ? cloud.idOf(JSON.parse(g.S)) : ''; return true;
     },
     open: () => !!S || !!NETG,
     fits(x) { try { return x.v === 2 && saveFits(x); } catch (e) { return false; } },
@@ -228,32 +228,59 @@
     setsOpen: () => !!csetEdit || csSim || !!document.querySelector('.page.cset:not(.out)'),
     clean(x) { try { const c = CSET.importText(JSON.stringify({ v: 1, name: x.name, court: x.court, estate: x.estate, ban: x.ban })); return c; } catch (e) { return null; } },
     bots: () => !!S && S.winner === null && !!S.players[S.cur] && !!S.players[S.cur].isBot,
-    fresh: () => cloudFresh(), state: () => setTimeout(cloudRow, 0)
+    fresh: () => cloudFresh(), state: () => setTimeout(() => { cloudRow(); cloudShow(); }, 0)
   });
   // на главном экране появилось новое; палец на экране — после касания, чтобы кнопка из-под него не ушла
   function cloudFresh() { if (S || NETG || view !== 'home') return; if (cloudPtr) { cloudLate = true; return; } cloudLate = false; schedule(); }
   for (const [ev, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) document.addEventListener(ev, () => { cloudPtr = on; if (!on && cloudLate) setTimeout(cloudFresh, 80); }, true);
   // после ошибки, которая сама не пройдёт, запись перечитать: иначе строка скажет «Сохранено» по старой
   const cloudSync = () => cloud.sync({ read: cloud.on() && cloud.state[1] === 'bad' ? 1 : 0 });
-  const cloudLine = () => (!cloud.on() ? 'по личному коду — на всех устройствах' : cloud.ask ? 'выберите, какую партию продолжить' : CLOUD_TXT[cloud.state[0]]);
-  function cloudRow() { const b = app && app.querySelector('.cl-row'); if (!b) return; b.querySelector('small').textContent = cloudLine(); b.classList.toggle('warn', cloud.on() && (cloud.state[1] === 'bad' || !!cloud.ask)); }
+  const cloudLine = () => (!cloud.on() ? 'по личному коду — на всех устройствах' : cloud.ask ? 'выберите, какую партию продолжить' : cloud.over ? 'партия закончена на другом устройстве' : CLOUD_TXT[cloud.state[0]]);
+  function cloudRow() { const b = app && app.querySelector('.cl-row'); if (!b) return; b.querySelector('small').textContent = cloudLine(); b.classList.toggle('warn', cloud.on() && (cloud.state[1] === 'bad' || !!cloud.ask || !!cloud.over)); }
   function showCloud() {
     const sh = openSheet({ title: 'Прогресс в облаке', body: '<div class="cl"></div><p class="muted cl-what">В облаке — незаконченная партия на этом устройстве и ваши наборы карт. Партии по сети, имена игроков и настройки в облако не уходят.</p>' });
     cloudBox(sh.el.querySelector('.cl'), cloud, { ico: gico('cloud'), done: (inn) => {
       const g = cloud.got; sh.close(); schedule();
-      if (inn && cloud.ask) { cloudAsk(); return; }
+      if (inn && cloud.ask) { cloudAsk(); return; } if (inn && cloud.over) { cloudOver(); return; }
       toast(!inn ? 'Код отключён. Прогресс остался на устройстве.' : g && g.any ? 'Прогресс из облака загружен' : 'Готово: прогресс сохраняется в облаке', 3200);
     } });
   }
-  // первый вход, а партии на устройстве и в облаке разные — решает игрок
+  // Партии здесь и в облаке разошлись — решает игрок; закончена на другом устройстве — говорим. Окно само появляется на главном экране (один раз)
+  // и на столе в свой ход, когда ничего не движется и нет другого окна; на столе без ответа не ходим.
+  let cloudSeen = '', cloudWait = 0;
+  function cloudShow() {
+    clearTimeout(cloudWait); cloudWait = 0; const q = cloud.on() && (cloud.ask || cloud.over); if (!q || (!S && cloudSeen === q.key)) return;
+    const calm = !document.hidden && !NETG && !document.getElementById('splash') && !document.querySelector('.scrim:not(.out), .page:not(.out)') &&
+      (S ? S.winner === null && !busy && !stg && !popBusy && !popQ.length && (WATCH || isMyTurn()) : view === 'home');
+    if (!calm) { cloudWait = setTimeout(cloudShow, 300); return; }
+    if (cloud.ask) cloudAsk(); else cloudOver();
+  }
+  // стол → партия, которую положили в сохранение (или главный экран, если её нет)
+  function cloudSwap(play) { if (S) goHome('home', 'swap'); if (play && savedGame) { closeAllPages(); resumeGame(savedGame); } }
+  function cloudSheet(title, body) {
+    const table = !!S, sh = openSheet({ title, body, dismiss: !table });
+    if (table) for (const x of sh.el.querySelectorAll('[data-min], [data-ret]')) x.remove();   // не сворачивается: сначала ответ
+    return sh;
+  }
+  function cloudOver() {
+    const o = cloud.over; if (!o) return; cloudSeen = o.key;
+    const sh = cloudSheet('Партия уже закончена', `<p class="muted">На другом устройстве её доиграли или начали вместо неё новую.</p><div class="acts2"><button class="btn${o.next ? '' : ' primary'}" data-clo="menu">В меню</button>${o.next ? '<button class="btn primary" data-clo="next">Продолжить новую</button>' : ''}</div>`);
+    sh.el.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-clo]'); if (!b) return; sh.close();
+      if (cloud.over && !cloud.drop()) { toast(CLOUD_TXT.full, 4200); return; }
+      cloudSwap(b.dataset.clo === 'next'); schedule();
+    });
+  }
   function cloudAsk(then) {
-    const a = cloud.ask; if (!a) { if (then) then(); return; }
+    const a = cloud.ask; if (!a) { if (then) then(); return; } const table = !!S; cloudSeen = a.key;
     const when = (t) => (t ? new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : 'сохранена раньше');
     const row = (k, x, where) => { const p = x.S.players[x.me] || x.S.players[0], h = D.HOUSES[p.house] ? p.house : 'deer', n = x.S.players.length - 1; return `<button class="opt" data-cla="${k}"><span class="big"><img class="cla-cr" src="${IMG(`icons/h_${h}.svg`)}" alt=""></span><span><b>${where}</b><br><span class="muted">${x.w ? 'партия ботов' : esc(D.HOUSES[h].short)} · круг ${+x.S.round || 1} · ${n} ${D.plural(n, 'соперник', 'соперника', 'соперников')}<br>${when(x.t)}</span></span><span class="r">›</span></button>`; };
-    const sh = openSheet({ title: 'Какую партию продолжить?', body: `<p class="muted">Останется одна — на всех ваших устройствах. Другая не сохранится.</p><div class="optlist">${row('here', a.here, 'С этого устройства')}${row('there', a.there, 'Из облака')}</div>` });
+    const sh = cloudSheet('Какую партию продолжить?', `<p class="muted">Останется одна — на всех ваших устройствах. Другая не сохранится.</p><div class="optlist">${row('here', a.here, 'С этого устройства')}${row('there', a.there, table ? 'С другого устройства' : 'Из облака')}</div>`);
     sh.el.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-cla]'); if (!b) return; const ok = cloud.choose(b.dataset.cla === 'there'); sh.close(); schedule();
-      if (!ok) toast(CLOUD_TXT.full, 4200); else if (then) then(); else toast('Готово: партия сохраняется в облаке', 3200);
+      const b = e.target.closest('[data-cla]'); if (!b) return; const there = b.dataset.cla === 'there', now = cloud.ask; sh.close();
+      if (!now || now.key !== a.key) { cloudSeen = ''; setTimeout(cloudShow, 250); return; }   // пока думали, пришло новое — спросить заново
+      const ok = cloud.choose(there); if (ok && table && there) cloudSwap(true); schedule();
+      if (!ok) toast(CLOUD_TXT.full, 4200); else if (then) then(); else if (!table) toast('Готово: партия сохраняется в облаке', 3200);
     });
   }
 
@@ -3766,7 +3793,7 @@
         <button class="ht" data-act="cset"><span class="hti">${gico('tools')}</span><span>Конструктор</span></button>
         <button class="ht" data-act="settings"><span class="hti">${gico('gear')}</span><span>Настройки</span></button>
       </nav>
-      ${NETOK ? `<nav class="list" aria-label="Облако"><button class="li cl-row${cloud.on() && (cloud.state[1] === 'bad' || cloud.ask) ? ' warn' : ''}" data-act="cloud">${gico('cloud')}<span><b>Прогресс в облаке</b><small>${cloudLine()}</small></span><i aria-hidden="true">›</i></button></nav>` : ''}
+      ${NETOK ? `<nav class="list" aria-label="Облако"><button class="li cl-row${cloud.on() && (cloud.state[1] === 'bad' || cloud.ask || cloud.over) ? ' warn' : ''}" data-act="cloud">${gico('cloud')}<span><b>Прогресс в облаке</b><small>${cloudLine()}</small></span><i aria-hidden="true">›</i></button></nav>` : ''}
       ${LINKS.tutorial || LINKS.catalog ? `<nav class="list" aria-label="Ссылки">${LINKS.tutorial ? `<a class="li" href="${LINKS.tutorial}" target="_blank" rel="noopener">${gico('cap')}<span>Учебник</span><i aria-hidden="true">↗</i></a>` : ''}${LINKS.catalog ? `<a class="li" href="${LINKS.catalog}" target="_blank" rel="noopener">${gico('banner')}<span>Каталог карт</span><i aria-hidden="true">↗</i></a>` : ''}</nav>` : ''}
       <p class="foot">версия ${VERSION}</p>
     </section>`;
@@ -4297,7 +4324,7 @@
   function goHome(to, keep) {
     if (guest()) { if (!keep || (S && S.winner !== null)) forgetNetSession(); netClose('pause'); }
     else {
-      if (keep && S && S.winner === null && lastSafe) savedGame = { S: lastSafe, ME, WATCH, t: lastT };
+      if (keep === 'swap') { /* 13: сохранение уже заменено партией из облака */ } else if (keep && S && S.winner === null && lastSafe) savedGame = { S: lastSafe, ME, WATCH, t: lastT };
       else if (!keep) clearSave();
       if (NETG) netClose(keep && S && S.winner === null ? 'pause' : 'end');
     }
@@ -6079,7 +6106,7 @@
       case 'cover-ok': if (coverReq) { const c = coverReq; coverReq = null; ME = c.p; selCard = null; drawer = null; oppFocus = null; closeAllSheets(); closeAllPages(); toastRoot.innerHTML = ''; c.res(); schedule(); } break;
       case 'tut-ok': if (S && S.tut) { const id = el.dataset.id; if (!S.tut.seen.includes(id)) S.tut.seen.push(id); S.tut.q = S.tut.q.filter(x => x.id !== id); saveSafe(); schedule(); } break;
       case 'tut-off': if (S && S.tut) { S.tut.off = true; saveSafe(); toast('Подсказки выключены. Включить снова можно в меню ☰.', 3600); schedule(); } break;
-      case 'continue': if (savedGame) { if (cloud.ask) { cloudAsk(() => { if (savedGame) { closeAllPages(); resumeGame(savedGame); } }); break; } closeAllPages(); resumeGame(savedGame); } break;
+      case 'continue': if (savedGame) { if (cloud.over) { cloudOver(); break; } if (cloud.ask) { cloudAsk(() => { if (savedGame) { closeAllPages(); resumeGame(savedGame); } }); break; } closeAllPages(); resumeGame(savedGame); } break;
       case 'cloud': showCloud(); break;
       case 'rules': showRules(); break;
       case 'aid': showAid(); break;
@@ -6410,7 +6437,7 @@
   try { window.claude && window.claude.hot && window.claude.hot.snapshot && window.claude.hot.snapshot(() => ({ save: S && S.winner === null ? lastSafe : null, ME, WATCH, t: lastT })); } catch (e) { /* нет хука */ }
   const hot = window.claude && window.claude.hot;
   if (hot && hot.ready) hot.ready(boot); else boot((hot && hot.data) || {});
-  window.__VD = { cloud, cloudAsk, get saved() { return savedGame; }, csets: () => csets, csSave: () => csSave(), saveSafe: () => saveSafe(), nm: { fit: NM_FIT, shy: NM_SHY }, tile: (kind, id) => mcard(kind, id), fitBar: () => { barFitHtml = null; fitMyBar(app.querySelector('.board > .pbar.own')); }, wifi: { get net() { return wifiNet(); }, get on() { return wifiNet() ? NETG.room.online : 0; }, drop: () => { if (wifiNet() && NETG.room.link) NETG.room.link.close(); }, relink: () => wifiRelink(), qr: (t) => qrSvg(t), read: (img) => qrRead(img) }, perf: { get test() { return !!perfTest; }, get log() { return perfLog; }, get paused() { return paused; }, get sound() { return sound; } }, upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get ready() { return updReady; }, get loading() { return updLoading; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
+  window.__VD = { cloud, get saved() { return savedGame; }, csets: () => csets, csSave: () => csSave(), saveSafe: () => saveSafe(), nm: { fit: NM_FIT, shy: NM_SHY }, tile: (kind, id) => mcard(kind, id), fitBar: () => { barFitHtml = null; fitMyBar(app.querySelector('.board > .pbar.own')); }, wifi: { get net() { return wifiNet(); }, get on() { return wifiNet() ? NETG.room.online : 0; }, drop: () => { if (wifiNet() && NETG.room.link) NETG.room.link.close(); }, relink: () => wifiRelink(), qr: (t) => qrSvg(t), read: (img) => qrRead(img) }, perf: { get test() { return !!perfTest; }, get log() { return perfLog; }, get paused() { return paused; }, get sound() { return sound; } }, upd: { get build() { return BUILD; }, get on() { return UPD_ON; }, get found() { return updNew; }, get ready() { return updReady; }, get loading() { return updLoading; }, get last() { return updLast; }, check: () => updCheck(true) }, anc: ANC, info: (d) => showInfo(d), infoParts: (d) => infoParts(d), get flips() { return [...flips.entries()].map(([k, t]) => k + '@' + Math.round(performance.now() - t)); }, get fresh() { return [...freshHand]; }, get S() { return S; }, get ME() { return ME; }, startGame, isMyTurn, ev: (t, d) => onEvent(t, d), redraw: () => schedule(), netSync: () => { if (hostNet()) netFlush(true); }, /* netSync — для тестов сети: отправить гостю стол после правки */ netRoom: () => (NETG ? NETG.room : null), get errs() { return errLog; }, get adjust() { return adjustReq; }, get waitNext() { return !!nextReq; }, get view() { return S ? 'game' : view; }, get sel() { return selCard; }, get drawer() { return drawer; }, get layout() { return L; }, get coins() { return myCoins().length; }, get step() { return stepReq ? stepReq.d.kind : null; }, ask: (q) => askHuman(S.players[ME], q),
     get cover() { return coverReq ? { p: coverReq.p, why: coverReq.why } : null; }, get busy() { return busy; },
     get net() { return NETG ? { rtt: NETG.rtt != null ? NETG.rtt : null, role: NETG.role, code: NETG.code, started: !!NETG.started, n: NETG.n, joined: !!NETG.joined, online: NETG.room ? NETG.room.online : 0, pending: !!NETG.pending, turn: NETG.role === 'host' ? (NETG.turn ? NETG.turn.pi : null) : (NETG.w ? NETG.w.turn : null), asks: NETG.role === 'host' ? NETG.asks.size : NETG.asksOpen.size, status: NETG.status || '' } : null; } };
 })();
